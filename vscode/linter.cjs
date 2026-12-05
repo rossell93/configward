@@ -31,23 +31,10 @@ function scan(filePath, raw, languageId = '') {
       if (SECRET.test(line)) findings.push({code:'SECRET', message:'Possible embedded credential. Review and rotate if real.', level:'error', line:i});
     });
   } else {
-    findings = inspect(raw).map(f => {
-      const match = f.code === 'SECRET' && / on line (\d+)/.exec(f.message);
-      return {...f, line: match ? Number(match[1]) - 1 : 0};
-    });
-    // The Gemini MCP mapping is optional. Only parse again when the shared
-    // checker has already successfully parsed a bounded, shallow JSON object.
-    if (kind === 'gemini' && findings.some(f => f.code === 'SERVERS')) {
-      const value = JSON.parse(raw);
-      if (!Object.hasOwn(value,'mcpServers') && !Object.hasOwn(value,'servers')) {
-        findings = findings.filter(f => f.code !== 'SERVERS');
-      }
-    }
-    if (languageId === 'jsonc') {
-      findings = findings.map(f => f.code === 'SYNTAX'
-        ? {...f, code:'JSONC_LIMIT', level:'warning', message:'Strict JSON inspection could not complete. JSONC comments or trailing commas are not supported; consult the editor JSONC diagnostics.'}
-        : f);
-    }
+    // Only the known editor-managed path opts into JSONC automatically.
+    const jsonc = /(^|\/)\.vscode\/mcp\.json$/.test(filePath.replace(/\\/g, '/'));
+    findings = inspect(raw, {jsonc, optionalMapping:kind === 'gemini'})
+      .map(f => ({...f, line:Math.max(0, (f.line || 1) - 1)}));
   }
   if (findings.length > 100) {
     return [...findings.slice(0,100), {code:'FINDING_LIMIT',level:'warning',line:0,message:'More findings exist; editor display limited to 100.'}];

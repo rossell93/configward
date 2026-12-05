@@ -15,11 +15,16 @@ test('valid MCP map and transport',()=>{
   assert.deepEqual(scan('/repo/.mcp.json','{"mcpServers":{"demo":{"command":"demo"}}}'),[]);
   assert.equal(scan('/repo/.mcp.json','{"mcpServers":{"demo":{"command":false}}}')[0].code,'TRANSPORT_VALUE');
 });
-test('strict JSON and honest JSONC limitations',()=>{
+test('JSONC allowed only for known VS Code editor configuration',()=>{
+  const raw='{// comment\n"servers":{"demo":{"command":"demo",}},}';
+  assert.deepEqual(scan('/repo/.vscode/mcp.json',raw,'jsonc'),[]);
+  assert.equal(scan('/repo/.cursor/mcp.json',raw,'jsonc')[0].code,'SYNTAX');
   assert.equal(scan('/repo/mcp.json','{','json')[0].code,'SYNTAX');
-  const finding=scan('/repo/mcp.json','{// comment\n"servers":{}}','jsonc')[0];
-  assert.equal(finding.code,'JSONC_LIMIT');
-  assert.equal(finding.level,'warning');
+});
+test('duplicate keys use the actual editor line',()=>{
+  const findings=scan('/repo/.vscode/mcp.json','{\n"servers":{},\n"servers":{},\n}','jsonc');
+  assert.equal(findings[0].code,'JSON_DUPLICATE_KEY');
+  assert.equal(findings[0].line,2);
 });
 test('Gemini optional mapping',()=>{
   assert.deepEqual(scan('/repo/.gemini/settings.json','{"general":{}}'),[]);

@@ -39,3 +39,18 @@ test('nesting limit is deterministic and ignores quoted brackets',()=>{
   assert.equal(inspect('['.repeat(1500)+'0'+']'.repeat(1500))[0].code,'SYNTAX');
   assert.deepEqual(inspect(JSON.stringify({mcpServers:{},comment:'[{\\\"'.repeat(300)})),[]);
 });
+
+const cases = require('./jsonc-cases.json');
+for (const fixture of cases) {
+  test('shared parser: '+fixture.name,()=>{
+    assert.deepEqual(inspect(fixture.raw,{jsonc:fixture.jsonc}).map(f=>f.code),fixture.codes);
+  });
+}
+test('duplicate key and unterminated comment include source lines',()=>{
+  assert.equal(inspect('{\n"servers":{},\n"servers":{}\n}',{jsonc:true})[0].line,3);
+  assert.equal(inspect('{\n /* incomplete',{jsonc:true})[0].line,2);
+});
+test('optional mapping preserves explicit null as a finding',()=>{
+  assert.deepEqual(inspect('{"general":{}}',{optionalMapping:true}),[]);
+  assert.equal(inspect('{"mcpServers":null}',{optionalMapping:true})[0].code,'SERVERS');
+});

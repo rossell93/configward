@@ -64,104 +64,204 @@ def _check_json_depth(content, limit=128):
             depth -= 1
 
 
-def audit(root):
-    root = Path(root).resolve()
-    if not root.is_dir():
-        raise ValueError("Expected an existing directory")
-    checked = 0
-    findings = []
+class JSONCError(ValueError):
+    """Invalid comment in editor-managed JSONC."""
+
+    def __init__(self, line):
+        super().__init__("Unterminated JSONC block comment")
+        self.line = line
+
+
+def _normalize_jsonc(raw):
+    """Mask comments and trailing commas outside strings, preserving offsets."""
+    chars = list(raw)
+    i = 0
+    in_string = False
+    while i < len(raw):
+        char = raw[i]
+        if in_string:
+            if char == "\\":
+                i += 2
+                continue
+            if char == '"':
+                in_string = False
+        elif char == '"':
+            in_string = True
+        elif raw.startswith("//", i):
+            while i < len(raw) and raw[i] not in "\r\n":
+                chars[i] = " "
+                i += 1
+            continue
+        elif raw.startswith("/*", i):
+            end = raw.find("*/", i + 2)
+            if end < 0:
+                raise JSONCError(raw.count("\n", 0, i) + 1)
+            for pos in range(i, end + 2):
+                if raw[pos] not in "\r\n":
+                    chars[pos] = " "
+            i = end + 2
+            continue
+        i += 1
+
+    in_string = False
+    previous = ""
+    i = 0
+    while i < len(chars):
+        char = chars[i]
+        if in_string:
+            if char == "\\":
+                i += 2
+                continue
+            if char == '"':
+                in_string = False
+                previous = '"'
+        elif char == '"':
+            in_string = True
+        elif char not in " \t\r\n":
+            if char == "," and previous and previous not in "[{,:":
+                following = i + 1
+                while following < len(chars) and chars[following] in " \t\r\n":
+                    following += 1
+                if following < len(chars) and chars[following] in "]}":
+                    chars[i] = " "
+            # Retain the original token to avoid forgiving repeated commas.
+            previous = char
+        i += 1
+    return "".join(chars)
+
+
+def _configuration_kind(path):
+    if path.name in MARKDOWN:
+        return "markdown"
+    if path.name == "config.toml" and path.parent.name == ".codex":
+        return "toml"
+    if path.name == "settings.json" and path.parent.name == ".gemini":
+        return "gemini"
+    if path.name == "mcp.json" and path.parent.name == ".vscode":
+        return "jsonc"
+    if path.name in JSON_CONFIG:
+        return "json"
+    return None
+
+
+def _walk_files(root):
     for folder, dirs, names in os.walk(root, followlinks=False):
         dirs[:] = sorted(d for d in dirs if d not in SKIP and not (Path(folder) / d).is_symlink())
         for name in sorted(names):
-            path = Path(folder) / name
-            is_toml = name == "config.toml" and path.parent.name == ".codex"
-            is_gemini = name == "settings.json" and path.parent.name == ".gemini"
-            if name not in MARKDOWN | JSON_CONFIG and not (is_toml or is_gemini):
-                continue
-            if path.is_symlink() or not path.is_file():
-                continue
-            checked += 1
-            rel = path.relative_to(root).as_posix()
+            yield Path(folder) / name
 
-            def add(code, message, line=0, severity="error"):
-                findings.append(Finding(rel, code, severity, message, line))
 
+def audit(root):
+    requested = Path(root)
+    if requested.is_symlink():
+        raise ValueError("Expected a non-symlink file or directory")
+    root = requested.resolve()
+    if root.is_file():
+        if _configuration_kind(root) is None:
+            raise ValueError("Unsupported configuration filename")
+        paths, base = (root,), root.parent
+    elif root.is_dir():
+        paths, base = _walk_files(root), root
+    else:
+        raise ValueError("Expected an existing configuration file or directory")
+    checked = 0
+    findings = []
+    for path in paths:
+        name = path.name
+        kind = _configuration_kind(path)
+        if kind is None or path.is_symlink() or not path.is_file():
+            continue
+        is_toml = kind == "toml"
+        is_gemini = kind == "gemini"
+        checked += 1
+        rel = path.relative_to(base).as_posix()
+
+        def add(code, message, line=0, severity="error"):
+            findings.append(Finding(rel, code, severity, message, line))
+
+        try:
+            with path.open("rb") as handle:
+                data = handle.read(LIMIT + 1)
+            if len(data) > LIMIT:
+                add("SIZE", "File exceeds inspection limit.", severity="warning")
+                continue
+            content = data.decode("utf-8-sig")
+        except (OSError, UnicodeError):
+            add("READ", "Could not read UTF-8 file.")
+            continue
+        if not content.strip():
+            add("EMPTY", "Configuration is empty.")
+            continue
+        for i, line in enumerate(content.splitlines(), 1):
+            if SECRET.search(line):
+                add("SECRET", "Possible embedded credential; review and rotate if real.", i)
+        if name == "SKILL.md":
+            lines = content.splitlines()
+            end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), None)
+            if lines[0].strip() != "---" or end is None:
+                add("SKILL_HEADER", "Expected delimited front matter.")
+            else:
+                header = "\n".join(lines[1:end])
+                for field in ("name", "description"):
+                    if not re.search(r"^" + field + r":[ \t]*\S", header, re.M):
+                        add("SKILL_FIELD", "Expected nonempty " + field + " field.")
+        if name in JSON_CONFIG or is_toml or is_gemini:
             try:
-                with path.open("rb") as handle:
-                    data = handle.read(LIMIT + 1)
-                if len(data) > LIMIT:
-                    add("SIZE", "File exceeds inspection limit.", severity="warning")
-                    continue
-                content = data.decode("utf-8-sig")
-            except (OSError, UnicodeError):
-                add("READ", "Could not read UTF-8 file.")
+                parsed_text = _normalize_jsonc(content) if kind == "jsonc" else content
+                if not is_toml:
+                    _check_json_depth(parsed_text)
+                config = tomllib.loads(parsed_text) if is_toml else json.loads(
+                    parsed_text, object_pairs_hook=_unique_json_object,
+                    parse_constant=_reject_json_constant,
+                )
+            except DuplicateJSONKey:
+                add("JSON_DUPLICATE_KEY", "Repeated JSON object key; remove the ambiguity.")
                 continue
-            if not content.strip():
-                add("EMPTY", "Configuration is empty.")
+            except JSONCError as exc:
+                add("SYNTAX", "Unterminated JSONC block comment.", exc.line)
                 continue
-            for i, line in enumerate(content.splitlines(), 1):
-                if SECRET.search(line):
-                    add("SECRET", "Possible embedded credential; review and rotate if real.", i)
-            if name == "SKILL.md":
-                lines = content.splitlines()
-                end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), None)
-                if lines[0].strip() != "---" or end is None:
-                    add("SKILL_HEADER", "Expected delimited front matter.")
-                else:
-                    header = "\n".join(lines[1:end])
-                    for field in ("name", "description"):
-                        if not re.search(r"^" + field + r":[ \t]*\S", header, re.M):
-                            add("SKILL_FIELD", "Expected nonempty " + field + " field.")
-            if name in JSON_CONFIG or is_toml or is_gemini:
-                try:
-                    if not is_toml:
-                        _check_json_depth(content)
-                    config = tomllib.loads(content) if is_toml else json.loads(
-                        content, object_pairs_hook=_unique_json_object,
-                        parse_constant=_reject_json_constant,
-                    )
-                except DuplicateJSONKey:
-                    add("JSON_DUPLICATE_KEY", "Repeated JSON object key; remove the ambiguity.")
+            except json.JSONDecodeError as exc:
+                add("SYNTAX", "Invalid JSON configuration.", exc.lineno)
+                continue
+            except (ValueError, RecursionError):
+                add("SYNTAX", "Invalid or excessively nested JSON or TOML configuration.")
+                continue
+            if not isinstance(config, dict):
+                add("OBJECT", "Expected a configuration object.")
+                continue
+            if not is_toml and "mcpServers" in config and "servers" in config:
+                add("SERVER_MAP_CONFLICT", "Multiple MCP server mappings; choose the intended client format.")
+                continue
+            keys = ("mcp_servers",) if is_toml else ("mcpServers", "servers")
+            present = next((key for key in keys if key in config), None)
+            if present is None and (is_toml or is_gemini):
+                continue
+            servers = config.get(present)
+            if not isinstance(servers, dict):
+                add("SERVERS", "No supported MCP server mapping found.", severity="warning")
+                continue
+            for server in servers.values():
+                if not isinstance(server, dict):
+                    add("ENTRY", "MCP server entry must be an object.")
                     continue
-                except (ValueError, RecursionError):
-                    add("SYNTAX", "Invalid or excessively nested JSON or TOML configuration.")
-                    continue
-                if not isinstance(config, dict):
-                    add("OBJECT", "Expected a configuration object.")
-                    continue
-                if not is_toml and "mcpServers" in config and "servers" in config:
-                    add("SERVER_MAP_CONFLICT", "Multiple MCP server mappings; choose the intended client format.")
-                    continue
-                keys = ("mcp_servers",) if is_toml else ("mcpServers", "servers")
-                present = next((key for key in keys if key in config), None)
-                if present is None and (is_toml or is_gemini):
-                    continue
-                servers = config.get(present)
-                if not isinstance(servers, dict):
-                    add("SERVERS", "No supported MCP server mapping found.", severity="warning")
-                    continue
-                for server in servers.values():
-                    if not isinstance(server, dict):
-                        add("ENTRY", "MCP server entry must be an object.")
-                        continue
-                    transport_keys = ("command", "url", "httpUrl")
-                    invalid = [key for key in transport_keys if key in server and (
-                        not isinstance(server[key], str) or not server[key].strip()
-                    )]
-                    for key in invalid:
-                        add("TRANSPORT_VALUE", "MCP " + key + " must be a nonempty string.")
-                    if not invalid and not any(
-                        isinstance(server.get(key), str) and server[key].strip()
-                        for key in transport_keys
-                    ):
-                        add("TRANSPORT", "No recognized command or URL; check client format.", severity="warning")
-                    if "args" in server and (not isinstance(server["args"], list) or not all(isinstance(arg, str) for arg in server["args"])):
-                        add("ARGS", "MCP args must be an array of strings.")
-                    for field in ("env", "headers", "http_headers"):
-                        if field in server and not isinstance(server[field], dict):
-                            add("MAPPING", "MCP " + field + " must be an object.")
-                    if sum(isinstance(server.get(key), str) and bool(server[key].strip()) for key in ("command", "url", "httpUrl")) > 1:
-                        add("MULTI_TRANSPORT", "Multiple transports defined; check client precedence.", severity="warning")
+                transport_keys = ("command", "url", "httpUrl")
+                invalid = [key for key in transport_keys if key in server and (
+                    not isinstance(server[key], str) or not server[key].strip()
+                )]
+                for key in invalid:
+                    add("TRANSPORT_VALUE", "MCP " + key + " must be a nonempty string.")
+                if not invalid and not any(
+                    isinstance(server.get(key), str) and server[key].strip()
+                    for key in transport_keys
+                ):
+                    add("TRANSPORT", "No recognized command or URL; check client format.", severity="warning")
+                if "args" in server and (not isinstance(server["args"], list) or not all(isinstance(arg, str) for arg in server["args"])):
+                    add("ARGS", "MCP args must be an array of strings.")
+                for field in ("env", "headers", "http_headers"):
+                    if field in server and not isinstance(server[field], dict):
+                        add("MAPPING", "MCP " + field + " must be an object.")
+                if sum(isinstance(server.get(key), str) and bool(server[key].strip()) for key in ("command", "url", "httpUrl")) > 1:
+                    add("MULTI_TRANSPORT", "Multiple transports defined; check client precedence.", severity="warning")
     return checked, findings
 
 
@@ -183,7 +283,7 @@ def to_sarif(findings):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("path", nargs="?", default=".")
+    parser.add_argument("path", nargs="?", default=".", help="Supported configuration file or directory")
     formats = parser.add_mutually_exclusive_group()
     formats.add_argument("--json", action="store_true", help="Machine-readable findings")
     formats.add_argument("--sarif", action="store_true", help="SARIF 2.1.0 report")

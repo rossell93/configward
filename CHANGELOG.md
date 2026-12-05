@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Support direct inspection of one supported file, report JSON syntax lines in CLI/SARIF, and accept JSONC comments and trailing commas for editor-managed `.vscode/mcp.json` only.
+- Share duplicate-key detection and optional MCP mapping handling between browser checker and VS Code extension; test equivalent parser cases in Python and JavaScript.
+
 - Add SKILL.md whitespace regression tests and an MCP compatibility guide (contributions by @rishikeshgmahajan, #4 and #5).
 - Add tested synthetic MCP examples and update installation, feedback and release documentation.
 
