@@ -28,6 +28,7 @@ jobs:
       - run: configward-optimize --help
       - run: configward-memory --help
       - run: configward-workflow --help
+      - run: configward-agents --help
   browser-checker:
     runs-on: ubuntu-latest
     steps:
@@ -54,7 +55,7 @@ jobs:
       - name: Check installed CLI entry points outside the checkout
         working-directory: ${{ runner.temp }}
         run: |
-          python -c "import configward, configward_convert, configward_doctor, configward_risk, configward_skills, configward_optimize, configward_memory, configward_workflow; import importlib.metadata as m; assert m.version('rossellforge-configward') == configward.__version__"
+          python -c "import configward, configward_convert, configward_doctor, configward_risk, configward_skills, configward_optimize, configward_memory, configward_workflow, configward_agents; import importlib.metadata as m; assert m.version('rossellforge-configward') == configward.__version__"
           configward --version
           configward-convert --help
           configward-doctor --list-rules --json
@@ -63,6 +64,7 @@ jobs:
           configward-optimize --help
           configward-memory --help
           configward-workflow --help
+          configward-agents --help
       - run: python -m pip install "PyYAML>=6.0.2,<7"
       - name: Smoke test installed advanced skill validator
         working-directory: ${{ runner.temp }}
@@ -86,6 +88,8 @@ jobs:
           configward-workflow init --title 'Synthetic task' --accept 'Review the example.' > workflow-example.json
           printf '%s\n' 'Reviewed the synthetic plan.' | configward-workflow record workflow-example.json task-1 plan --stdin > workflow-next.json
           configward-workflow status workflow-next.json --json
+          configward-agents schedule workflow-next.json
+          configward-agents handoff workflow-next.json task-1
   action-smoke:
     strategy:
       fail-fast: false
