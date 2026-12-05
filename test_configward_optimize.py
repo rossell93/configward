@@ -1,0 +1,162 @@
+import contextlib
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from configward_optimize import main, review
+
+
+PARAGRAPH = "Review the proposed implementation before making any changes to the project and run all relevant tests before integration."
+
+
+class OptimizeTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+
+    def write(self, name, content):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content.encode("utf-8"))
+        return path
+
+    def cli(self, args):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            code = main(args)
+        return code, output.getvalue()
+
+    def test_inventory_uses_exact_bytes_and_explicit_proxy(self):
+        path = self.write("AGENTS.md", "\ufeffInformación.\r\n第二行\r\n")
+        report = review(path)
+        row = report["files"][0]
+        self.assertEqual(row["bytes"], len(path.read_bytes()))
+        self.assertEqual(row["characters"], len("Información.\r\n第二行\r\n"))
+        self.assertEqual(row["lines"], 2)
+        self.assertEqual(row["token_proxy"], (row["bytes"] + 3) // 4)
+        self.assertIn("not measured model tokens", report["token_proxy_method"])
+
+    def test_duplicate_group_coordinates_and_disjoint_byte_totals(self):
+        self.write("AGENTS.md", PARAGRAPH + "\n\n" + PARAGRAPH + "\n")
+        self.write("CLAUDE.md", "Intro.\n\n" + PARAGRAPH + "\n")
+        report = review(self.root)
+        self.assertEqual(report["summary"]["duplicate_groups"], 1)
+        group = report["duplicate_groups"][0]
+        self.assertEqual(group["occurrences"], [
+            {"path": "AGENTS.md", "line_start": 1, "line_end": 1},
+            {"path": "AGENTS.md", "line_start": 3, "line_end": 3},
+            {"path": "CLAUDE.md", "line_start": 3, "line_end": 3},
+        ])
+        size = len(PARAGRAPH.encode("utf-8"))
+        self.assertEqual(group["within_file_redundant_bytes"], size)
+        self.assertEqual(group["cross_file_repeated_bytes"], size)
+
+    def test_exact_paragraphs_not_semantic_similarity(self):
+        self.write("AGENTS.md", PARAGRAPH + "\n\n" + PARAGRAPH.replace("all", "some") + "\n")
+        self.assertEqual(review(self.root)["duplicate_groups"], [])
+
+    def test_fenced_code_metadata_and_structural_blocks_excluded(self):
+        path = self.write("skills/demo/SKILL.md",
+            "---\nname: demo\ndescription: " + PARAGRAPH + "\n---\n\n"
+            + PARAGRAPH + "\n\n~~~~text\n" + PARAGRAPH + "\n~~~\n"
+            + PARAGRAPH + "\n~~~~\n\n# Heading\n" + PARAGRAPH
+            + "\n\n- item\n" + PARAGRAPH + "\n\n" + PARAGRAPH + "\n")
+        group = review(path)["duplicate_groups"][0]
+        self.assertEqual(len(group["occurrences"]), 2)
+        self.assertEqual(group["occurrences"][0]["line_start"], 6)
+        self.assertEqual(group["occurrences"][1]["line_start"], 20)
+
+    def test_multiline_paragraph_uses_normalized_newlines(self):
+        block = PARAGRAPH.replace("project and", "project\nand")
+        self.write("AGENTS.md", block.replace("\n", "\r\n") + "\r\n")
+        self.write("GEMINI.md", block + "\n")
+        group = review(self.root)["duplicate_groups"][0]
+        self.assertEqual(group["normalized_paragraph_bytes"], len(block.encode()))
+        self.assertEqual(group["occurrences"][0]["line_end"], 2)
+
+    def test_unclosed_front_matter_and_short_text_not_candidates(self):
+        self.write("skills/demo/SKILL.md", "---\n" + PARAGRAPH + "\n\n" + PARAGRAPH)
+        self.write("AGENTS.md", "Short text.\n\nShort text.\n")
+        self.assertEqual(review(self.root)["duplicate_groups"], [])
+
+    def test_only_supported_files_and_no_sibling_scan_for_single_file(self):
+        selected = self.write("AGENTS.md", PARAGRAPH)
+        self.write("CLAUDE.md", PARAGRAPH)
+        self.write("README.md", PARAGRAPH)
+        self.write("node_modules/AGENTS.md", PARAGRAPH)
+        self.write(".mcp.json", "{}")
+        self.assertEqual(review(selected)["summary"]["files_reviewed"], 1)
+        self.assertEqual(review(self.root)["summary"]["files_reviewed"], 2)
+
+    def test_budget_thresholds_and_exit_codes(self):
+        path = self.write("AGENTS.md", "abcde")
+        report = review(path, file_budget=5, corpus_budget=5)
+        self.assertEqual(report["findings"], [])
+        report = review(path, file_budget=4, corpus_budget=4)
+        self.assertEqual({f["code"] for f in report["findings"]},
+                         {"CONTEXT_FILE_BUDGET", "CONTEXT_CORPUS_BUDGET"})
+        self.assertEqual(self.cli([str(path), "--file-budget", "4"])[0], 0)
+        self.assertEqual(self.cli([str(path), "--file-budget", "4", "--strict"])[0], 1)
+
+    def test_incomplete_review_cannot_pass(self):
+        self.assertEqual(self.cli([str(self.root)])[0], 2)
+        self.write("AGENTS.md", "x" * 1000001)
+        bad = self.root / "CLAUDE.md"
+        bad.write_bytes(b"\xff")
+        report = review(self.root)
+        self.assertFalse(report["coverage_complete"])
+        self.assertEqual({item["reason"] for item in report["incomplete"]},
+                         {"file_size_limit", "read_error", "no_readable_instruction_files"})
+
+    def test_resource_limits_are_visible(self):
+        self.write("AGENTS.md", PARAGRAPH + "\n\n" + PARAGRAPH)
+        self.write("CLAUDE.md", PARAGRAPH)
+        for constant, value, reason in (
+            ("MAX_FILES", 1, "file_count_limit"),
+            ("MAX_TOTAL_BYTES", 1, "corpus_read_limit"),
+            ("MAX_CANDIDATES", 1, "paragraph_candidate_limit"),
+        ):
+            with self.subTest(constant=constant), patch("configward_optimize." + constant, value):
+                report = review(self.root)
+                self.assertFalse(report["coverage_complete"])
+                self.assertIn(reason, {item["reason"] for item in report["incomplete"]})
+
+    def test_symlink_not_read(self):
+        private = self.write("private.txt", PARAGRAPH)
+        link = self.root / "AGENTS.md"
+        try:
+            link.symlink_to(private)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlinks unavailable")
+        report = review(self.root)
+        self.assertFalse(report["coverage_complete"])
+        self.assertEqual(report["summary"]["files_reviewed"], 0)
+        with self.assertRaises(ValueError):
+            review(link)
+
+    def test_report_contains_no_instruction_content_and_no_writes(self):
+        private = PARAGRAPH + " Confidential synthetic marker."
+        path = self.write("AGENTS.md", private + "\n\n" + private)
+        before = path.read_bytes()
+        with patch("subprocess.Popen", side_effect=AssertionError("Process executed")), \
+             patch("socket.getaddrinfo", side_effect=AssertionError("DNS requested")):
+            code, raw = self.cli([str(path), "--json"])
+        self.assertEqual(code, 0)
+        self.assertNotIn(private, raw)
+        self.assertNotIn("Confidential synthetic marker", raw)
+        self.assertEqual(json.loads(raw)["summary"]["duplicate_groups"], 1)
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_empty_file_warns(self):
+        path = self.write("AGENTS.md", " \n")
+        self.assertEqual(review(path)["findings"], [
+            {"code": "CONTEXT_EMPTY", "severity": "warning", "path": "AGENTS.md"}
+        ])
+
+
+if __name__ == "__main__":
+    unittest.main()
