@@ -1,0 +1,213 @@
+"""Read-only diagnostic guidance and conservative repair plans for ConfigWard."""
+
+import argparse
+from bisect import bisect_right
+from dataclasses import asdict, dataclass
+import json
+from pathlib import PurePosixPath
+
+from configward import __version__, _inspect_content, _inspect_files
+
+
+@dataclass(frozen=True)
+class Rule:
+    title: str
+    cause: str
+    action: str
+
+
+RULES = {
+    "SIZE": Rule("Inspection limit", "The file exceeds the 1 MB inspection limit.",
+                 "Inspect the full file locally with an appropriate tool. Do not truncate a configuration to pass this check."),
+    "READ": Rule("Unreadable configuration", "The file could not be read as UTF-8.",
+                 "Check file permissions and encoding. Save a reviewed copy as UTF-8; do not broaden permissions unnecessarily."),
+    "EMPTY": Rule("Empty configuration", "There is no non-whitespace content.",
+                  "Restore the intended content from version control or write the minimal configuration required by your client."),
+    "SECRET": Rule("Possible embedded credential", "A recognized credential pattern was found.",
+                   "Do not share the value. If real, rotate it using the provider's official process and use supported secret references."),
+    "SKILL_HEADER": Rule("Missing skill front matter", "The required opening or closing delimiter was not recognized.",
+                         "Review the Agent Skills format. Add the intended front matter between delimiter lines and retain the instructions."),
+    "SKILL_FIELD": Rule("Missing skill metadata", "A required name or description appears empty or missing.",
+                        "Provide a meaningful skill name and description. Review the client's metadata requirements; do not invent a description automatically."),
+    "JSON_DUPLICATE_KEY": Rule("Ambiguous JSON object key", "A JSON object defines the same decoded key more than once.",
+                                "Compare the repeated values and retain the intended one after review. Do not automatically choose the first or last value."),
+    "SYNTAX": Rule("Invalid configuration syntax", "The JSON, JSONC or TOML could not be parsed within the inspection limits.",
+                   "Inspect the reported location and use the correct client format. A comma-only repair plan may be available for strict JSON."),
+    "OBJECT": Rule("Invalid top-level value", "The parsed configuration is not an object or TOML table.",
+                   "Restore the object/table expected by the target client. Do not guess where existing values belong."),
+    "SERVER_MAP_CONFLICT": Rule("Conflicting MCP mappings", "Both recognized JSON server-map keys appear at the root.",
+                                "Identify the correct mapping for the intended client. Compare entries manually; never discard one map blindly."),
+    "SERVERS": Rule("Missing or invalid server map", "The recognized MCP server mapping is absent or not an object.",
+                    "Check the target client's configuration schema and use its expected mapping. Preserve unrelated settings."),
+    "ENTRY": Rule("Invalid server entry", "A server entry is not an object/table.",
+                  "Replace the malformed entry with the intended server definition from trusted documentation."),
+    "TRANSPORT_VALUE": Rule("Invalid transport value", "A command or URL is not a nonempty string.",
+                            "Supply the intended executable or endpoint as a string. Verify it independently before enabling the server."),
+    "TRANSPORT": Rule("Missing recognized transport", "No supported nonempty command or URL was found.",
+                      "Consult the client's supported transport options. Select the intended transport; do not run unknown commands to discover it."),
+    "ARGS": Rule("Invalid argument list", "The args property is not an array of strings.",
+                 "Review each intended argument. Use a string array; do not blindly stringify numbers or split a shell command."),
+    "MAPPING": Rule("Invalid mapping shape", "An environment or header field is not an object/table.",
+                    "Use the client-supported key/value mapping. Keep credentials outside shared configuration where supported."),
+    "MULTI_TRANSPORT": Rule("Ambiguous transport", "More than one recognized transport was specified.",
+                            "Choose the intended transport using client documentation. Check related arguments and authentication before removing fields."),
+}
+
+UNKNOWN = Rule("Unclassified diagnostic", "This diagnostic has no registered explanation.",
+               "Review the rule and client documentation manually.")
+MAX_EDITS = 100
+
+
+def _trailing_comma_offsets(raw):
+    """Find only candidate trailing commas outside strings in strict JSON.
+
+    Refuse comments and excessive edits. A separate complete parser check
+    decides whether deleting these commas produces a valid candidate.
+    """
+    offsets = []
+    previous = ""
+    in_string = False
+    i = 0
+    while i < len(raw):
+        char = raw[i]
+        if in_string:
+            if char == "\\":
+                i += 2
+                continue
+            if char == '"':
+                in_string = False
+                previous = '"'
+        elif char == '"':
+            in_string = True
+        elif raw.startswith("//", i) or raw.startswith("/*", i):
+            return ()
+        elif char not in " \t\r\n":
+            if char == "," and previous and previous not in "[{,:":
+                following = i + 1
+                while following < len(raw) and raw[following] in " \t\r\n":
+                    following += 1
+                if following < len(raw) and raw[following] in "]}":
+                    offsets.append(i)
+                    if len(offsets) > MAX_EDITS:
+                        return ()
+            previous = char
+        i += 1
+    return tuple(offsets) if not in_string else ()
+
+
+def _repair_plan(inspection):
+    """Return coordinates only, never raw input, values, or a full-file diff."""
+    raw = inspection.content
+    codes = {f.code for f in inspection.findings}
+    if inspection.kind not in ("json", "gemini") or raw is None:
+        return None
+    if "SYNTAX" not in codes or "SECRET" in codes:
+        return None
+    offsets = _trailing_comma_offsets(raw)
+    if not offsets:
+        return None
+    chunks = []
+    previous = 0
+    for offset in offsets:
+        chunks.append(raw[previous:offset])
+        previous = offset + 1
+    chunks.append(raw[previous:])
+    candidate = "".join(chunks)
+    remaining = _inspect_content(candidate, PurePosixPath(inspection.path).name,
+                                 inspection.kind, inspection.path)
+    remaining_codes = {f.code for f in remaining}
+    if remaining_codes & {"SYNTAX", "JSON_DUPLICATE_KEY", "OBJECT", "SECRET"}:
+        return None
+    newlines = [-1] + [i for i, char in enumerate(raw) if char == "\n"]
+    edits = []
+    for offset in offsets:
+        line = bisect_right(newlines, offset)
+        edits.append({"line": line, "column": offset - newlines[line - 1],
+                      "remove": ",", "replacement": ""})
+    return {
+        "path": inspection.path,
+        "operation": "remove_trailing_commas",
+        "status": "preview_only",
+        "edits": edits,
+        "remaining_codes": sorted(remaining_codes),
+        "note": "The candidate passed syntax checks. Review the original text, remove only these commas, then rescan. Other findings may remain.",
+    }
+
+
+def diagnose(path):
+    """Inspect one snapshot per file; never expose or modify source content."""
+    diagnostics = []
+    plans = []
+    checked = 0
+    for inspection in _inspect_files(path):
+        checked += 1
+        for finding in inspection.findings:
+            item = asdict(finding)
+            item["guidance"] = asdict(RULES.get(finding.code, UNKNOWN))
+            diagnostics.append(item)
+        plan = _repair_plan(inspection)
+        if plan is not None:
+            plans.append(plan)
+    return {
+        "version": __version__,
+        "files_checked": checked,
+        "summary": {
+            "errors": sum(d["severity"] == "error" for d in diagnostics),
+            "warnings": sum(d["severity"] == "warning" for d in diagnostics),
+            "repair_plans": len(plans),
+        },
+        "diagnostics": diagnostics,
+        "repair_plans": plans,
+    }
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("path", nargs="?", help="Supported configuration file or directory (default: current directory)")
+    rule_modes = parser.add_mutually_exclusive_group()
+    rule_modes.add_argument("--rule", choices=sorted(RULES), help="Explain one diagnostic code")
+    rule_modes.add_argument("--list-rules", action="store_true", help="List all diagnostic explanations")
+    parser.add_argument("--json", action="store_true", help="Machine-readable report")
+    parser.add_argument("--strict", action="store_true", help="Fail on warnings as well as errors")
+    args = parser.parse_args(argv)
+    if args.rule or args.list_rules:
+        if args.path is not None or args.strict:
+            parser.error("Rule lookup cannot be combined with a path or --strict")
+        codes = [args.rule] if args.rule else sorted(RULES)
+        entries = [{"code": code, **asdict(RULES[code])} for code in codes]
+        if args.json:
+            print(json.dumps({"rules": entries}, indent=2))
+        else:
+            for entry in entries:
+                print(entry["code"] + " — " + entry["title"])
+                print("  Why: " + entry["cause"])
+                print("  Review: " + entry["action"])
+        return 0
+    try:
+        report = diagnose(args.path or ".")
+    except (ValueError, OSError) as exc:
+        # Filesystem exception strings may reveal absolute paths or input.
+        parser.error("Expected an accessible supported file or directory")
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        for item in report["diagnostics"]:
+            path = json.dumps(item["path"])
+            print(f'{item["severity"].upper()} {item["code"]} {path}:{item["line"]}: {item["message"]}')
+            print("  Why: " + item["guidance"]["cause"])
+            print("  Review: " + item["guidance"]["action"])
+        for plan in report["repair_plans"]:
+            print("PREVIEW ONLY " + json.dumps(plan["path"]) + ": remove trailing commas at:")
+            for edit in plan["edits"]:
+                print(f'  line {edit["line"]}, column {edit["column"]}')
+            if plan["remaining_codes"]:
+                print("  Remaining checks: " + ", ".join(plan["remaining_codes"]))
+            print("  " + plan["note"])
+        summary = report["summary"]
+        print(f'{report["files_checked"]} file(s); {summary["errors"]} error(s), '
+              f'{summary["warnings"]} warning(s), {summary["repair_plans"]} repair plan(s). No files modified.')
+    return int(bool(report["summary"]["errors"] or (args.strict and report["summary"]["warnings"])))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
