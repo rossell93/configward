@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a browser-only MCP conversion playground with explicit limited TOML support, duplicate JSON key rejection, and 14 automated tests.
+
 - Add a conservative bidirectional Claude Code/Codex MCP converter and regression tests.
 
 - Add a reusable GitHub Action with workspace-scoped scanning and cross-platform smoke tests (#6).
