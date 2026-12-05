@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add optional advanced Agent Skills validation with bounded YAML node parsing, metadata and naming rules, simple relative-link review, duplicate-name warnings and redacted reports.
+- Add optional-dependency CI coverage and regression tests; preserve dependency-free core commands.
+
 - Add a read-only MCP risk review command with 11 static rules, redacted reports, explicit incomplete-review handling, and severity-based CI exit codes.
 - Add a labeled synthetic risk corpus and regression tests; document the limits of heuristic risk assessment and comparative evaluation.
 
