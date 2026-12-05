@@ -123,6 +123,15 @@ configward-memory list
 configward-memory context --kind decision --budget 12000
 ~~~
 
+## Workflow: dependency-aware development plans (development)
+
+The dependency-free `configward-workflow` command validates structured tasks, acceptance criteria, dependency order and evidence phases. It supports test-first and standard profiles, next-step guidance, explicit recording and reopening a task with its dependents. It emits revised plans without modifying the input. Recorded completeness is not independently verified test success. See the [Workflow guide](docs/workflow.md).
+
+~~~sh
+configward-workflow init --title "Add a check" --accept "Add a regression test." > workflow.json
+configward-workflow status workflow.json
+~~~
+
 ## VS Code extension (preview)
 
 The [VS Code extension](vscode/README.md) provides local diagnostics for supported open instruction and MCP JSON files, with no Python installation or server execution. [Download the verified VSIX preview](https://github.com/rossell93/configward/releases/download/v0.3.0/configward-vscode-0.1.0.vsix) from GitHub Releases. Follow the extension installation guide. This is experimental software; a clean diagnostic result is not a security guarantee.

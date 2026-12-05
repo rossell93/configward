@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add a deterministic development workflow planner with test-first and standard profiles, dependency gates, ordered user-attested evidence, next-phase guidance, and explicit reopening of dependent tasks.
+- Detect stale plan definitions, validate bounded JSON, and keep plan updates as non-destructive output; add workflow regression and installed-command checks.
+
 - Add an explicit per-project SQLite memory store, with bounded local records, literal search, replace/forget operations and budgeted context export.
 - Keep all memory writes outside the project and document privacy limits; test project isolation, explicit persistence, read-only retrieval, resource limits and refusal of unsafe store paths.
 
