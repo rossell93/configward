@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a conservative bidirectional Claude Code/Codex MCP converter and regression tests.
+
 - Add a reusable GitHub Action with workspace-scoped scanning and cross-platform smoke tests (#6).
 - Reject duplicate JSON keys, nonstandard constants and excessively nested input in the Python CLI.
 - Detect conflicting MCP server maps and invalid transport values in the CLI and browser checker.
