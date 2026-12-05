@@ -1,6 +1,6 @@
 # Publishing ConfigWard
 
-Publishing remains manual. Versions 0.2.0 and 0.3.0 have already been uploaded to [PyPI](https://pypi.org/project/rossellforge-configward/). The [v0.3.0 publication run](https://github.com/rossell93/configward/actions/runs/47554793575) succeeded. Never attempt to upload the same distribution filenames again. The next prepared version is 0.4.0; it is not published by merging the preparation PR.
+Publishing remains manual. Versions 0.2.0 and 0.3.0 have already been uploaded to [PyPI](https://pypi.org/project/rossellforge-configward/). The [v0.3.0 publication run](https://github.com/rossell93/configward/actions/runs/47554793575) succeeded. Never attempt to upload the same distribution filenames again. Version 0.4.0 was uploaded successfully in [publication run 47582668535](https://github.com/rossell93/configward/actions/runs/47582668535) following the successful tagged dry run. Prepare a new version and update the dispatch choice before publishing again; do not rerun an upload of 0.4.0.
 
 ## Verify the existing Trusted Publisher
 

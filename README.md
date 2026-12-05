@@ -24,7 +24,7 @@ configward --version
 configward .
 ~~~
 
-The source tree targets **0.4.0 (alpha release preparation)**. The last confirmed published Python version is [0.3.0](https://pypi.org/project/rossellforge-configward/0.3.0/). Use a reviewed checkout for the new modules until 0.4.0 is published; check the PyPI release history before pinning a version.
+Version [0.4.0](https://pypi.org/project/rossellforge-configward/0.4.0/) was uploaded successfully ([publication run](https://github.com/rossell93/configward/actions/runs/47582668535)). Install it reproducibly with `python -m pip install rossellforge-configward==0.4.0`, or install the optional skills extra with `python -m pip install "rossellforge-configward[skills]==0.4.0"`. The project remains experimental.
 
 Or clone the repository and install locally with `python -m pip install .`. See [the publishing guide](PUBLISHING.md) for release instructions. No installation is needed to run `python configward.py .` from a checkout.
 
@@ -42,6 +42,15 @@ configward --tool benchmark run --require-exact
 ~~~
 
 Existing standalone entry points remain compatible. The original `configward .` scanner syntax is unchanged; `--tool NAME` is an explicit opt-in prefix, not automatic interpretation of project paths. See the [tool reference](docs/tools.md) for all eleven names and their limitations.
+
+## Coding-agent integration (new source preview)
+
+The first-party `configward-development` skill teaches Codex and Claude Code to use the released 0.4.0 CLI. Preview and explicitly install it into one project with the reviewed source installer; no global installation, package download, permission change or overwrite. See the [integration guide](docs/agent-integration.md).
+
+~~~sh
+python scripts/install_skill.py --project /path/to/project --client codex
+python scripts/install_skill.py --project /path/to/project --client codex --apply
+~~~
 
 ## Quick start
 
@@ -96,24 +105,24 @@ The 0.3.0 CLI rejects duplicate JSON object keys and nonstandard JSON constants 
 
 The 0.4.0 source also checks duplicate JSON keys in the browser and extension, supports comments and trailing commas for editor-managed `.vscode/mcp.json`, and provides syntax line numbers in CLI JSON reports. Other JSON filenames remain strict. These improvements are not in the older 0.3.0 Python package or 0.1.0 VSIX. The converter continues to require strict JSON.
 
-## Doctor: diagnostic guidance and repair plans (development)
+## Doctor: diagnostic guidance and repair plans
 
-The development CLI includes `configward-doctor`, an offline explanation catalog and conservative repair planner. It explains each finding and can propose precise trailing-comma deletions for strict JSON after rechecking a candidate in memory. It never modifies files or outputs source values in repair plans. See the [Doctor guide](docs/doctor.md). This command is not yet available in the published 0.3.0 package.
+The 0.4.0 CLI includes `configward-doctor`, an offline explanation catalog and conservative repair planner. It explains each finding and can propose precise trailing-comma deletions for strict JSON after rechecking a candidate in memory. It never modifies files or outputs source values in repair plans. See the [Doctor guide](docs/doctor.md). This command is available in 0.4.0 and newer.
 
 ~~~sh
 configward-doctor .mcp.json --json
 configward-doctor --rule JSON_DUPLICATE_KEY
 ~~~
 
-## Risk: static MCP security review (development)
+## Risk: static MCP security review
 
-The development command `configward-risk` adds heuristic risk guidance for embedded authentication, shell execution, unpinned packages, remote HTTP, privileged containers and selected environment settings. It reports review coverage separately from risk findings and never executes a configured command or contacts an endpoint. See the [Risk guide and labeled test corpus](docs/risk.md). This is not a comprehensive security scanner and is not included in the published 0.3.0 package.
+The 0.4.0 command `configward-risk` adds heuristic risk guidance for embedded authentication, shell execution, unpinned packages, remote HTTP, privileged containers and selected environment settings. It reports review coverage separately from risk findings and never executes a configured command or contacts an endpoint. See the [Risk guide and labeled test corpus](docs/risk.md). This is not a comprehensive security scanner and is available in 0.4.0 and newer.
 
 ~~~sh
 configward-risk . --fail-on medium --json
 ~~~
 
-## Skills: advanced metadata and resource review (development)
+## Skills: advanced metadata and resource review
 
 The optional `configward-skills` command checks selected Agent Skills requirements using bounded YAML parsing, with separate review warnings for metadata extensions, tool scope, skill length, duplicate names and simple relative references. Install the optional extra from a reviewed source checkout with `python -m pip install ".[skills]"`. See the [Skills guide](docs/skills.md) for limitations. No scripts or linked content are executed or loaded.
 
@@ -121,24 +130,24 @@ The optional `configward-skills` command checks selected Agent Skills requiremen
 configward-skills ./skills --strict --json
 ~~~
 
-## Optimize: context inventory and redundancy review (development)
+## Optimize: context inventory and redundancy review
 
-The dependency-free development command `configward-optimize` measures instruction-file sizes, provides an explicitly approximate token proxy, and locates exactly repeated plain-text paragraphs within and across supported files. Configurable byte budgets and incomplete-review reporting are available for CI. It never outputs instruction contents or edits files. See the [Optimize guide](docs/optimize.md).
+The dependency-free command `configward-optimize` measures instruction-file sizes, provides an explicitly approximate token proxy, and locates exactly repeated plain-text paragraphs within and across supported files. Configurable byte budgets and incomplete-review reporting are available for CI. It never outputs instruction contents or edits files. See the [Optimize guide](docs/optimize.md).
 
 ~~~sh
 configward-optimize . --file-budget 16000 --corpus-budget 64000 --json
 ~~~
 
-## Memory: explicit local project notebook (development)
+## Memory: explicit local project notebook
 
-The dependency-free development command `configward-memory` records user-authored decisions, facts, tasks and notes in a separate SQLite store for each project, outside the repository. It supports add, list, literal search, show, replace, forget and bounded JSON context export. It never automatically ingests chats or project files, executes notes, or contacts a server. Read the [Memory guide](docs/memory.md) before storing any information: the database is not encrypted.
+The dependency-free command `configward-memory` records user-authored decisions, facts, tasks and notes in a separate SQLite store for each project, outside the repository. It supports add, list, literal search, show, replace, forget and bounded JSON context export. It never automatically ingests chats or project files, executes notes, or contacts a server. Read the [Memory guide](docs/memory.md) before storing any information: the database is not encrypted.
 
 ~~~sh
 configward-memory list
 configward-memory context --kind decision --budget 12000
 ~~~
 
-## Workflow: dependency-aware development plans (development)
+## Workflow: dependency-aware development plans
 
 The dependency-free `configward-workflow` command validates structured tasks, acceptance criteria, dependency order and evidence phases. It supports test-first and standard profiles, next-step guidance, explicit recording and reopening a task with its dependents. It emits revised plans without modifying the input. Recorded completeness is not independently verified test success. See the [Workflow guide](docs/workflow.md).
 
@@ -147,7 +156,7 @@ configward-workflow init --title "Add a check" --accept "Add a regression test."
 configward-workflow status workflow.json
 ~~~
 
-## Agents: role-based coordination (development)
+## Agents: role-based coordination
 
 The dependency-free `configward-agents` command matches ready Workflow phases to configurable agent-role labels, creates explicit task handoffs, and accepts batches of user-attested results against the current plan snapshot. It proposes assignments only; it does not launch agents, call models or grant permissions. See the [Agents guide](docs/agents.md).
 
@@ -156,7 +165,7 @@ configward-agents schedule workflow.json --max-parallel 4
 configward-agents handoff workflow.json task-1
 ~~~
 
-## Dashboard: unified local review (development)
+## Dashboard: unified local review
 
 The `configward-dashboard` command creates a static HTML or JSON report combining diagnostics, MCP risk review, context inventory, optional advanced skill validation, and an explicitly selected workflow plan. It does not start a server, load memory, execute agents or upload data. See the [Dashboard guide](docs/dashboard.md).
 
@@ -165,7 +174,7 @@ configward-dashboard . > configward-report.html
 configward-dashboard . --skills --workflow workflow.json --json
 ~~~
 
-## Benchmark: reproducible rule-code evaluation (development)
+## Benchmark: reproducible rule-code evaluation
 
 The `configward-benchmark` command evaluates ConfigWard against 52 bundled synthetic cases, measures coverage, precision, recall, F1 and local analyzer timing, and scores explicit normalized predictions from other tools without executing them. The corpus is project-authored regression data, not an independent security benchmark. See the [evaluation guide](docs/benchmark.md).
 
@@ -176,7 +185,7 @@ configward-benchmark run --require-exact
 
 ## VS Code extension (preview)
 
-The [VS Code extension](vscode/README.md) provides local diagnostics for supported open instruction and MCP JSON files, with no Python installation or server execution. [Download the earlier verified VSIX 0.1.0](https://github.com/rossell93/configward/releases/download/v0.3.0/configward-vscode-0.1.0.vsix) from GitHub Releases, or build the updated 0.1.1 development VSIX using the extension installation guide. The extension version is independent of the Python package. This is experimental software; a clean diagnostic result is not a security guarantee.
+The [VS Code extension](vscode/README.md) provides local diagnostics for supported open instruction and MCP JSON files, with no Python installation or server execution. [Download VSIX 0.1.1](https://github.com/rossell93/configward/releases/download/v0.4.0/configward-vscode-0.1.1.vsix) from GitHub Releases, or build from a reviewed checkout using the extension installation guide. The extension version is independent of the Python package. This is experimental software; a clean diagnostic result is not a security guarantee.
 
 ## Design principles
 

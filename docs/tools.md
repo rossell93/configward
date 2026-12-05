@@ -1,6 +1,6 @@
 # ConfigWard 0.4.0 tool reference
 
-This source tree prepares the experimental 0.4.0 Python distribution.
+The experimental 0.4.0 Python distribution is published.
 Install from a reviewed checkout with `python -m pip install ".[skills]"`.
 The optional extra enables advanced YAML parsing; the core tools need only
 the Python standard library. The published 0.3.0 package predates the
