@@ -40,6 +40,23 @@ class ConfigWardTests(unittest.TestCase):
         self.write("SKILL.md", "---\nname: demo\n---")
         self.assertEqual(audit(self.root)[1][0].code, "SKILL_FIELD")
 
+    def test_blank_or_whitespace_skill_fields(self):
+        for field in ("name", "description"):
+            for value in ("", "   ", "\t"):
+                with self.subTest(field=field, value=repr(value)):
+                    header = {
+                        "name": "demo",
+                        "description": "A demo",
+                    }
+                    header[field] = value
+                    content = "---\nname: " + header["name"] + "\ndescription: " + header["description"] + "\n---\nInstructions"
+                    self.write("SKILL.md", content)
+                    findings = audit(self.root)[1]
+                    self.assertEqual(
+                        [(finding.code, finding.message) for finding in findings],
+                        [("SKILL_FIELD", "Expected nonempty " + field + " field.")],
+                    )
+
     def test_secret_redaction(self):
         fake = "ghp_" + "Z" * 30
         self.write("AGENTS.md", fake)

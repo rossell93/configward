@@ -53,6 +53,8 @@ ERROR EMPTY AGENTS.md:0: Configuration is empty.
 | .codex/config.toml | TOML syntax and selected MCP settings |
 | .gemini/settings.json | Optional MCP server mapping |
 
+See the [MCP client compatibility matrix](docs/mcp-compatibility.md) for discovery scope, examples and limitations.
+
 Findings include relative paths, rule IDs and severity. JSON and SARIF 2.1.0 are suitable for CI integrations. Exit code 0 means no errors; 1 means errors (or warnings in strict mode). Invalid directory arguments return 2. A clean run is not proof of security or compatibility.
 
 ## GitHub Actions
