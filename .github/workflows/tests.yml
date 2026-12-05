@@ -45,3 +45,65 @@ jobs:
       - run: python -m twine check dist/*
       - run: python -m pip install --no-deps --force-reinstall dist/*.whl
       - run: configward --version
+  action-smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Create synthetic fixtures
+        shell: python
+        run: |
+          from pathlib import Path
+          for name, content in (
+              ("valid", '{"mcpServers":{"demo":{"command":"demo-server"}}}'),
+              ("invalid", "{"),
+              ("warning", "{}"),
+          ):
+              folder = Path(".action-smoke") / name
+              folder.mkdir(parents=True, exist_ok=True)
+              (folder / ".mcp.json").write_text(content, encoding="utf-8")
+      - name: Valid config succeeds
+        id: valid
+        uses: ./
+        with:
+          path: .action-smoke/valid
+      - name: Invalid config fails
+        id: invalid
+        continue-on-error: true
+        uses: ./
+        with:
+          path: .action-smoke/invalid
+      - name: Warnings are allowed by default
+        id: warning
+        uses: ./
+        with:
+          path: .action-smoke/warning
+      - name: Strict mode rejects warnings
+        id: strict
+        continue-on-error: true
+        uses: ./
+        with:
+          path: .action-smoke/warning
+          strict: 'true'
+      - name: Verify action outcomes
+        if: always()
+        shell: python
+        env:
+          VALID: ${{ steps.valid.outcome }}
+          INVALID: ${{ steps.invalid.outcome }}
+          WARNING: ${{ steps.warning.outcome }}
+          STRICT: ${{ steps.strict.outcome }}
+        run: |
+          import os
+          assert os.environ["VALID"] == "success"
+          assert os.environ["INVALID"] == "failure"
+          assert os.environ["WARNING"] == "success"
+          assert os.environ["STRICT"] == "failure"

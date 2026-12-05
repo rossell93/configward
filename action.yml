@@ -1,0 +1,27 @@
+name: ConfigWard
+description: Check AI agent instructions, skill headers and selected MCP configurations.
+branding:
+  icon: shield
+  color: blue
+inputs:
+  path:
+    description: Directory relative to the checked-out workspace.
+    required: false
+    default: '.'
+  strict:
+    description: Fail on warnings as well as errors (true or false).
+    required: false
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.13'
+    - name: Inspect configurations
+      shell: bash
+      env:
+        CONFIGWARD_ACTION_PATH: ${{ github.action_path }}
+        CONFIGWARD_SCAN_PATH: ${{ inputs.path }}
+        CONFIGWARD_STRICT: ${{ inputs.strict }}
+      run: python "$CONFIGWARD_ACTION_PATH/action_runner.py"
