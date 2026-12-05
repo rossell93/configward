@@ -32,13 +32,14 @@ configward-skills = "configward_skills:main"
 configward-optimize = "configward_optimize:main"
 configward-memory = "configward_memory:main"
 configward-workflow = "configward_workflow:main"
+configward-agents = "configward_agents:main"
 
 [project.urls]
 Homepage = "https://github.com/rossell93/configward"
 Issues = "https://github.com/rossell93/configward/issues"
 
 [tool.setuptools]
-py-modules = ["configward", "configward_convert", "configward_doctor", "configward_risk", "configward_skills", "configward_optimize", "configward_memory", "configward_workflow"]
+py-modules = ["configward", "configward_convert", "configward_doctor", "configward_risk", "configward_skills", "configward_optimize", "configward_memory", "configward_workflow", "configward_agents"]
 
 [tool.setuptools.dynamic]
 version = {attr = "configward.__version__"}

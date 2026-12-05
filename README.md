@@ -132,6 +132,15 @@ configward-workflow init --title "Add a check" --accept "Add a regression test."
 configward-workflow status workflow.json
 ~~~
 
+## Agents: role-based coordination (development)
+
+The dependency-free `configward-agents` command matches ready Workflow phases to configurable agent-role labels, creates explicit task handoffs, and accepts batches of user-attested results against the current plan snapshot. It proposes assignments only; it does not launch agents, call models or grant permissions. See the [Agents guide](docs/agents.md).
+
+~~~sh
+configward-agents schedule workflow.json --max-parallel 4
+configward-agents handoff workflow.json task-1
+~~~
+
 ## VS Code extension (preview)
 
 The [VS Code extension](vscode/README.md) provides local diagnostics for supported open instruction and MCP JSON files, with no Python installation or server execution. [Download the verified VSIX preview](https://github.com/rossell93/configward/releases/download/v0.3.0/configward-vscode-0.1.0.vsix) from GitHub Releases. Follow the extension installation guide. This is experimental software; a clean diagnostic result is not a security guarantee.

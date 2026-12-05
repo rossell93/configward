@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add deterministic role-based task coordination, bounded assignment matching, explicit handoff packets, and snapshot-bound batch result intake over Workflow.
+- Reject stale and duplicate result tickets; distinguish pending capacity, missing roles and blocked dependencies. Add coordination regression tests and installed-command checks without launching agents.
+
 - Add a deterministic development workflow planner with test-first and standard profiles, dependency gates, ordered user-attested evidence, next-phase guidance, and explicit reopening of dependent tasks.
 - Detect stale plan definitions, validate bounded JSON, and keep plan updates as non-destructive output; add workflow regression and installed-command checks.
 
