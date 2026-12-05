@@ -141,6 +141,15 @@ configward-agents schedule workflow.json --max-parallel 4
 configward-agents handoff workflow.json task-1
 ~~~
 
+## Dashboard: unified local review (development)
+
+The `configward-dashboard` command creates a static HTML or JSON report combining diagnostics, MCP risk review, context inventory, optional advanced skill validation, and an explicitly selected workflow plan. It does not start a server, load memory, execute agents or upload data. See the [Dashboard guide](docs/dashboard.md).
+
+~~~sh
+configward-dashboard . > configward-report.html
+configward-dashboard . --skills --workflow workflow.json --json
+~~~
+
 ## VS Code extension (preview)
 
 The [VS Code extension](vscode/README.md) provides local diagnostics for supported open instruction and MCP JSON files, with no Python installation or server execution. [Download the verified VSIX preview](https://github.com/rossell93/configward/releases/download/v0.3.0/configward-vscode-0.1.0.vsix) from GitHub Releases. Follow the extension installation guide. This is experimental software; a clean diagnostic result is not a security guarantee.

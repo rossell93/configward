@@ -1,0 +1,300 @@
+"""Local, static HTML and JSON dashboard for ConfigWard review modules."""
+
+import argparse
+from html import escape
+import json
+from pathlib import Path
+import stat
+import sys
+
+from configward import __version__
+import configward_agents as agents
+import configward_doctor as doctor
+import configward_optimize as optimize
+import configward_risk as risk
+import configward_skills as skills
+import configward_workflow as workflow
+
+
+FORMAT = "configward-dashboard-v1"
+MAX_ROWS = 100
+STATES = {
+    "reviewed": "Supported checks completed",
+    "incomplete": "Review incomplete",
+    "not-applicable": "No applicable inputs",
+    "not-requested": "Not requested",
+    "unavailable": "Could not run",
+}
+NOTICE = ("Independent, sequential module reviews of local files; not an atomic snapshot. "
+          "Findings can overlap between modules. Absence of findings does not establish safety or compatibility. "
+          "Review actual checks and source changes independently.")
+CONTEXT_MESSAGES = {
+    "CONTEXT_FILE_BUDGET": "File exceeds the configured byte budget.",
+    "CONTEXT_CORPUS_BUDGET": "Corpus exceeds the configured byte budget.",
+    "CONTEXT_EMPTY": "Instruction file is empty.",
+    "CONTEXT_DUPLICATE_PARAGRAPHS": "Matching paragraphs need scope and precedence review.",
+}
+
+
+def _row(level, code, location="", message="", action=""):
+    return {"level": level, "code": code, "location": location,
+            "message": message, "action": action}
+
+
+def _location(item):
+    path = item.get("path") or ""
+    if item.get("server_ordinal"):
+        path += " / server #" + str(item["server_ordinal"])
+    if item.get("line"):
+        path += ":" + str(item["line"])
+    return path
+
+
+def _section(title, state, metrics, rows, note, *, findings=0):
+    return {"title": title, "state": state, "metrics": metrics,
+            "finding_count": findings, "rows": rows[:MAX_ROWS],
+            "omitted_rows": max(0, len(rows) - MAX_ROWS), "note": note}
+
+
+def _unavailable(title, note):
+    return _section(title, "unavailable", {}, [], note)
+
+
+def _doctor(root):
+    try:
+        result = doctor.diagnose(root)
+    except (OSError, ValueError):
+        return _unavailable("Diagnostics", "Could not access a supported scan input.")
+    summary = result["summary"]
+    rows = [_row(d["severity"], d["code"], _location(d), d["message"],
+                 d["guidance"]["action"]) for d in result["diagnostics"]]
+    incomplete = not result["files_checked"] or any(
+        d["code"] in {"READ", "SIZE"} for d in result["diagnostics"]
+    )
+    for plan in result["repair_plans"]:
+        # Report coordinates only, not a source diff or replacement content.
+        coordinates = ", ".join("line " + str(e["line"]) + ", column " + str(e["column"])
+                                for e in plan["edits"][:8])
+        if len(plan["edits"]) > 8:
+            coordinates += " (additional edits omitted)"
+        rows.append(_row("preview", plan["operation"], plan["path"], coordinates,
+                         "Use configward-doctor for the full review-only repair plan."))
+    return _section("Diagnostics", "incomplete" if incomplete else "reviewed",
+                    {"Files checked": result["files_checked"], "Errors": summary["errors"],
+                     "Warnings": summary["warnings"], "Repair previews": summary["repair_plans"]},
+                    rows, "Structural checks and conservative, non-destructive repair proposals.",
+                    findings=len(result["diagnostics"]))
+
+
+def _risk(root):
+    try:
+        result = risk.review(root)
+    except (OSError, ValueError):
+        return _unavailable("MCP risk review", "Could not complete the supported risk review.")
+    rows = [_row(d["severity"], d["code"], _location(d), d["message"], d["review"])
+            for d in result["findings"]]
+    rows.extend(_row("unassessed", d["reason"], _location(d),
+                     "Input could not be fully assessed.") for d in result["incomplete"])
+    coverage = result["coverage"]
+    return _section("MCP risk review", "reviewed" if result["coverage_complete"] else "incomplete",
+                    {"MCP files": coverage["mcp_files"],
+                     "MCP files analyzed": coverage["mcp_files_analyzed"],
+                     "Servers analyzed": coverage["servers_analyzed"],
+                     "High": result["summary"]["high"], "Medium": result["summary"]["medium"],
+                     "Low": result["summary"]["low"]},
+                    rows, "Heuristic risk indicators, not verified vulnerabilities or a safety score.",
+                    findings=len(result["findings"]))
+
+
+def _optimize(root):
+    try:
+        result = optimize.review(root)
+    except (OSError, ValueError):
+        return _unavailable("Context inventory", "Could not complete the supported context review.")
+    summary = result["summary"]
+    rows = [_row(d["severity"], d["code"], _location(d), CONTEXT_MESSAGES.get(d["code"], "Review context."))
+            for d in result["findings"]]
+    for item in result["incomplete"]:
+        rows.append(_row("unassessed", item["reason"], _location(item)))
+    for item in result["files"]:
+        rows.append(_row("inventory", "INSTRUCTION_FILE", item["path"],
+                         str(item["bytes"]) + " bytes; rough token proxy " + str(item["token_proxy"])))
+    for group in result["duplicate_groups"]:
+        for item in group["occurrences"]:
+            rows.append(_row("review", "DUPLICATE_LOCATION",
+                             item["path"] + ":" + str(item["line_start"]) + "-" + str(item["line_end"]),
+                             "Matching paragraph; no automatic deletion proposed."))
+    state = "reviewed" if result["coverage_complete"] else "incomplete"
+    if not summary["files_reviewed"] and {x["reason"] for x in result["incomplete"]} == {"no_readable_instruction_files"}:
+        state = "not-applicable"
+    return _section("Context inventory", state,
+                    {"Instruction files": summary["files_reviewed"], "UTF-8 bytes": summary["bytes"],
+                     "Rough token proxy": summary["token_proxy"], "Duplicate groups": summary["duplicate_groups"],
+                     "Within-file repeated bytes": summary["within_file_redundant_bytes"],
+                     "Cross-file repeated bytes": summary["cross_file_repeated_bytes"]},
+                    rows, "The token proxy is not measured model usage or guaranteed savings.",
+                    findings=len(result["findings"]))
+
+
+def _skills(root, requested):
+    if not requested:
+        return _section("Agent Skills", "not-requested", {}, [],
+                        "Use --skills to enable optional advanced YAML validation.")
+    try:
+        result = skills.review(root)
+    except RuntimeError:
+        return _unavailable("Agent Skills", "Optional skills dependency unavailable. Install the skills extra.")
+    except (OSError, ValueError):
+        return _unavailable("Agent Skills", "Could not complete the requested skill review.")
+    rows = [_row(d["severity"], d["code"], _location(d), d["message"], d["action"])
+            for d in result["findings"]]
+    state = "reviewed" if result["coverage_complete"] else "incomplete"
+    if not result["skills_checked"] and not result["discovery_errors"]:
+        state = "not-applicable"
+    return _section("Agent Skills", state,
+                    {"Skills checked": result["skills_checked"],
+                     "Skills reviewed": result["skills_fully_reviewed"],
+                     "Errors": result["summary"]["error"], "Warnings": result["summary"]["warning"],
+                     "Simple links examined": result["simple_links_examined"]},
+                    rows, "Bounded metadata and simple-link review; scripts are never executed.",
+                    findings=len(result["findings"]))
+
+
+def _workflow(plan_path):
+    if plan_path is None:
+        return _section("Workflow and Agents", "not-requested", {}, [],
+                        "Select an explicit local plan with --workflow. Memory contents are never loaded.")
+    try:
+        plan = workflow.read_plan(plan_path)
+        result = workflow.status(plan)
+        batch = agents.schedule(plan)
+    except (OSError, ValueError):
+        return _unavailable("Workflow and Agents", "Invalid or inaccessible workflow plan.")
+    rows = [_row(t["state"], t["next_phase"] or "RECORDED_COMPLETE", t["task"],
+                 t["next_guidance"] or "Required evidence is recorded.")
+            for t in result["tasks"]]
+    rows.extend(_row("proposal", p["phase"], p["task"],
+                     "Proposed role: " + p["role"] + " / label: " + p["agent"])
+                for p in batch["proposals"])
+    rows.extend(_row("pending", p["phase"], p["task"], p["reason"]) for p in batch["pending"])
+    summary = result["summary"]
+    return _section("Workflow and Agents", "reviewed",
+                    {"Tasks": summary["tasks"], "Recorded complete": summary["recorded_complete"],
+                     "Ready": summary["ready"], "Blocked": summary["blocked"],
+                     "Recorded phases": summary["recorded_phases"],
+                     "Required phases": summary["required_phases"],
+                     "Assignment proposals": len(batch["proposals"])},
+                    rows, "Evidence is user-attested, not independently verified. No agents or tests launched.")
+
+
+def build_report(path, *, include_skills=False, plan_path=None):
+    """Build a bounded-display report; never load Memory or source evidence."""
+    root = Path(path).absolute()
+    info = root.lstat()
+    if not stat.S_ISDIR(info.st_mode) or bool(
+        getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+    ):
+        raise ValueError("Expected a regular, nonlinked project directory")
+    sections = [_doctor(root), _risk(root), _optimize(root), _skills(root, include_skills),
+                _workflow(plan_path)]
+    return {"format": FORMAT, "version": __version__,
+            "review_incomplete": any(s["state"] in {"incomplete", "unavailable"} for s in sections),
+            "has_findings": any(s["finding_count"] for s in sections),
+            "sections": sections, "notice": NOTICE}
+
+
+CSS = """
+:root { color-scheme: light; font-family: system-ui, sans-serif; color: #18243a; background: #edf2f7; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { background: #10233c; color: #f5f8fc; padding: 2rem max(1.25rem, calc((100% - 1120px)/2)); }
+header p { color: #d3e2f2; max-width: 62ch; }
+.eyebrow { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .13em; }
+h1 { margin: .4rem 0; font-size: clamp(2rem,4vw,3rem); }
+main { max-width: 1160px; margin: auto; padding: 1.25rem; }
+.notice { padding: 1rem 1.2rem; background: #fff; border-left: 4px solid #53677e; border-radius: 6px; margin: 0 0 1.25rem; }
+.panel { background: #fff; padding: 1.25rem; margin-bottom: 1rem; border: 1px solid #d5dfe9; border-radius: 12px; }
+.panel h2 { margin: 0 0 .4rem; font-size: 1.25rem; }
+.status { font-weight: 600; color: #46576c; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(125px,1fr)); gap: .75rem; margin: 1rem 0; }
+.metric { border-top: 2px solid #88a6bf; padding: .7rem; background: #f4f7fa; }
+.metric dt { font-size: .82rem; color: #46576c; }
+.metric dd { margin: .25rem 0 0; font-size: 1.45rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .87rem; }
+th,td { padding: .65rem .5rem; border-bottom: 1px solid #dce5ed; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+th { background: #edf2f7; color: #34445a; }
+td small { display: block; color: #46576c; margin-top: .35rem; }
+td:first-child { font-weight: 600; }
+.note,footer { color: #46576c; font-size: .88rem; line-height: 1.5; }
+@media print { :root { background: white; } header { background: white; color: #18243a; padding: 0; } header p { color: #46576c; } .panel { break-inside: avoid-page; } main { padding: 0; } }
+"""
+
+
+def render_html(report):
+    """Render a self-contained, inert document. Escape every dynamic value."""
+    def e(value):
+        return escape(str(value), quote=True)
+
+    parts = ['<!doctype html><html lang="en"><head><meta charset="utf-8">',
+             '<meta name="viewport" content="width=device-width,initial-scale=1">',
+             '<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;">',
+             '<title>ConfigWard Dashboard</title><style>', CSS,
+             '</style></head><body><header><div class="eyebrow">RossellForge / local development preview</div>',
+             '<h1>ConfigWard Dashboard</h1><p>Configuration, risk, skills, context and recorded workflow progress.</p></header><main>']
+    overall = "One or more requested reviews are incomplete." if report["review_incomplete"] else "Requested supported reviews completed."
+    parts.extend(['<p class="notice"><strong>', e(overall), '</strong> ', e(report["notice"]), '</p>'])
+    for section in report["sections"]:
+        parts.extend(['<section class="panel"><h2>', e(section["title"]), '</h2><p class="status">',
+                      e(STATES[section["state"]]), '</p><p class="note">', e(section["note"]), '</p>'])
+        if section["metrics"]:
+            parts.append('<dl class="metrics">')
+            for label, value in section["metrics"].items():
+                parts.extend(['<div class="metric"><dt>', e(label), '</dt><dd>', e(value), '</dd></div>'])
+            parts.append('</dl>')
+        if section["rows"]:
+            parts.append('<div class="table-wrap"><table><thead><tr><th scope="col">Level</th><th scope="col">Rule / phase</th><th scope="col">Location</th><th scope="col">Review details</th></tr></thead><tbody>')
+            for row in section["rows"]:
+                parts.extend(['<tr><td>', e(row["level"]), '</td><td>', e(row["code"]),
+                              '</td><td>', e(row["location"]), '</td><td>', e(row["message"]),
+                              '<small>', e(row["action"]), '</small></td></tr>'])
+            parts.append('</tbody></table></div>')
+        if section["omitted_rows"]:
+            parts.extend(['<p class="note">', e(section["omitted_rows"]),
+                          ' additional rows omitted; use the individual CLI for details.</p>'])
+        parts.append('</section>')
+    parts.extend(['<footer>ConfigWard ', e(report["version"]),
+                  ' / Static local report. Filenames and identifiers may be sensitive.</footer></main></body></html>'])
+    return "".join(parts) + "\n"
+
+
+def _write(output):
+    binary = getattr(sys.stdout, "buffer", None)
+    if binary is None:
+        sys.stdout.write(output)
+    else:
+        binary.write(output.encode("utf-8"))
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", action="version", version=__version__)
+    parser.add_argument("path", nargs="?", default=".", help="Existing project directory")
+    parser.add_argument("--skills", action="store_true", help="Request optional advanced skills review")
+    parser.add_argument("--workflow", help="Explicit local workflow plan to summarize")
+    parser.add_argument("--json", action="store_true", help="Emit JSON instead of static HTML")
+    parser.add_argument("--strict", action="store_true", help="Return 1 if any review reports findings")
+    args = parser.parse_args(argv)
+    try:
+        report = build_report(args.path, include_skills=args.skills, plan_path=args.workflow)
+        _write(json.dumps(report, ensure_ascii=True, indent=2) + "\n" if args.json else render_html(report))
+    except (OSError, ValueError, UnicodeError):
+        print("Dashboard: could not read the selected project or write the report.", file=sys.stderr)
+        return 2
+    if report["review_incomplete"]:
+        return 2
+    return int(bool(args.strict and report["has_findings"]))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
