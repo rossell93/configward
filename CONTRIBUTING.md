@@ -14,9 +14,11 @@ Thanks for helping improve ConfigWard! Beginners and experienced contributors ar
 Use Python 3.11 or newer. From a checkout:
 
 ~~~sh
+python -m pip install ".[skills]"
 python -m unittest -v
-python -m pip install .
 configward --version
+configward --tools
+configward --tool benchmark run --require-exact
 ~~~
 
 Add a regression test for new checks or bug fixes. Keep the tool read-only and dependency-light. Do not execute discovered commands or print matched secret values. Explain any compatibility limitations. Avoid unrelated formatting changes.

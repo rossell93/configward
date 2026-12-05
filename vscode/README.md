@@ -15,7 +15,9 @@ Supported JSON filenames: .mcp.json, mcp.json, mcp_config.json, mcp-config.json,
 
 Download the [experimental VSIX 0.1.0 from GitHub Releases](https://github.com/rossell93/configward/releases/download/v0.3.0/configward-vscode-0.1.0.vsix). Use **Extensions > ... > Install from VSIX** in Visual Studio Code 1.96 or later. Alternatively, run `code --install-extension configward-vscode-0.1.0.vsix` from the directory containing the downloaded file. Open a synthetic `.mcp.json` and use **ConfigWard: Check Current File**. The public GitHub package is the verified installation route documented here.
 
-## Build and test
+## Build and test (0.1.1 development)
+
+This source prepares extension 0.1.1 with the shared duplicate-key and editor JSONC checks. The 0.1.0 download above is the previous published artifact. A successful package build is not a Marketplace publication.
 
 From a repository checkout with Node.js 24:
 
