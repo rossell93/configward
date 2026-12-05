@@ -4,7 +4,7 @@
 
 **Build smarter. Configure safer.**
 
-[![Tests](https://github.com/rossell93d-star/configward/actions/workflows/tests.yml/badge.svg)](https://github.com/rossell93d-star/configward/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
+[![PyPI](https://img.shields.io/pypi/v/rossellforge-configward)](https://pypi.org/project/rossellforge-configward/) [![Tests](https://github.com/rossell93d-star/configward/actions/workflows/tests.yml/badge.svg)](https://github.com/rossell93d-star/configward/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 
 ConfigWard is an experimental, local-first configuration linter for AI coding agents. Inspect agent instructions, skill headers and selected MCP configurations before sharing or committing them. No API keys, runtime dependencies or network calls.
 
@@ -14,15 +14,23 @@ The browser playground is available in [`docs/`](docs/). To run it locally, use 
 
 ## Install
 
-Requires Python 3.11 or newer. Install from GitHub (Git is required):
+Requires Python 3.11 or newer. Install from [PyPI](https://pypi.org/project/rossellforge-configward/):
 
 ~~~sh
-python -m pip install git+https://github.com/rossell93d-star/configward.git@v0.2.0
+python -m pip install rossellforge-configward
 configward --version
 configward .
 ~~~
 
-Or clone the repository and install locally with `python -m pip install .`. PyPI publication is pending maintainer authorization; see [the publishing guide](PUBLISHING.md). No installation is needed to run `python configward.py .` from a checkout.
+To install this specific release, use `python -m pip install rossellforge-configward==0.2.0`.
+
+Alternatively, install from GitHub (Git is required):
+
+~~~sh
+python -m pip install git+https://github.com/rossell93d-star/configward.git@v0.2.0
+~~~
+
+Or clone the repository and install locally with `python -m pip install .`. See [the publishing guide](PUBLISHING.md) for release instructions. No installation is needed to run `python configward.py .` from a checkout.
 
 ## Quick start
 
