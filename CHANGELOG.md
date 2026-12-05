@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add a self-contained local HTML and JSON dashboard integrating diagnostics, MCP risk, context inventory, optional skills review and explicit workflow/agent progress.
+- Escape report content, distinguish incomplete coverage, cap displayed rows, and preserve separate module metrics; add integration and privacy regression tests.
+
 - Add deterministic role-based task coordination, bounded assignment matching, explicit handoff packets, and snapshot-bound batch result intake over Workflow.
 - Reject stale and duplicate result tickets; distinguish pending capacity, missing roles and blocked dependencies. Add coordination regression tests and installed-command checks without launching agents.
 
