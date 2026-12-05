@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add Doctor, an offline diagnostic catalog covering all core rule IDs, structured reports, and preview-only trailing-comma repair plans validated against the same snapshot.
+- Refactor scanning to reuse bounded snapshots without changing the existing audit API; add regression tests for rule coverage, repair coordinates, redaction and no-write behavior.
+
 - Support direct inspection of one supported file, report JSON syntax lines in CLI/SARIF, and accept JSONC comments and trailing commas for editor-managed `.vscode/mcp.json` only.
 - Share duplicate-key detection and optional MCP mapping handling between browser checker and VS Code extension; test equivalent parser cases in Python and JavaScript.
 

@@ -4,7 +4,7 @@ import json
 import os
 import re
 import tomllib
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 __version__ = "0.3.0"
@@ -151,7 +151,102 @@ def _walk_files(root):
             yield Path(folder) / name
 
 
-def audit(root):
+@dataclass(frozen=True)
+class _Inspection:
+    path: str
+    kind: str
+    findings: tuple
+    # Keep source content out of repr and all public report serialization.
+    content: str | None = field(default=None, repr=False, compare=False)
+
+
+def _inspect_content(content, name, kind, rel):
+    """Check a decoded, bounded file snapshot without accessing the filesystem."""
+    findings = []
+    is_toml = kind == "toml"
+    is_gemini = kind == "gemini"
+
+    def add(code, message, line=0, severity="error"):
+        findings.append(Finding(rel, code, severity, message, line))
+
+    if not content.strip():
+        add("EMPTY", "Configuration is empty.")
+        return findings
+    for i, line in enumerate(content.splitlines(), 1):
+        if SECRET.search(line):
+            add("SECRET", "Possible embedded credential; review and rotate if real.", i)
+    if name == "SKILL.md":
+        lines = content.splitlines()
+        end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), None)
+        if lines[0].strip() != "---" or end is None:
+            add("SKILL_HEADER", "Expected delimited front matter.")
+        else:
+            header = "\n".join(lines[1:end])
+            for field in ("name", "description"):
+                if not re.search(r"^" + field + r":[ \t]*\S", header, re.M):
+                    add("SKILL_FIELD", "Expected nonempty " + field + " field.")
+    if name in JSON_CONFIG or is_toml or is_gemini:
+        try:
+            parsed_text = _normalize_jsonc(content) if kind == "jsonc" else content
+            if not is_toml:
+                _check_json_depth(parsed_text)
+            config = tomllib.loads(parsed_text) if is_toml else json.loads(
+                parsed_text, object_pairs_hook=_unique_json_object,
+                parse_constant=_reject_json_constant,
+            )
+        except DuplicateJSONKey:
+            add("JSON_DUPLICATE_KEY", "Repeated JSON object key; remove the ambiguity.")
+            return findings
+        except JSONCError as exc:
+            add("SYNTAX", "Unterminated JSONC block comment.", exc.line)
+            return findings
+        except json.JSONDecodeError as exc:
+            add("SYNTAX", "Invalid JSON configuration.", exc.lineno)
+            return findings
+        except (ValueError, RecursionError):
+            add("SYNTAX", "Invalid or excessively nested JSON or TOML configuration.")
+            return findings
+        if not isinstance(config, dict):
+            add("OBJECT", "Expected a configuration object.")
+            return findings
+        if not is_toml and "mcpServers" in config and "servers" in config:
+            add("SERVER_MAP_CONFLICT", "Multiple MCP server mappings; choose the intended client format.")
+            return findings
+        keys = ("mcp_servers",) if is_toml else ("mcpServers", "servers")
+        present = next((key for key in keys if key in config), None)
+        if present is None and (is_toml or is_gemini):
+            return findings
+        servers = config.get(present)
+        if not isinstance(servers, dict):
+            add("SERVERS", "No supported MCP server mapping found.", severity="warning")
+            return findings
+        for server in servers.values():
+            if not isinstance(server, dict):
+                add("ENTRY", "MCP server entry must be an object.")
+                continue
+            transport_keys = ("command", "url", "httpUrl")
+            invalid = [key for key in transport_keys if key in server and (
+                not isinstance(server[key], str) or not server[key].strip()
+            )]
+            for key in invalid:
+                add("TRANSPORT_VALUE", "MCP " + key + " must be a nonempty string.")
+            if not invalid and not any(
+                isinstance(server.get(key), str) and server[key].strip()
+                for key in transport_keys
+            ):
+                add("TRANSPORT", "No recognized command or URL; check client format.", severity="warning")
+            if "args" in server and (not isinstance(server["args"], list) or not all(isinstance(arg, str) for arg in server["args"])):
+                add("ARGS", "MCP args must be an array of strings.")
+            for field in ("env", "headers", "http_headers"):
+                if field in server and not isinstance(server[field], dict):
+                    add("MAPPING", "MCP " + field + " must be an object.")
+            if sum(isinstance(server.get(key), str) and bool(server[key].strip()) for key in ("command", "url", "httpUrl")) > 1:
+                add("MULTI_TRANSPORT", "Multiple transports defined; check client precedence.", severity="warning")
+    return findings
+
+
+def _inspect_files(root):
+    """Yield one bounded snapshot at a time; callers must not log its content."""
     requested = Path(root)
     if requested.is_symlink():
         raise ValueError("Expected a non-symlink file or directory")
@@ -164,104 +259,31 @@ def audit(root):
         paths, base = _walk_files(root), root
     else:
         raise ValueError("Expected an existing configuration file or directory")
-    checked = 0
-    findings = []
     for path in paths:
-        name = path.name
         kind = _configuration_kind(path)
         if kind is None or path.is_symlink() or not path.is_file():
             continue
-        is_toml = kind == "toml"
-        is_gemini = kind == "gemini"
-        checked += 1
         rel = path.relative_to(base).as_posix()
-
-        def add(code, message, line=0, severity="error"):
-            findings.append(Finding(rel, code, severity, message, line))
-
         try:
             with path.open("rb") as handle:
                 data = handle.read(LIMIT + 1)
             if len(data) > LIMIT:
-                add("SIZE", "File exceeds inspection limit.", severity="warning")
+                yield _Inspection(rel, kind, (Finding(rel, "SIZE", "warning", "File exceeds inspection limit."),))
                 continue
             content = data.decode("utf-8-sig")
         except (OSError, UnicodeError):
-            add("READ", "Could not read UTF-8 file.")
+            yield _Inspection(rel, kind, (Finding(rel, "READ", "error", "Could not read UTF-8 file."),))
             continue
-        if not content.strip():
-            add("EMPTY", "Configuration is empty.")
-            continue
-        for i, line in enumerate(content.splitlines(), 1):
-            if SECRET.search(line):
-                add("SECRET", "Possible embedded credential; review and rotate if real.", i)
-        if name == "SKILL.md":
-            lines = content.splitlines()
-            end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), None)
-            if lines[0].strip() != "---" or end is None:
-                add("SKILL_HEADER", "Expected delimited front matter.")
-            else:
-                header = "\n".join(lines[1:end])
-                for field in ("name", "description"):
-                    if not re.search(r"^" + field + r":[ \t]*\S", header, re.M):
-                        add("SKILL_FIELD", "Expected nonempty " + field + " field.")
-        if name in JSON_CONFIG or is_toml or is_gemini:
-            try:
-                parsed_text = _normalize_jsonc(content) if kind == "jsonc" else content
-                if not is_toml:
-                    _check_json_depth(parsed_text)
-                config = tomllib.loads(parsed_text) if is_toml else json.loads(
-                    parsed_text, object_pairs_hook=_unique_json_object,
-                    parse_constant=_reject_json_constant,
-                )
-            except DuplicateJSONKey:
-                add("JSON_DUPLICATE_KEY", "Repeated JSON object key; remove the ambiguity.")
-                continue
-            except JSONCError as exc:
-                add("SYNTAX", "Unterminated JSONC block comment.", exc.line)
-                continue
-            except json.JSONDecodeError as exc:
-                add("SYNTAX", "Invalid JSON configuration.", exc.lineno)
-                continue
-            except (ValueError, RecursionError):
-                add("SYNTAX", "Invalid or excessively nested JSON or TOML configuration.")
-                continue
-            if not isinstance(config, dict):
-                add("OBJECT", "Expected a configuration object.")
-                continue
-            if not is_toml and "mcpServers" in config and "servers" in config:
-                add("SERVER_MAP_CONFLICT", "Multiple MCP server mappings; choose the intended client format.")
-                continue
-            keys = ("mcp_servers",) if is_toml else ("mcpServers", "servers")
-            present = next((key for key in keys if key in config), None)
-            if present is None and (is_toml or is_gemini):
-                continue
-            servers = config.get(present)
-            if not isinstance(servers, dict):
-                add("SERVERS", "No supported MCP server mapping found.", severity="warning")
-                continue
-            for server in servers.values():
-                if not isinstance(server, dict):
-                    add("ENTRY", "MCP server entry must be an object.")
-                    continue
-                transport_keys = ("command", "url", "httpUrl")
-                invalid = [key for key in transport_keys if key in server and (
-                    not isinstance(server[key], str) or not server[key].strip()
-                )]
-                for key in invalid:
-                    add("TRANSPORT_VALUE", "MCP " + key + " must be a nonempty string.")
-                if not invalid and not any(
-                    isinstance(server.get(key), str) and server[key].strip()
-                    for key in transport_keys
-                ):
-                    add("TRANSPORT", "No recognized command or URL; check client format.", severity="warning")
-                if "args" in server and (not isinstance(server["args"], list) or not all(isinstance(arg, str) for arg in server["args"])):
-                    add("ARGS", "MCP args must be an array of strings.")
-                for field in ("env", "headers", "http_headers"):
-                    if field in server and not isinstance(server[field], dict):
-                        add("MAPPING", "MCP " + field + " must be an object.")
-                if sum(isinstance(server.get(key), str) and bool(server[key].strip()) for key in ("command", "url", "httpUrl")) > 1:
-                    add("MULTI_TRANSPORT", "Multiple transports defined; check client precedence.", severity="warning")
+        findings = tuple(_inspect_content(content, path.name, kind, rel))
+        yield _Inspection(rel, kind, findings, content)
+
+
+def audit(root):
+    checked = 0
+    findings = []
+    for inspection in _inspect_files(root):
+        checked += 1
+        findings.extend(inspection.findings)
     return checked, findings
 
 

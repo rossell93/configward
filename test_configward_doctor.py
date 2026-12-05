@@ -1,0 +1,151 @@
+import ast
+import contextlib
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import configward
+from configward import audit
+from configward_doctor import RULES, diagnose, main
+
+
+class DoctorTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+
+    def write(self, name, raw):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(raw.encode("utf-8"))
+        return path
+
+    def cli(self, args):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            code = main(args)
+        return code, output.getvalue()
+
+    def test_rule_registry_covers_core_literal_codes(self):
+        tree = ast.parse(Path(configward.__file__).read_text(encoding="utf-8"))
+        codes = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                index = {"add": 0, "Finding": 1}.get(node.func.id)
+                if index is not None and len(node.args) > index and isinstance(node.args[index], ast.Constant):
+                    codes.add(node.args[index].value)
+        self.assertEqual(codes, set(RULES))
+
+    def test_explain_and_list_rules_without_scanning(self):
+        code, raw = self.cli(["--rule", "SECRET", "--json"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(raw)["rules"][0]["code"], "SECRET")
+        self.assertIn("rotate", raw)
+        code, raw = self.cli(["--list-rules", "--json"])
+        self.assertEqual(code, 0)
+        self.assertEqual(len(json.loads(raw)["rules"]), len(RULES))
+
+    def test_plan_coordinates_and_no_write(self):
+        raw = '{\r\n  "mcpServers": {"demo":{"command":"demo",},},\r\n}'
+        path = self.write(".mcp.json", raw)
+        before = path.read_bytes()
+        report = diagnose(path)
+        self.assertEqual(report["files_checked"], 1)
+        self.assertEqual(report["summary"], {"errors": 1, "warnings": 0, "repair_plans": 1})
+        plan = report["repair_plans"][0]
+        self.assertEqual(plan["status"], "preview_only")
+        self.assertEqual(len(plan["edits"]), 3)
+        lines = raw.splitlines(keepends=True)
+        for edit in reversed(plan["edits"]):
+            line = edit["line"] - 1
+            column = edit["column"] - 1
+            self.assertEqual(lines[line][column], ",")
+            lines[line] = lines[line][:column] + lines[line][column + 1:]
+        self.assertEqual(json.loads("".join(lines)), {"mcpServers": {"demo": {"command": "demo"}}})
+        self.assertEqual(plan["remaining_codes"], [])
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_strings_are_not_changed(self):
+        path = self.write(".mcp.json", '{"mcpServers":{"x":{"command":"demo","args":["a,}","/*literal*/","a\\"b",],},},}')
+        plan = diagnose(path)["repair_plans"][0]
+        self.assertEqual(len(plan["edits"]), 4)
+        self.assertEqual(plan["remaining_codes"], [])
+
+    def test_plan_does_not_hide_remaining_errors(self):
+        path = self.write(".mcp.json", '{"mcpServers":{"demo":{"command":42,},},}')
+        report = diagnose(path)
+        self.assertEqual(report["repair_plans"][0]["remaining_codes"], ["TRANSPORT_VALUE"])
+
+    def test_refuse_ambiguous_or_unrepairable_inputs(self):
+        for raw in (
+            '{"mcpServers":{},"mcpServers":{},}',
+            '{"mcpServers":{,}}',
+            '{"mcpServers":{},,}',
+            '{"mcpServers":{} /* comment */,}',
+            '{"mcpServers":{}, "broken": NaN,}',
+            '{"mcpServers":{},"missing":,}',
+            '{"mcpServers":{},"unterminated":"x,}',
+            '[1,]',
+        ):
+            with self.subTest(raw=raw):
+                path = self.write(".mcp.json", raw)
+                self.assertEqual(diagnose(path)["repair_plans"], [])
+
+    def test_secrets_and_config_values_are_not_echoed(self):
+        fake = "ghp_" + "Z" * 30
+        path = self.write(".mcp.json", '{"mcpServers":{},"note":"' + fake + '",}')
+        code, output = self.cli([str(path), "--json"])
+        self.assertEqual(code, 1)
+        report = json.loads(output)
+        self.assertEqual(report["repair_plans"], [])
+        self.assertNotIn(fake, output)
+        self.assertIn("SECRET", output)
+        private = "private-command-value"
+        path = self.write(".mcp.json", '{"mcpServers":{"x":{"command":"' + private + '",},},}')
+        self.assertNotIn(private, json.dumps(diagnose(path)))
+
+    def test_editor_jsonc_needs_no_trailing_comma_repair(self):
+        path = self.write(".vscode/mcp.json", '{// editor\n"servers":{},}')
+        report = diagnose(path)
+        self.assertEqual(report["diagnostics"], [])
+        self.assertEqual(report["repair_plans"], [])
+
+    def test_maximum_repair_size(self):
+        raw = '{"mcpServers":{},"items":[' + ",".join('{"x":1,}' for _ in range(101)) + ']}'
+        path = self.write(".mcp.json", raw)
+        self.assertEqual(diagnose(path)["repair_plans"], [])
+
+    def test_existing_audit_and_doctor_agree(self):
+        self.write("AGENTS.md", "")
+        self.write(".mcp.json", "{}")
+        self.write(".codex/config.toml", '[mcp_servers.demo]\ncommand = "demo"')
+        checked, findings = audit(self.root)
+        report = diagnose(self.root)
+        self.assertEqual(checked, report["files_checked"])
+        self.assertEqual([(f.path, f.code, f.line) for f in findings],
+                         [(d["path"], d["code"], d["line"]) for d in report["diagnostics"]])
+
+    def test_warning_exit_codes_and_text(self):
+        path = self.write(".mcp.json", "{}")
+        code, output = self.cli([str(path)])
+        self.assertEqual(code, 0)
+        self.assertIn("No files modified", output)
+        self.assertIn("Review:", output)
+        code, _ = self.cli([str(path), "--strict"])
+        self.assertEqual(code, 1)
+
+    def test_read_and_size_findings_have_guidance(self):
+        broken = self.root / ".mcp.json"
+        broken.write_bytes(b"\xff")
+        self.assertEqual(diagnose(broken)["diagnostics"][0]["code"], "READ")
+        self.write("AGENTS.md", "x" * 1000001)
+        report = diagnose(self.root)
+        self.assertIn("SIZE", [d["code"] for d in report["diagnostics"]])
+        self.assertTrue(all(d["guidance"]["action"] for d in report["diagnostics"]))
+
+
+if __name__ == "__main__":
+    unittest.main()

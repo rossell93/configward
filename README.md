@@ -81,6 +81,15 @@ The 0.3.0 CLI rejects duplicate JSON object keys and nonstandard JSON constants 
 
 The current development version also checks duplicate JSON keys in the browser and extension, supports comments and trailing commas for editor-managed `.vscode/mcp.json`, and provides syntax line numbers in CLI JSON reports. Other JSON filenames remain strict. These improvements are not in the published 0.3.0 Python package or 0.1.0 VSIX yet. The converter continues to require strict JSON.
 
+## Doctor: diagnostic guidance and repair plans (development)
+
+The development CLI includes `configward-doctor`, an offline explanation catalog and conservative repair planner. It explains each finding and can propose precise trailing-comma deletions for strict JSON after rechecking a candidate in memory. It never modifies files or outputs source values in repair plans. See the [Doctor guide](docs/doctor.md). This command is not yet available in the published 0.3.0 package.
+
+~~~sh
+configward-doctor .mcp.json --json
+configward-doctor --rule JSON_DUPLICATE_KEY
+~~~
+
 ## VS Code extension (preview)
 
 The [VS Code extension](vscode/README.md) provides local diagnostics for supported open instruction and MCP JSON files, with no Python installation or server execution. [Download the verified VSIX preview](https://github.com/rossell93/configward/releases/download/v0.3.0/configward-vscode-0.1.0.vsix) from GitHub Releases. Follow the extension installation guide. This is experimental software; a clean diagnostic result is not a security guarantee.
