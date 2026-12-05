@@ -5,6 +5,10 @@ project JSON and Codex TOML MCP entries in either direction. It does not
 install or launch MCP servers, call APIs, modify the input file, merge into
 existing client settings, or verify connectivity.
 
+## Browser preview
+
+Try the [interactive converter](https://rossell93.github.io/configward/#converter) with synthetic examples. It has a deliberately narrower scope than the Python CLI: MCP-only input, no environment or header settings (even empty ones), and only bare MCP TOML tables with single-line double-quoted strings or arrays of strings. Blank lines and whole-line comments are accepted; inline comments, quoted table names, trailing commas and multiline TOML values are not supported. Use the Python CLI for broader TOML parsing. Conversion runs locally in the browser and never launches servers or sends input to a remote endpoint.
+
 ## Quick start (development checkout)
 
 Install the development checkout with `python -m pip install .`. The

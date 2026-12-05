@@ -31,7 +31,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
-      - run: node --test tests/checker.test.cjs
+      - run: node --test tests/checker.test.cjs tests/converter.test.cjs
   package:
     runs-on: ubuntu-latest
     steps:

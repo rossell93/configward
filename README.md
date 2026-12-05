@@ -12,6 +12,8 @@ ConfigWard is an experimental, local-first configuration linter for AI coding ag
 
 The browser playground is available in [`docs/`](docs/). To run it locally, use `python -m http.server 8000 --directory docs` and visit `http://localhost:8000`. It checks a subset of strict MCP JSON rules without sending input to a server. Use synthetic examples, never real credentials. [Try the public browser playground](https://rossell93.github.io/configward/).
 
+The browser also offers a [local MCP converter](https://rossell93.github.io/configward/#converter) for a narrower, MCP-only subset of the Python converter. It rejects duplicate JSON keys, unsupported TOML syntax and incompatible fields, rather than silently dropping settings. Never paste real credentials into an online tool.
+
 ## Install
 
 Requires Python 3.11 or newer. Install from [PyPI](https://pypi.org/project/rossellforge-configward/):
@@ -75,7 +77,7 @@ is not available in PyPI v0.2.0.
 
 The development version rejects duplicate JSON object keys and nonstandard JSON constants in the Python CLI, detects competing MCP server mappings, and checks that provided transport values are nonempty strings. These are configuration-shape checks, not complete client-specific schemas.
 
-The browser playground uses native JSON.parse, which cannot report repeated object keys; use the Python CLI for duplicate-key validation.
+The JSON checker uses native JSON.parse and cannot report repeated object keys. The browser converter separately rejects repeated keys before converting. Use the Python CLI for full supported linting.
 
 ## Design principles
 
@@ -90,7 +92,7 @@ This alpha is not a full security scanner, YAML parser or complete client-specif
 
 ## Development and roadmap
 
-Run `python -m unittest -v` to test the Python CLI and `node --test tests/checker.test.cjs` to test the browser checker. See the [changelog](CHANGELOG.md) for release history. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) before opening issues or pull requests.
+Run `python -m unittest -v` to test the Python CLI and `node --test tests/checker.test.cjs tests/converter.test.cjs` to test the browser tools. See the [changelog](CHANGELOG.md) for release history. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) before opening issues or pull requests.
 
 - Versioned per-client schemas and richer skill validation.
 - Cross-client compatibility reports and safe migration suggestions.
