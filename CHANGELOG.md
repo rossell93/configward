@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add a read-only MCP risk review command with 11 static rules, redacted reports, explicit incomplete-review handling, and severity-based CI exit codes.
+- Add a labeled synthetic risk corpus and regression tests; document the limits of heuristic risk assessment and comparative evaluation.
+
 - Add Doctor, an offline diagnostic catalog covering all core rule IDs, structured reports, and preview-only trailing-comma repair plans validated against the same snapshot.
 - Refactor scanning to reuse bounded snapshots without changing the existing audit API; add regression tests for rule coverage, repair coordinates, redaction and no-write behavior.
 

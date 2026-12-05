@@ -1,0 +1,305 @@
+[
+  {
+    "name": "plain local command",
+    "entry": {
+      "command": "demo-server"
+    },
+    "expected": []
+  },
+  {
+    "name": "HTTPS remote",
+    "entry": {
+      "url": "https://example.invalid/mcp"
+    },
+    "expected": []
+  },
+  {
+    "name": "remote plain HTTP",
+    "entry": {
+      "url": "http://example.invalid/mcp"
+    },
+    "expected": [
+      "MCP_HTTP_REMOTE"
+    ]
+  },
+  {
+    "name": "loopback IPv4",
+    "entry": {
+      "url": "http://127.0.0.1:8000/mcp"
+    },
+    "expected": []
+  },
+  {
+    "name": "loopback IPv6",
+    "entry": {
+      "url": "http://[::1]:8000/mcp"
+    },
+    "expected": []
+  },
+  {
+    "name": "localhost",
+    "entry": {
+      "url": "http://localhost:8000/mcp"
+    },
+    "expected": []
+  },
+  {
+    "name": "non-loopback private IP",
+    "entry": {
+      "url": "http://192.0.2.1/mcp"
+    },
+    "expected": [
+      "MCP_HTTP_REMOTE"
+    ]
+  },
+  {
+    "name": "URL user information",
+    "entry": {
+      "url": "https://demo:placeholder@example.invalid/mcp"
+    },
+    "expected": [
+      "MCP_URL_USERINFO"
+    ]
+  },
+  {
+    "name": "literal sensitive env",
+    "entry": {
+      "command": "demo-server",
+      "env": {
+        "DEMO_API_KEY": "synthetic-placeholder"
+      }
+    },
+    "expected": [
+      "MCP_LITERAL_ENV"
+    ]
+  },
+  {
+    "name": "variable reference env",
+    "entry": {
+      "command": "demo-server",
+      "env": {
+        "DEMO_API_KEY": "${DEMO_API_KEY}",
+        "TOKENIZERS_PARALLELISM": "false"
+      }
+    },
+    "expected": []
+  },
+  {
+    "name": "literal auth header",
+    "entry": {
+      "url": "https://example.invalid",
+      "headers": {
+        "Authorization": "Bearer synthetic-example"
+      }
+    },
+    "expected": [
+      "MCP_LITERAL_AUTH"
+    ]
+  },
+  {
+    "name": "reference auth header",
+    "entry": {
+      "url": "https://example.invalid",
+      "headers": {
+        "Authorization": "Bearer ${TOKEN}"
+      }
+    },
+    "expected": []
+  },
+  {
+    "name": "header environment reference",
+    "entry": {
+      "url": "https://example.invalid",
+      "env_http_headers": {
+        "Authorization": "TOKEN"
+      }
+    },
+    "expected": []
+  },
+  {
+    "name": "shell command flag",
+    "entry": {
+      "command": "/bin/bash",
+      "args": [
+        "-lc",
+        "echo demo"
+      ]
+    },
+    "expected": [
+      "MCP_SHELL_COMMAND"
+    ]
+  },
+  {
+    "name": "Windows shell",
+    "entry": {
+      "command": "C:\\Windows\\System32\\cmd.exe",
+      "args": [
+        "/c",
+        "echo demo"
+      ]
+    },
+    "expected": [
+      "MCP_SHELL_COMMAND"
+    ]
+  },
+  {
+    "name": "shell without execution option",
+    "entry": {
+      "command": "bash",
+      "args": [
+        "--version"
+      ]
+    },
+    "expected": []
+  },
+  {
+    "name": "unpinned npm package",
+    "entry": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@demo/example"
+      ]
+    },
+    "expected": [
+      "MCP_UNPINNED_PACKAGE"
+    ]
+  },
+  {
+    "name": "pinned npm package",
+    "entry": {
+      "command": "npx.cmd",
+      "args": [
+        "-y",
+        "@demo/example@1.2.3"
+      ]
+    },
+    "expected": []
+  },
+  {
+    "name": "npm tag rather than pin",
+    "entry": {
+      "command": "npx",
+      "args": [
+        "demo@latest"
+      ]
+    },
+    "expected": [
+      "MCP_UNPINNED_PACKAGE"
+    ]
+  },
+  {
+    "name": "unknown runner option not guessed",
+    "entry": {
+      "command": "npx",
+      "args": [
+        "--package",
+        "demo",
+        "other"
+      ]
+    },
+    "expected": []
+  },
+  {
+    "name": "unpinned uvx package",
+    "entry": {
+      "command": "uvx",
+      "args": [
+        "demo-package"
+      ]
+    },
+    "expected": [
+      "MCP_UNPINNED_PACKAGE"
+    ]
+  },
+  {
+    "name": "pinned uvx package",
+    "entry": {
+      "command": "uvx",
+      "args": [
+        "demo-package==1.2.3"
+      ]
+    },
+    "expected": []
+  },
+  {
+    "name": "container privilege",
+    "entry": {
+      "command": "docker",
+      "args": [
+        "run",
+        "--rm",
+        "--privileged",
+        "demo-image"
+      ]
+    },
+    "expected": [
+      "MCP_PRIVILEGED_CONTAINER"
+    ]
+  },
+  {
+    "name": "image command option is not a container option",
+    "entry": {
+      "command": "docker",
+      "args": [
+        "run",
+        "demo-image",
+        "--privileged"
+      ]
+    },
+    "expected": []
+  },
+  {
+    "name": "dynamic command",
+    "entry": {
+      "command": "${DEMO_HOME}/demo-server"
+    },
+    "expected": [
+      "MCP_DYNAMIC_COMMAND"
+    ]
+  },
+  {
+    "name": "dynamic URL",
+    "entry": {
+      "url": "${DEMO_ENDPOINT}"
+    },
+    "expected": [
+      "MCP_ENDPOINT_REVIEW"
+    ]
+  },
+  {
+    "name": "invalid port",
+    "entry": {
+      "url": "https://example.invalid:99999"
+    },
+    "expected": [
+      "MCP_ENDPOINT_REVIEW"
+    ]
+  },
+  {
+    "name": "wildcard inheritance",
+    "entry": {
+      "command": "demo-server",
+      "env_vars": [
+        "DEMO_*"
+      ]
+    },
+    "expected": [
+      "MCP_WILDCARD_ENV"
+    ]
+  },
+  {
+    "name": "multiple risks",
+    "entry": {
+      "url": "http://demo:placeholder@example.invalid",
+      "headers": {
+        "X-API-Key": "synthetic"
+      }
+    },
+    "expected": [
+      "MCP_HTTP_REMOTE",
+      "MCP_LITERAL_AUTH",
+      "MCP_URL_USERINFO"
+    ]
+  }
+]

@@ -1,0 +1,127 @@
+import contextlib
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from configward_risk import RULES, main, review
+
+
+CASES = json.loads((Path(__file__).parent / "tests" / "risk-cases.json").read_text(encoding="utf-8"))
+
+
+class RiskTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+
+    def write(self, name, raw):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(raw, encoding="utf-8")
+        return path
+
+    def json_entry(self, entry):
+        return self.write(".mcp.json", json.dumps({"mcpServers": {"demo": entry}}))
+
+    def cli(self, args):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            code = main(args)
+        return code, output.getvalue()
+
+    def test_labeled_risk_corpus(self):
+        for case in CASES:
+            with self.subTest(case=case["name"]):
+                report = review(self.json_entry(case["entry"]))
+                self.assertTrue(report["coverage_complete"])
+                self.assertEqual(sorted(f["code"] for f in report["findings"]), case["expected"])
+
+    def test_jsonc_and_toml_and_optional_gemini(self):
+        self.write(".vscode/mcp.json", '{// editor\n"servers":{"x":{"url":"http://example.invalid",},},}')
+        self.write(".codex/config.toml", '[mcp_servers.demo]\ncommand = "npx"\nargs = ["demo"]')
+        self.write(".gemini/settings.json", '{"general":{}}')
+        result = review(self.root)
+        self.assertTrue(result["coverage_complete"])
+        self.assertEqual(result["coverage"]["mcp_files_analyzed"], 3)
+        self.assertEqual(result["coverage"]["servers_analyzed"], 2)
+        self.assertEqual(sorted(f["code"] for f in result["findings"]),
+                         ["MCP_HTTP_REMOTE", "MCP_UNPINNED_PACKAGE"])
+
+    def test_never_echo_source_values_or_server_names(self):
+        name = "private-server-name"
+        secret = "synthetic-private-value"
+        endpoint = "https://demo:" + secret + "@example.invalid"
+        path = self.write(".mcp.json", json.dumps({"mcpServers": {
+            name: {"url": endpoint, "headers": {"Authorization": secret}},
+        }}))
+        code, raw = self.cli([str(path), "--json"])
+        self.assertEqual(code, 1)
+        for value in (name, secret, endpoint):
+            self.assertNotIn(value, raw)
+        self.assertEqual(json.loads(raw)["findings"][0]["server_ordinal"], 1)
+
+    def test_no_server_execution_network_or_file_writes(self):
+        path = self.json_entry({"command": "bash", "args": ["-c", "echo demo"]})
+        before = path.read_bytes()
+        with patch("subprocess.Popen", side_effect=AssertionError("process launched")), \
+             patch("socket.getaddrinfo", side_effect=AssertionError("DNS queried")), \
+             patch("socket.create_connection", side_effect=AssertionError("network connection")):
+            report = review(path)
+        self.assertEqual(report["findings"][0]["code"], "MCP_SHELL_COMMAND")
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_incomplete_inputs_do_not_pass(self):
+        for raw in ('{', '{"mcpServers":{},"mcpServers":{}}', '{"mcpServers":null}', '{}'):
+            with self.subTest(raw=raw):
+                path = self.write(".mcp.json", raw)
+                code, output = self.cli([str(path), "--fail-on", "none", "--json"])
+                self.assertEqual(code, 2)
+                self.assertFalse(json.loads(output)["coverage_complete"])
+
+    def test_invalid_entry_is_reported_as_incomplete(self):
+        path = self.write(".mcp.json", '{"mcpServers":{"bad":false,"good":{"command":"demo"}}}')
+        report = review(path)
+        self.assertFalse(report["coverage_complete"])
+        self.assertEqual(report["coverage"]["invalid_entries"], 1)
+        self.assertEqual(report["coverage"]["servers_analyzed"], 1)
+
+    def test_read_and_size_failures(self):
+        self.write("AGENTS.md", "x" * 1000001)
+        (self.root / ".mcp.json").write_bytes(b"\xff")
+        report = review(self.root)
+        self.assertFalse(report["coverage_complete"])
+        self.assertEqual(len(report["incomplete"]), 2)
+
+    def test_empty_directory_is_incomplete(self):
+        self.assertEqual(self.cli([str(self.root), "--json"])[0], 2)
+
+    def test_credential_patterns_in_markdown(self):
+        fake = "ghp_" + "Z" * 30
+        path = self.write("AGENTS.md", "Instructions\n" + fake)
+        code, output = self.cli([str(path), "--json"])
+        self.assertEqual(code, 1)
+        report = json.loads(output)
+        self.assertEqual(report["findings"][0]["code"], "CREDENTIAL_PATTERN")
+        self.assertEqual(report["findings"][0]["line"], 2)
+        self.assertNotIn(fake, output)
+
+    def test_thresholds(self):
+        path = self.json_entry({"url": "http://example.invalid/mcp"})
+        self.assertEqual(self.cli([str(path)])[0], 0)
+        self.assertEqual(self.cli([str(path), "--fail-on", "medium"])[0], 1)
+        self.assertEqual(self.cli([str(path), "--fail-on", "low"])[0], 1)
+        self.assertEqual(self.cli([str(path), "--fail-on", "none"])[0], 0)
+
+    def test_rule_registry_and_corpus_coverage(self):
+        code, raw = self.cli(["--list-rules", "--json"])
+        self.assertEqual(code, 0)
+        self.assertEqual({r["code"] for r in json.loads(raw)["rules"]}, set(RULES))
+        self.assertEqual({code for case in CASES for code in case["expected"]} | {"CREDENTIAL_PATTERN"}, set(RULES))
+
+
+if __name__ == "__main__":
+    unittest.main()

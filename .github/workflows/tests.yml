@@ -23,6 +23,7 @@ jobs:
       - run: configward --help
       - run: configward-convert --help
       - run: configward-doctor --help
+      - run: configward-risk --help
   browser-checker:
     runs-on: ubuntu-latest
     steps:
@@ -49,10 +50,11 @@ jobs:
       - name: Check installed CLI entry points outside the checkout
         working-directory: ${{ runner.temp }}
         run: |
-          python -c "import configward, configward_convert, configward_doctor; import importlib.metadata as m; assert m.version('rossellforge-configward') == configward.__version__"
+          python -c "import configward, configward_convert, configward_doctor, configward_risk; import importlib.metadata as m; assert m.version('rossellforge-configward') == configward.__version__"
           configward --version
           configward-convert --help
           configward-doctor --list-rules --json
+          configward-risk --list-rules --json
   action-smoke:
     strategy:
       fail-fast: false
