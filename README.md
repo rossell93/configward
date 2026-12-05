@@ -79,6 +79,10 @@ The development version rejects duplicate JSON object keys and nonstandard JSON 
 
 The JSON checker uses native JSON.parse and cannot report repeated object keys. The browser converter separately rejects repeated keys before converting. Use the Python CLI for full supported linting.
 
+## VS Code extension (preview)
+
+The [VS Code extension](vscode/README.md) provides local diagnostics for supported open instruction and MCP JSON files, with no Python installation or server execution. A local VSIX can be built from source or downloaded from a successful CI packaging job. It is not published to the Marketplace.
+
 ## Design principles
 
 - Local-first and read-only; never launches configured MCP servers.

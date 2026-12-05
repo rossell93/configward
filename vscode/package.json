@@ -1,0 +1,64 @@
+{
+  "name": "configward",
+  "displayName": "ConfigWard",
+  "description": "Local, read-only diagnostics for selected AI agent instructions and MCP JSON configurations.",
+  "version": "0.1.0",
+  "publisher": "rossellforge",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "Linters"
+  ],
+  "keywords": [
+    "mcp",
+    "claude",
+    "codex",
+    "gemini",
+    "ai-agents"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rossell93/configward.git",
+    "directory": "vscode"
+  },
+  "homepage": "https://rossell93.github.io/configward/",
+  "bugs": {
+    "url": "https://github.com/rossell93/configward/issues"
+  },
+  "main": "./extension.cjs",
+  "activationEvents": [
+    "onStartupFinished",
+    "onCommand:configward.scanActiveFile"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "configward.scanActiveFile",
+        "title": "ConfigWard: Check Current File"
+      }
+    ],
+    "configuration": {
+      "title": "ConfigWard",
+      "properties": {
+        "configward.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show local ConfigWard diagnostics for supported open configuration files."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "prepare:assets": "node scripts/prepare.cjs",
+    "test": "npm run prepare:assets && node --test test/linter.test.cjs test/extension.test.cjs",
+    "vscode:prepublish": "npm run prepare:assets"
+  }
+}
