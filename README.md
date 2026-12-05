@@ -24,11 +24,13 @@ configward --version
 configward .
 ~~~
 
-The source tree targets version 0.3.0. Check the PyPI badge and release history for the latest actually published distribution. For reproducible installations, pin a published version. The earlier 0.2.0 package does not contain the converter.
+Version [0.3.0](https://pypi.org/project/rossellforge-configward/0.3.0/) is available on PyPI. For a reproducible installation, use `python -m pip install rossellforge-configward==0.3.0`. The earlier 0.2.0 package does not contain the converter.
 
 Or clone the repository and install locally with `python -m pip install .`. See [the publishing guide](PUBLISHING.md) for release instructions. No installation is needed to run `python configward.py .` from a checkout.
 
 ## Quick start
+
+For a safe first run, clone the repository and try the [synthetic examples](examples/README.md). From the repository root, `configward examples/portable --strict` should check two files with no findings. The placeholder server commands and endpoints are never executed.
 
 ~~~sh
 configward /path/to/project --json
@@ -67,7 +69,7 @@ Convert selected Claude Code JSON and Codex TOML entries in either direction.
 The converter never launches servers or modifies configuration files, and
 refuses unsupported credential and permission fields rather than silently
 dropping them. See the [conversion guide](docs/conversion.md).
-Install version 0.3.0 or newer once published, or use a reviewed source checkout.
+Install version 0.3.0 or newer from PyPI, or use a reviewed source checkout.
 
 ~~~sh
 configward-convert --from claude --to codex .mcp.json
@@ -81,7 +83,7 @@ The JSON checker uses native JSON.parse and cannot report repeated object keys. 
 
 ## VS Code extension (preview)
 
-The [VS Code extension](vscode/README.md) provides local diagnostics for supported open instruction and MCP JSON files, with no Python installation or server execution. A local VSIX can be built from source or downloaded from a successful CI packaging job. It is not published to the Marketplace.
+The [VS Code extension](vscode/README.md) provides local diagnostics for supported open instruction and MCP JSON files, with no Python installation or server execution. [Download the verified VSIX preview](https://github.com/rossell93/configward/releases/download/v0.3.0/configward-vscode-0.1.0.vsix) from GitHub Releases. Follow the extension installation guide. This is experimental software; a clean diagnostic result is not a security guarantee.
 
 ## Design principles
 
@@ -93,6 +95,10 @@ The [VS Code extension](vscode/README.md) provides local diagnostics for support
 ## Limitations
 
 This alpha is not a full security scanner, YAML parser or complete client-specific schema validator. Credential heuristics can miss secrets or flag synthetic examples. Files outside supported names are not scanned. Review all findings manually. Use only on trusted local directories.
+
+## Feedback
+
+Tried ConfigWard with a synthetic project? Share your experience in the [early-adopter feedback issue](https://github.com/rossell93/configward/issues/1). Report reproducible problems using the smallest possible sample and never share credentials or private configuration.
 
 ## Development and roadmap
 

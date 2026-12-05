@@ -2,7 +2,10 @@
 
 ## Unreleased
 
-## 0.3.0 — alpha (release preparation)
+- Add SKILL.md whitespace regression tests and an MCP compatibility guide (contributions by @rishikeshgmahajan, #4 and #5).
+- Add tested synthetic MCP examples and update installation, feedback and release documentation.
+
+## 0.3.0 — alpha
 
 - Add an experimental VS Code extension, local diagnostics, unit and mocked editor API tests, and CI-generated installable VSIX.
 

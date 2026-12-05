@@ -1,8 +1,7 @@
 # GitHub Actions integration
 
 ConfigWard can run as a reusable composite action, checking the repository
-you have already checked out. The integration was merged in PR #6; the PyPI
-0.2.0 release predates it. The example pins the exact tested action commit.
+you have already checked out. The example pins the exact commit used for the published v0.3.0 release. Review its source and keep the pin immutable.
 
 Example workflow:
 
@@ -18,7 +17,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: rossell93/configward@f18bd739ca91417724838c76cf8f8776ff71c184
+      - uses: rossell93/configward@219bfe4a47903d94a13c837b20bc60ca2b13a205
         with:
           path: .
           strict: 'false'
@@ -44,4 +43,4 @@ code. ConfigWard's credential detection is limited and is not a security
 guarantee. Never include real secrets in example configurations.
 
 For the released CLI without the composite action, install
-`rossellforge-configward==0.2.0` from PyPI and run `configward .`.
+`rossellforge-configward==0.3.0` from PyPI and run `configward .`.

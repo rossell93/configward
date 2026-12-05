@@ -1,0 +1,29 @@
+# Safe first run
+
+These two MCP fragments use a placeholder executable (`demo-server`) and a reserved example domain (`example.invalid`). They are synthetic inputs for ConfigWard only, not working server configurations. Do not copy them into an agent's active configuration or launch the placeholder command.
+
+From a clone of this repository, with Python 3.11 or later:
+
+~~~sh
+python -m pip install rossellforge-configward==0.3.0
+configward examples/portable --strict
+~~~
+
+Expected output:
+
+~~~text
+2 file(s) checked; 0 finding(s).
+~~~
+
+Convert either fragment without modifying the inputs:
+
+~~~sh
+configward-convert --from claude --to codex examples/portable/.mcp.json
+configward-convert --from codex --to claude examples/portable/.codex/config.toml
+~~~
+
+The output is a configuration fragment printed to standard output. Review it before any real-world use. The tool does not launch a server or verify connectivity.
+
+Try editing a **copy** of one fragment to give a server a numeric command or an array containing a non-string argument. Run the checker again and compare the findings. Never include a real credential in an example.
+
+The same portable subset can be tried in the [browser converter](https://rossell93.github.io/configward/#converter). Questions and reproducible feedback are welcome in [GitHub Issues](https://github.com/rossell93/configward/issues/1).
