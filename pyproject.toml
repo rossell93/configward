@@ -22,13 +22,14 @@ classifiers = [
 
 [project.scripts]
 configward = "configward:main"
+configward-convert = "configward_convert:main"
 
 [project.urls]
 Homepage = "https://github.com/rossell93/configward"
 Issues = "https://github.com/rossell93/configward/issues"
 
 [tool.setuptools]
-py-modules = ["configward"]
+py-modules = ["configward", "configward_convert"]
 
 [tool.setuptools.dynamic]
 version = {attr = "configward.__version__"}

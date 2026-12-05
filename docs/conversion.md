@@ -1,0 +1,58 @@
+# Portable MCP configuration conversion
+
+This development feature converts a conservative subset of Claude Code
+project JSON and Codex TOML MCP entries in either direction. It does not
+install or launch MCP servers, call APIs, modify the input file, merge into
+existing client settings, or verify connectivity.
+
+## Quick start (development checkout)
+
+Install the development checkout with `python -m pip install .`. The
+published PyPI release 0.2.0 does not contain this command yet.
+
+~~~sh
+configward-convert --from claude --to codex .mcp.json > codex-mcp-preview.toml
+configward-convert --from codex --to claude codex-mcp-preview.toml > claude-mcp-preview.json
+~~~
+
+Always redirect to a **new** file. Shell redirection can truncate an existing
+file before the converter runs, including the input file if the same path
+is used. Review output manually before copying the MCP fragment into either
+client's configuration. A conversion error exits with code 2, emits no
+converted output, and does not print the source configuration.
+
+## Supported subset
+
+| Claude Code JSON | Codex TOML | Supported |
+| --- | --- | --- |
+| mcpServers | mcp_servers | Server map |
+| type: stdio (or implicit stdio), command, args | command, args | Local process definition |
+| type: http, url | url | Basic HTTP(S) endpoint |
+| empty env or headers | empty corresponding mapping | No values to migrate |
+
+Server names use ASCII letters, numbers, underscores, and hyphens.
+For HTTP URLs, user information, query strings, and fragments are refused.
+Nonempty environment variables, authentication headers, OAuth options,
+permission/tool allowlists, disabled servers, timeouts, SSE, WebSocket,
+client-specific options, and variable expansion are not converted.
+Unsupported entries cause the whole conversion to fail rather than being
+silently omitted. Empty argument strings and Unicode text are preserved.
+
+If the source has unrelated top-level settings (for example a full Codex
+configuration), explicitly opt into extracting an MCP-only fragment with
+`--mcp-only`. The converter still refuses unsupported options inside MCP
+entries. The fragment must never be treated as a full replacement for the
+source or target client's settings.
+
+The converter screens for a few recognized credential patterns, but this
+is not a guarantee of secret-free output. Commands, arguments and URLs
+can still contain sensitive information. Never paste real configuration
+into a public issue or CI log. Review each executable and client approval
+policy before enabling a converted server.
+
+## References
+
+- [Claude Code MCP configuration](https://code.claude.com/docs/en/mcp)
+- [Codex MCP configuration](https://developers.openai.com/codex/mcp/)
+
+This is not an official integration or endorsement by either provider.
