@@ -8,6 +8,13 @@ if(!raw.trim()){add('EMPTY','Configuration is empty.');return f;}
 if(new TextEncoder().encode(raw).length>1000000){add('SIZE','Input exceeds inspection limit.','warning');return f;}
 const secret=/-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----|\b(?:ghp_|github_pat_|sk-ant-|sk-proj-)[A-Za-z0-9_-]{20,}/;
 raw.split(/\r?\n/).forEach((line,i)=>{if(secret.test(line))add('SECRET','Possible embedded credential on line '+(i+1)+'. Review and rotate if real.');});
+let depth=0,inString=false,escaped=false;
+for(const char of raw){
+  if(inString){if(escaped)escaped=false;else if(char==='\\')escaped=true;else if(char==='"')inString=false;}
+  else if(char==='"')inString=true;
+  else if(char==='['||char==='{'){if(++depth>128){add('SYNTAX','JSON nesting exceeds inspection limit.');return f;}}
+  else if(char===']'||char==='}')depth--;
+}
 let c;try{c=JSON.parse(raw);}catch{add('SYNTAX','Invalid strict JSON.');return f;}
 if(!object(c)){add('OBJECT','Expected a configuration object.');return f;}
 if(Object.hasOwn(c,'mcpServers')&&Object.hasOwn(c,'servers')){add('SERVER_MAP_CONFLICT','Multiple MCP server mappings; choose the intended client format.');return f;}

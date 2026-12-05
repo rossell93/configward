@@ -41,6 +41,10 @@ class StrictValidationTests(unittest.TestCase):
         findings = self.inspect("[" * 1500 + "0" + "]" * 1500)
         self.assertEqual([f.code for f in findings], ["SYNTAX"])
 
+    def test_depth_limit_ignores_brackets_in_strings(self):
+        raw = json.dumps({"mcpServers": {}, "comment": "[{\\\"" * 300})
+        self.assertEqual(self.inspect(raw), [])
+
     def test_ambiguous_mcp_mapping(self):
         findings = self.inspect('{"mcpServers":{},"servers":{}}')
         self.assertEqual([f.code for f in findings], ["SERVER_MAP_CONFLICT"])

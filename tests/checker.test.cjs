@@ -34,3 +34,8 @@ test('malformed transport values are errors without duplicate warnings',()=>{
 test('invalid secondary transport is not silently ignored',()=>{
   assert.equal(inspect('{"servers":{"demo":{"command":"demo","url":false}}}')[0].code,'TRANSPORT_VALUE');
 });
+
+test('nesting limit is deterministic and ignores quoted brackets',()=>{
+  assert.equal(inspect('['.repeat(1500)+'0'+']'.repeat(1500))[0].code,'SYNTAX');
+  assert.deepEqual(inspect(JSON.stringify({mcpServers:{},comment:'[{\\\"'.repeat(300)})),[]);
+});

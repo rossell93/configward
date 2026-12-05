@@ -41,6 +41,29 @@ def _reject_json_constant(_value):
     raise ValueError("Non-standard JSON constant")
 
 
+def _check_json_depth(content, limit=128):
+    """Bound nesting independently of the Python interpreter recursion limit."""
+    depth = 0
+    in_string = False
+    escaped = False
+    for char in content:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+        elif char == '"':
+            in_string = True
+        elif char in "[{":
+            depth += 1
+            if depth > limit:
+                raise ValueError("JSON nesting exceeds inspection limit")
+        elif char in "]}":
+            depth -= 1
+
+
 def audit(root):
     root = Path(root).resolve()
     if not root.is_dir():
@@ -91,6 +114,8 @@ def audit(root):
                             add("SKILL_FIELD", "Expected nonempty " + field + " field.")
             if name in JSON_CONFIG or is_toml or is_gemini:
                 try:
+                    if not is_toml:
+                        _check_json_depth(content)
                     config = tomllib.loads(content) if is_toml else json.loads(
                         content, object_pairs_hook=_unique_json_object,
                         parse_constant=_reject_json_constant,
