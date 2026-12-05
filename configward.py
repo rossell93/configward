@@ -1,5 +1,7 @@
 """ConfigWard: local, read-only checks for AI agent configuration files."""
 import argparse
+import importlib
+import sys
 import json
 import os
 import re
@@ -7,7 +9,7 @@ import tomllib
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 MARKDOWN = {"AGENTS.md", "CLAUDE.md", "GEMINI.md", "SKILL.md"}
 JSON_CONFIG = {".mcp.json", "mcp.json", "mcp_config.json", "mcp-config.json", "claude_desktop_config.json"}
 SKIP = {".git", "node_modules", ".venv", "venv", "__pycache__", "build", "dist"}
@@ -303,8 +305,46 @@ def to_sarif(findings):
                       "results": results}]}
 
 
+TOOLS = {
+    "scan": (None, "Validate supported configuration files"),
+    "doctor": ("configward_doctor", "Explain diagnostics and preview repairs"),
+    "convert": ("configward_convert", "Convert a portable MCP subset"),
+    "risk": ("configward_risk", "Review static MCP risk indicators"),
+    "skills": ("configward_skills", "Validate Agent Skills metadata (optional extra)"),
+    "optimize": ("configward_optimize", "Review instruction size and repetition"),
+    "memory": ("configward_memory", "Manage explicit local project notes"),
+    "workflow": ("configward_workflow", "Plan tasks and record evidence"),
+    "agents": ("configward_agents", "Propose role-based task assignments"),
+    "dashboard": ("configward_dashboard", "Generate local HTML or JSON reports"),
+    "benchmark": ("configward_benchmark", "Evaluate normalized findings on labeled cases"),
+}
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    """Keep the original scanner CLI; opt into modules with an explicit prefix."""
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args == ["--tools"]:
+        print("ConfigWard " + __version__ + " tools:")
+        for name, (_, description) in TOOLS.items():
+            print(f"  {name:12} {description}")
+        print("Usage: configward --tool NAME [tool arguments]")
+        return 0
+    if args[:1] == ["--tool"]:
+        if len(args) < 2 or args[1] not in TOOLS:
+            parser = argparse.ArgumentParser(prog="configward")
+            parser.error("--tool requires a recognized name; use --tools to list names")
+        module, _ = TOOLS[args[1]]
+        if module is None:
+            return _scan_main(args[2:])
+        return importlib.import_module(module).main(args[2:])
+    return _scan_main(args)
+
+
+def _scan_main(argv=None):
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog="List all modules with --tools; use --tool NAME before module arguments."
+    )
     parser.add_argument("path", nargs="?", default=".", help="Supported configuration file or directory")
     formats = parser.add_mutually_exclusive_group()
     formats.add_argument("--json", action="store_true", help="Machine-readable findings")

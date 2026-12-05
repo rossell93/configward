@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.4.0 — alpha (release preparation)
+
+- Add a unified explicit module launcher while preserving standalone commands and scanner arguments.
+- Verify all eleven installed tools using synthetic end-to-end smoke tests; include regression fixtures in the source distribution and test the unpacked archive.
+- Prepare manual PyPI release validation for 0.4.0 and update the independently versioned extension package to 0.1.1.
+
 - Add a reproducible 52-case synthetic benchmark with corpus digests, exact-match and coverage metrics, micro precision/recall/F1, per-rule counts and local timing.
 - Score normalized external predictions without executing external tools; reject missing, duplicate and stale results and package the corpus with the CLI.
 

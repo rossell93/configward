@@ -2,7 +2,7 @@
   "name": "configward",
   "displayName": "ConfigWard",
   "description": "Local, read-only diagnostics for selected AI agent instructions and MCP JSON configurations.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "rossellforge",
   "license": "MIT",
   "engines": {

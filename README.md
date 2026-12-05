@@ -6,7 +6,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/rossellforge-configward)](https://pypi.org/project/rossellforge-configward/) [![Tests](https://github.com/rossell93/configward/actions/workflows/tests.yml/badge.svg)](https://github.com/rossell93/configward/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 
-ConfigWard is an experimental, local-first configuration linter for AI coding agents. Inspect agent instructions, skill headers and selected MCP configurations before sharing or committing them. No API keys or network calls. The core tools have no third-party runtime dependencies; advanced skill validation uses an optional YAML parser.
+ConfigWard is an experimental, local-first toolkit for AI coding agents. Inspect agent instructions, skills and MCP configuration; review risks, plan changes and preserve explicit local project knowledge. No API keys or network calls. The core tools have no third-party runtime dependencies; advanced skill validation uses an optional YAML parser.
 
 ## Interactive demo
 
@@ -24,9 +24,24 @@ configward --version
 configward .
 ~~~
 
-Version [0.3.0](https://pypi.org/project/rossellforge-configward/0.3.0/) is available on PyPI. For a reproducible installation, use `python -m pip install rossellforge-configward==0.3.0`. The earlier 0.2.0 package does not contain the converter.
+The source tree targets **0.4.0 (alpha release preparation)**. The last confirmed published Python version is [0.3.0](https://pypi.org/project/rossellforge-configward/0.3.0/). Use a reviewed checkout for the new modules until 0.4.0 is published; check the PyPI release history before pinning a version.
 
 Or clone the repository and install locally with `python -m pip install .`. See [the publishing guide](PUBLISHING.md) for release instructions. No installation is needed to run `python configward.py .` from a checkout.
+
+## One entry point, eleven tools
+
+From a reviewed 0.4.0 checkout:
+
+~~~sh
+python -m pip install ".[skills]"
+configward --tools
+configward --tool doctor . --json
+configward --tool risk . --fail-on medium
+configward --tool dashboard . --skills > configward-report.html
+configward --tool benchmark run --require-exact
+~~~
+
+Existing standalone entry points remain compatible. The original `configward .` scanner syntax is unchanged; `--tool NAME` is an explicit opt-in prefix, not automatic interpretation of project paths. See the [tool reference](docs/tools.md) for all eleven names and their limitations.
 
 ## Quick start
 
@@ -79,7 +94,7 @@ configward-convert --from claude --to codex .mcp.json
 
 The 0.3.0 CLI rejects duplicate JSON object keys and nonstandard JSON constants in the Python CLI, detects competing MCP server mappings, and checks that provided transport values are nonempty strings. These are configuration-shape checks, not complete client-specific schemas.
 
-The current development version also checks duplicate JSON keys in the browser and extension, supports comments and trailing commas for editor-managed `.vscode/mcp.json`, and provides syntax line numbers in CLI JSON reports. Other JSON filenames remain strict. These improvements are not in the published 0.3.0 Python package or 0.1.0 VSIX yet. The converter continues to require strict JSON.
+The 0.4.0 source also checks duplicate JSON keys in the browser and extension, supports comments and trailing commas for editor-managed `.vscode/mcp.json`, and provides syntax line numbers in CLI JSON reports. Other JSON filenames remain strict. These improvements are not in the older 0.3.0 Python package or 0.1.0 VSIX. The converter continues to require strict JSON.
 
 ## Doctor: diagnostic guidance and repair plans (development)
 
@@ -161,7 +176,7 @@ configward-benchmark run --require-exact
 
 ## VS Code extension (preview)
 
-The [VS Code extension](vscode/README.md) provides local diagnostics for supported open instruction and MCP JSON files, with no Python installation or server execution. [Download the verified VSIX preview](https://github.com/rossell93/configward/releases/download/v0.3.0/configward-vscode-0.1.0.vsix) from GitHub Releases. Follow the extension installation guide. This is experimental software; a clean diagnostic result is not a security guarantee.
+The [VS Code extension](vscode/README.md) provides local diagnostics for supported open instruction and MCP JSON files, with no Python installation or server execution. [Download the earlier verified VSIX 0.1.0](https://github.com/rossell93/configward/releases/download/v0.3.0/configward-vscode-0.1.0.vsix) from GitHub Releases, or build the updated 0.1.1 development VSIX using the extension installation guide. The extension version is independent of the Python package. This is experimental software; a clean diagnostic result is not a security guarantee.
 
 ## Design principles
 

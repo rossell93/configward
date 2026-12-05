@@ -1,0 +1,73 @@
+import contextlib
+import io
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import configward
+
+
+class DispatchTests(unittest.TestCase):
+    def call(self, argv):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            code = configward.main(argv)
+        return code, output.getvalue()
+
+    def test_list_tools_and_version(self):
+        code, result = self.call(["--tools"])
+        self.assertEqual(code, 0)
+        self.assertIn(configward.__version__, result)
+        self.assertEqual(len(configward.TOOLS), 11)
+        for name in configward.TOOLS:
+            self.assertIn(name, result)
+
+    def test_original_scanner_and_explicit_alias_agree(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "AGENTS.md"
+            path.write_text("Run relevant checks.", encoding="utf-8")
+            direct = self.call([str(path), "--json"])
+            routed = self.call(["--tool", "scan", str(path), "--json"])
+        self.assertEqual(direct, routed)
+        self.assertEqual(json.loads(direct[1])["files_checked"], 1)
+
+    def test_existing_directory_named_like_module_stays_a_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "risk"
+            path.mkdir()
+            (path / "AGENTS.md").write_text("Review the project.", encoding="utf-8")
+            code, result = self.call(["--json", "--", str(path)])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(result)["files_checked"], 1)
+
+    def test_each_tool_routes_only_to_fixed_module(self):
+        for name, (module, _) in configward.TOOLS.items():
+            if module is None:
+                continue
+            with self.subTest(name=name), patch.object(configward.importlib, "import_module") as loader:
+                loader.return_value.main.return_value = 7
+                self.assertEqual(configward.main(["--tool", name, "--help"]), 7)
+                loader.assert_called_once_with(module)
+                loader.return_value.main.assert_called_once_with(["--help"])
+
+    def test_unknown_module_is_not_imported(self):
+        for args in (["--tool"], ["--tool", "os"], ["--tool", "../private"]):
+            with self.subTest(args=args), patch.object(configward.importlib, "import_module") as loader, \
+                 contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                configward.main(args)
+            self.assertEqual(exc.exception.code, 2)
+            loader.assert_not_called()
+
+    def test_doctor_and_benchmark_real_routing(self):
+        code, result = self.call(["--tool", "doctor", "--rule", "SECRET", "--json"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(result)["rules"][0]["code"], "SECRET")
+        code, result = self.call(["--tool", "benchmark", "run", "--require-exact"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(result)["overall"]["exact_matches"], 52)
+
+
+if __name__ == "__main__":
+    unittest.main()

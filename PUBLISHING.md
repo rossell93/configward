@@ -1,6 +1,6 @@
 # Publishing ConfigWard
 
-Publishing remains manual. Versions 0.2.0 and 0.3.0 have already been uploaded to [PyPI](https://pypi.org/project/rossellforge-configward/). The [v0.3.0 publication run](https://github.com/rossell93/configward/actions/runs/47554793575) succeeded. Never attempt to upload the same distribution filenames again.
+Publishing remains manual. Versions 0.2.0 and 0.3.0 have already been uploaded to [PyPI](https://pypi.org/project/rossellforge-configward/). The [v0.3.0 publication run](https://github.com/rossell93/configward/actions/runs/47554793575) succeeded. Never attempt to upload the same distribution filenames again. The next prepared version is 0.4.0; it is not published by merging the preparation PR.
 
 ## Verify the existing Trusted Publisher
 
@@ -21,7 +21,7 @@ Verify the [existing project publisher](https://pypi.org/manage/project/rossellf
 1. Merge the release preparation PR only after its full test suite passes. Verify the resulting main commit and its CI.
 2. On [GitHub Releases](https://github.com/rossell93/configward/releases/new), create a new version tag targeting that exact verified commit, title the release appropriately, and mark it as a pre-release while the project remains experimental. Use the corresponding CHANGELOG.md section as release notes. Do not move an existing tag.
 3. Download the `configward-vscode-vsix` artifact from the successful Tests run for the same commit, extract the VSIX, and attach it if desired. The extension version is maintained independently. Its tests use a mocked editor API, not an actual editor host.
-4. Open [Publish to PyPI](https://github.com/rossell93/configward/actions/workflows/publish.yml). After updating the workflow's version choice, run from main with the new release tag and publish **unchecked**. Confirm that compilation, Twine validation, both installed commands and distribution artifacts are successful.
+4. Open [Publish to PyPI](https://github.com/rossell93/configward/actions/workflows/publish.yml). After updating the workflow's version choice, run from main with the new release tag and publish **unchecked**. Confirm that the tag is in main history, all Python regression tests, Twine validation, source-distribution tests, and all eleven installed-tool smoke checks succeed. The workflow retains an isolated OIDC upload job.
 5. Only after the dry run succeeds, run again with the same tag and publish checked. Verify that the isolated upload job succeeds and that the new version is listed on PyPI. Test installation in a clean virtual environment.
 6. If publishing fails, inspect the logs and correct the cause. Never delete or overwrite a previously published distribution.
 
