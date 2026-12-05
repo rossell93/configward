@@ -24,6 +24,46 @@ class Finding:
     line: int = 0
 
 
+class DuplicateJSONKey(ValueError):
+    """JSON object contains an ambiguous repeated member."""
+
+
+def _unique_json_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise DuplicateJSONKey
+        result[key] = value
+    return result
+
+
+def _reject_json_constant(_value):
+    raise ValueError("Non-standard JSON constant")
+
+
+def _check_json_depth(content, limit=128):
+    """Bound nesting independently of the Python interpreter recursion limit."""
+    depth = 0
+    in_string = False
+    escaped = False
+    for char in content:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+        elif char == '"':
+            in_string = True
+        elif char in "[{":
+            depth += 1
+            if depth > limit:
+                raise ValueError("JSON nesting exceeds inspection limit")
+        elif char in "]}":
+            depth -= 1
+
+
 def audit(root):
     root = Path(root).resolve()
     if not root.is_dir():
@@ -74,16 +114,29 @@ def audit(root):
                             add("SKILL_FIELD", "Expected nonempty " + field + " field.")
             if name in JSON_CONFIG or is_toml or is_gemini:
                 try:
-                    config = tomllib.loads(content) if is_toml else json.loads(content)
-                except ValueError:
-                    add("SYNTAX", "Invalid JSON or TOML configuration.")
+                    if not is_toml:
+                        _check_json_depth(content)
+                    config = tomllib.loads(content) if is_toml else json.loads(
+                        content, object_pairs_hook=_unique_json_object,
+                        parse_constant=_reject_json_constant,
+                    )
+                except DuplicateJSONKey:
+                    add("JSON_DUPLICATE_KEY", "Repeated JSON object key; remove the ambiguity.")
+                    continue
+                except (ValueError, RecursionError):
+                    add("SYNTAX", "Invalid or excessively nested JSON or TOML configuration.")
                     continue
                 if not isinstance(config, dict):
                     add("OBJECT", "Expected a configuration object.")
                     continue
-                servers = config.get("mcp_servers") if is_toml else config.get("mcpServers", config.get("servers"))
-                if servers is None and (is_toml or is_gemini):
+                if not is_toml and "mcpServers" in config and "servers" in config:
+                    add("SERVER_MAP_CONFLICT", "Multiple MCP server mappings; choose the intended client format.")
                     continue
+                keys = ("mcp_servers",) if is_toml else ("mcpServers", "servers")
+                present = next((key for key in keys if key in config), None)
+                if present is None and (is_toml or is_gemini):
+                    continue
+                servers = config.get(present)
                 if not isinstance(servers, dict):
                     add("SERVERS", "No supported MCP server mapping found.", severity="warning")
                     continue
@@ -91,7 +144,16 @@ def audit(root):
                     if not isinstance(server, dict):
                         add("ENTRY", "MCP server entry must be an object.")
                         continue
-                    if not any(isinstance(server.get(key), str) and server[key].strip() for key in ("command", "url", "httpUrl")):
+                    transport_keys = ("command", "url", "httpUrl")
+                    invalid = [key for key in transport_keys if key in server and (
+                        not isinstance(server[key], str) or not server[key].strip()
+                    )]
+                    for key in invalid:
+                        add("TRANSPORT_VALUE", "MCP " + key + " must be a nonempty string.")
+                    if not invalid and not any(
+                        isinstance(server.get(key), str) and server[key].strip()
+                        for key in transport_keys
+                    ):
                         add("TRANSPORT", "No recognized command or URL; check client format.", severity="warning")
                     if "args" in server and (not isinstance(server["args"], list) or not all(isinstance(arg, str) for arg in server["args"])):
                         add("ARGS", "MCP args must be an array of strings.")

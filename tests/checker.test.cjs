@@ -20,3 +20,22 @@ test('credential redaction',()=>{
   assert(findings.some(f=>f.code==='SECRET'));
   assert(!JSON.stringify(findings).includes(synthetic));
 });
+
+test('conflicting server maps are rejected',()=>{
+  assert.equal(inspect('{"mcpServers":{},"servers":{}}')[0].code,'SERVER_MAP_CONFLICT');
+});
+test('malformed transport values are errors without duplicate warnings',()=>{
+  for(const value of [null,42,false,[],'  ']){
+    const f=inspect(JSON.stringify({mcpServers:{demo:{command:value}}}));
+    assert.deepEqual(f.map(x=>x.code),['TRANSPORT_VALUE']);
+    assert.equal(f[0].level,'error');
+  }
+});
+test('invalid secondary transport is not silently ignored',()=>{
+  assert.equal(inspect('{"servers":{"demo":{"command":"demo","url":false}}}')[0].code,'TRANSPORT_VALUE');
+});
+
+test('nesting limit is deterministic and ignores quoted brackets',()=>{
+  assert.equal(inspect('['.repeat(1500)+'0'+']'.repeat(1500))[0].code,'SYNTAX');
+  assert.deepEqual(inspect(JSON.stringify({mcpServers:{},comment:'[{\\\"'.repeat(300)})),[]);
+});

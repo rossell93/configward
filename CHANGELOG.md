@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add a reusable GitHub Action with workspace-scoped scanning and cross-platform smoke tests (#6).
+- Reject duplicate JSON keys, nonstandard constants and excessively nested input in the Python CLI.
+- Detect conflicting MCP server maps and invalid transport values in the CLI and browser checker.
+- Add regression tests for ambiguous configurations.
+
 - Transfer repository ownership to `rossell93` and update project links and publishing instructions. Existing release tags and published distributions are unchanged.
 
 - Add a static, limited strict-JSON playground and automated checks of its core logic.
