@@ -4,13 +4,13 @@
 
 **Build smarter. Configure safer.**
 
-[![PyPI](https://img.shields.io/pypi/v/rossellforge-configward)](https://pypi.org/project/rossellforge-configward/) [![Tests](https://github.com/rossell93d-star/configward/actions/workflows/tests.yml/badge.svg)](https://github.com/rossell93d-star/configward/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
+[![PyPI](https://img.shields.io/pypi/v/rossellforge-configward)](https://pypi.org/project/rossellforge-configward/) [![Tests](https://github.com/rossell93/configward/actions/workflows/tests.yml/badge.svg)](https://github.com/rossell93/configward/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 
 ConfigWard is an experimental, local-first configuration linter for AI coding agents. Inspect agent instructions, skill headers and selected MCP configurations before sharing or committing them. No API keys, runtime dependencies or network calls.
 
 ## Interactive demo
 
-The browser playground is available in [`docs/`](docs/). To run it locally, use `python -m http.server 8000 --directory docs` and visit `http://localhost:8000`. It checks a subset of strict MCP JSON rules without sending input to a server. Use synthetic examples, never real credentials. [Try the public browser playground](https://rossell93d-star.github.io/configward/).
+The browser playground is available in [`docs/`](docs/). To run it locally, use `python -m http.server 8000 --directory docs` and visit `http://localhost:8000`. It checks a subset of strict MCP JSON rules without sending input to a server. Use synthetic examples, never real credentials. [Try the public browser playground](https://rossell93.github.io/configward/).
 
 ## Install
 
@@ -27,7 +27,7 @@ To install this specific release, use `python -m pip install rossellforge-config
 Alternatively, install from GitHub (Git is required):
 
 ~~~sh
-python -m pip install git+https://github.com/rossell93d-star/configward.git@v0.2.0
+python -m pip install git+https://github.com/rossell93/configward.git@v0.2.0
 ~~~
 
 Or clone the repository and install locally with `python -m pip install .`. See [the publishing guide](PUBLISHING.md) for release instructions. No installation is needed to run `python configward.py .` from a checkout.
@@ -80,4 +80,4 @@ Run `python -m unittest -v` to test the Python CLI and `node --test tests/checke
 
 ## License
 
-MIT. A [RossellForge](https://github.com/rossell93d-star) project.
+MIT. A [RossellForge](https://github.com/rossell93) project.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Transfer repository ownership to `rossell93` and update project links and publishing instructions. Existing release tags and published distributions are unchanged.
+
 - Add a static, limited strict-JSON playground and automated checks of its core logic.
 - Document the v0.2.0 features and local playground setup.
 

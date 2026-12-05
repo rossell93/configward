@@ -24,8 +24,8 @@ classifiers = [
 configward = "configward:main"
 
 [project.urls]
-Homepage = "https://github.com/rossell93d-star/configward"
-Issues = "https://github.com/rossell93d-star/configward/issues"
+Homepage = "https://github.com/rossell93/configward"
+Issues = "https://github.com/rossell93/configward/issues"
 
 [tool.setuptools]
 py-modules = ["configward"]
