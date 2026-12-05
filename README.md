@@ -57,7 +57,7 @@ ERROR EMPTY AGENTS.md:0: Configuration is empty.
 
 See the [MCP client compatibility matrix](docs/mcp-compatibility.md) for discovery scope, examples and limitations.
 
-Findings include relative paths, rule IDs and severity. JSON and SARIF 2.1.0 are suitable for CI integrations. Exit code 0 means no errors; 1 means errors (or warnings in strict mode). Invalid directory arguments return 2. A clean run is not proof of security or compatibility.
+Findings include relative paths, rule IDs and severity. JSON and SARIF 2.1.0 are suitable for CI integrations. Exit code 0 means no errors; 1 means errors (or warnings in strict mode). Invalid path arguments return 2. In the development CLI, a supported file can also be scanned directly (for example `configward .vscode/mcp.json`). A clean run is not proof of security or compatibility.
 
 ## GitHub Actions
 
@@ -79,7 +79,7 @@ configward-convert --from claude --to codex .mcp.json
 
 The 0.3.0 CLI rejects duplicate JSON object keys and nonstandard JSON constants in the Python CLI, detects competing MCP server mappings, and checks that provided transport values are nonempty strings. These are configuration-shape checks, not complete client-specific schemas.
 
-The JSON checker uses native JSON.parse and cannot report repeated object keys. The browser converter separately rejects repeated keys before converting. Use the Python CLI for full supported linting.
+The current development version also checks duplicate JSON keys in the browser and extension, supports comments and trailing commas for editor-managed `.vscode/mcp.json`, and provides syntax line numbers in CLI JSON reports. Other JSON filenames remain strict. These improvements are not in the published 0.3.0 Python package or 0.1.0 VSIX yet. The converter continues to require strict JSON.
 
 ## VS Code extension (preview)
 

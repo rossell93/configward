@@ -1,0 +1,112 @@
+[
+  {
+    "name": "editor comments and trailing commas",
+    "raw": "{\n // Editor-only comment\n \"servers\": {\"demo\":{\"command\":\"demo\",\"args\":[\"https://example.invalid/a/*literal*/\",\"escaped \\\" quote\",],},},\n}",
+    "jsonc": true,
+    "codes": []
+  },
+  {
+    "name": "strict file rejects editor comments",
+    "raw": "{\n // Editor-only comment\n \"servers\": {\"demo\":{\"command\":\"demo\",\"args\":[\"https://example.invalid/a/*literal*/\",\"escaped \\\" quote\",],},},\n}",
+    "jsonc": false,
+    "codes": [
+      "SYNTAX"
+    ]
+  },
+  {
+    "name": "block comment and empty map",
+    "raw": "{/* sample */\"servers\":{},}",
+    "jsonc": true,
+    "codes": []
+  },
+  {
+    "name": "duplicate decoded keys",
+    "raw": "{\n\"servers\":{},\n\"\\u0073ervers\":{},\n}",
+    "jsonc": true,
+    "codes": [
+      "JSON_DUPLICATE_KEY"
+    ]
+  },
+  {
+    "name": "strict duplicate",
+    "raw": "{\"mcpServers\":{\"x\":{\"command\":\"a\",\"command\":\"b\"}}}",
+    "jsonc": false,
+    "codes": [
+      "JSON_DUPLICATE_KEY"
+    ]
+  },
+  {
+    "name": "empty object comma not forgiven",
+    "raw": "{\"servers\":{,}}",
+    "jsonc": true,
+    "codes": [
+      "SYNTAX"
+    ]
+  },
+  {
+    "name": "repeated commas not forgiven",
+    "raw": "{\"servers\":{\"demo\":{\"command\":\"demo\",\"args\":[\"a\",,]}}}",
+    "jsonc": true,
+    "codes": [
+      "SYNTAX"
+    ]
+  },
+  {
+    "name": "comment cannot join token",
+    "raw": "{\"servers\":{},\"number\":1/* gap */2}",
+    "jsonc": true,
+    "codes": [
+      "SYNTAX"
+    ]
+  },
+  {
+    "name": "unterminated block comment",
+    "raw": "{\n/* open",
+    "jsonc": true,
+    "codes": [
+      "SYNTAX"
+    ]
+  },
+  {
+    "name": "brace characters inside comment",
+    "raw": "{/*[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[*/\"servers\":{}}",
+    "jsonc": true,
+    "codes": []
+  },
+  {
+    "name": "secret pattern in comment",
+    "raw": "{// ghp_ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ\n\"servers\":{}}",
+    "jsonc": true,
+    "codes": [
+      "SECRET"
+    ]
+  },
+  {
+    "name": "malformed transport inside JSONC",
+    "raw": "{\"servers\":{\"x\":{\"command\":false,},},}",
+    "jsonc": true,
+    "codes": [
+      "TRANSPORT_VALUE"
+    ]
+  },
+  {
+    "name": "same name in different objects",
+    "raw": "{\"servers\":{\"x\":{\"command\":\"a\"},\"y\":{\"command\":\"b\"}}}",
+    "jsonc": true,
+    "codes": []
+  },
+  {
+    "name": "strict trailing comma",
+    "raw": "{\"mcpServers\":{},}",
+    "jsonc": false,
+    "codes": [
+      "SYNTAX"
+    ]
+  },
+  {
+    "name": "escaped backslash and string URL",
+    "raw": "{\"servers\":{\"demo\":{\"url\":\"https://example.invalid/a//b\",\"comment\":\"C:\\\\demo\\\\path\"}}}",
+    "jsonc": true,
+    "codes": []
+  }
+]

@@ -31,6 +31,10 @@ and recognized entries can still fail when a client loads or connects to them.
 
 The [portable MCP converter](conversion.md) supports a narrower subset of Claude Code JSON and Codex TOML. It is not a general migration tool for other clients. The VS Code extension checks only selected open JSON and instruction files; it does not parse TOML or full JSONC. The [synthetic examples](../examples/README.md) can be checked without running any servers.
 
+## Development changes (not yet in the 0.3.0 package)
+
+The CLI can also inspect one supported file directly. Editor-managed `.vscode/mcp.json` accepts JSONC comments and trailing commas in the development CLI and extension; native Copilot `.mcp.json`, `mcp-config.json`, and other JSON files remain strict. This does not imply the native Copilot harness reads editor-managed files directly. The browser checker has an explicit JSONC switch. Duplicate object keys remain errors, including in JSONC. The converter is unchanged and does not migrate JSONC. See the [VS Code JSON language documentation](https://code.visualstudio.com/docs/languages/json).
+
 ## Synthetic examples
 
 These snippets illustrate configuration shapes only. `demo-server` is a
