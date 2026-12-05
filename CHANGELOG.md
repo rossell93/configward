@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-## 0.4.0 — alpha (release preparation)
+- Add a first-party cross-client development skill for the released 0.4.0 CLI, project-scoped preview/apply installer, and integration tests. Refresh release documentation.
+
+## 0.4.0 — alpha
 
 - Add a unified explicit module launcher while preserving standalone commands and scanner arguments.
 - Verify all eleven installed tools using synthetic end-to-end smoke tests; include regression fixtures in the source distribution and test the unpacked archive.

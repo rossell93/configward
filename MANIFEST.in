@@ -7,3 +7,4 @@ include docs/.nojekyll
 include examples/README.md examples/portable/.mcp.json examples/portable/.codex/config.toml
 recursive-include configward_benchmark_data *.json
 recursive-include scripts *.py
+recursive-include skills *.md *.txt

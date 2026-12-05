@@ -13,11 +13,11 @@ Supported JSON filenames: .mcp.json, mcp.json, mcp_config.json, mcp-config.json,
 
 ## Install from a VSIX
 
-Download the [experimental VSIX 0.1.0 from GitHub Releases](https://github.com/rossell93/configward/releases/download/v0.3.0/configward-vscode-0.1.0.vsix). Use **Extensions > ... > Install from VSIX** in Visual Studio Code 1.96 or later. Alternatively, run `code --install-extension configward-vscode-0.1.0.vsix` from the directory containing the downloaded file. Open a synthetic `.mcp.json` and use **ConfigWard: Check Current File**. The public GitHub package is the verified installation route documented here.
+Download the [experimental VSIX 0.1.1 from GitHub Releases](https://github.com/rossell93/configward/releases/download/v0.4.0/configward-vscode-0.1.1.vsix). Use **Extensions > ... > Install from VSIX** in Visual Studio Code 1.96 or later. Alternatively, run `code --install-extension configward-vscode-0.1.1.vsix` from the directory containing the downloaded file. Open a synthetic `.mcp.json` and use **ConfigWard: Check Current File**. The public GitHub package is the verified installation route documented here.
 
-## Build and test (0.1.1 development)
+## Build and test (0.1.1)
 
-This source prepares extension 0.1.1 with the shared duplicate-key and editor JSONC checks. The 0.1.0 download above is the previous published artifact. A successful package build is not a Marketplace publication.
+The GitHub release includes extension 0.1.1 with shared duplicate-key and editor JSONC checks. This is not a confirmation of Marketplace publication.
 
 From a repository checkout with Node.js 24:
 
@@ -31,7 +31,7 @@ Packaging copies the existing browser checker and repository MIT license. The au
 
 ## Limitations
 
-This preview checks only open file/remote-file documents and does not scan the workspace, resolve variables, connect to MCP services, edit files, parse TOML or validate full skill front matter. In the published 0.1.0 VSIX, the JSON checker does not detect duplicate keys or support JSONC comments/trailing commas. The current development source detects repeated keys and permits JSONC only in editor-managed `.vscode/mcp.json`; other paths remain strict. Duplicate keys and unterminated comments include a source line when available. Structural findings are anchored to the first line; selected credential findings are anchored to the matched line. Files above 1 MB are skipped and displayed findings are capped. Credential detection is incomplete, and a clean result does not guarantee security or client compatibility.
+This preview checks only open file/remote-file documents and does not scan the workspace, resolve variables, connect to MCP services, edit files, parse TOML or validate full skill front matter. In the published 0.1.0 VSIX, the JSON checker does not detect duplicate keys or support JSONC comments/trailing commas. The released 0.1.1 version detects repeated keys and permits JSONC only in editor-managed `.vscode/mcp.json`; other paths remain strict. Duplicate keys and unterminated comments include a source line when available. Structural findings are anchored to the first line; selected credential findings are anchored to the matched line. Files above 1 MB are skipped and displayed findings are capped. Credential detection is incomplete, and a clean result does not guarantee security or client compatibility.
 
 See the [ConfigWard repository](https://github.com/rossell93/configward) and [documentation](https://rossell93.github.io/configward/) for the broader Python CLI and browser tools.
 

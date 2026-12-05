@@ -12,7 +12,10 @@ REQUIRED = {
     "configward_benchmark_data/corpus.json", "tests/jsonc-cases.json",
     "tests/risk-cases.json", "examples/portable/.mcp.json",
     "examples/portable/.codex/config.toml", "test_configward_dispatch.py",
-    "scripts/verify_installed.py",
+    "scripts/verify_installed.py", "scripts/install_skill.py",
+    "skills/configward-development/SKILL.md",
+    "skills/configward-development/references/commands.md",
+    "skills/configward-development/LICENSE.txt",
 }
 
 
