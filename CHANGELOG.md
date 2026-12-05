@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.0 — alpha (release preparation)
+
 - Add an experimental VS Code extension, local diagnostics, unit and mocked editor API tests, and CI-generated installable VSIX.
 
 - Add a browser-only MCP conversion playground with explicit limited TOML support, duplicate JSON key rejection, and 14 automated tests.
