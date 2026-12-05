@@ -130,8 +130,10 @@ jobs:
           import json, zipfile
           with zipfile.ZipFile("dist/configward-vscode-0.1.0.vsix") as package:
               names = set(package.namelist())
-              required = {"extension/package.json", "extension/extension.cjs", "extension/linter.cjs", "extension/checker.cjs", "extension/LICENSE", "extension/README.md"}
+              required = {"extension/package.json", "extension/extension.cjs", "extension/linter.cjs", "extension/checker.cjs", "extension/LICENSE.txt", "extension/readme.md"}
               assert required <= names, required - names
+              assert package.read("extension/LICENSE.txt").strip() == open("LICENSE", "rb").read().strip()
+              assert package.read("extension/readme.md").strip()
               manifest = json.loads(package.read("extension/package.json"))
               assert manifest["main"] == "./extension.cjs"
               assert not manifest.get("dependencies")
