@@ -11,9 +11,7 @@ Try the [interactive converter](https://rossell93.github.io/configward/#converte
 
 ## Quick start
 
-Install version 0.3.0 or newer once available on PyPI, or install a reviewed
-source checkout with `python -m pip install .`. Version 0.2.0 does not include
-this command.
+Install the published version with `python -m pip install rossellforge-configward==0.3.0`, or install a reviewed source checkout with `python -m pip install .`. Version 0.2.0 does not include this command. See the [synthetic examples](../examples/README.md) for a safe first conversion.
 
 ~~~sh
 configward-convert --from claude --to codex .mcp.json > codex-mcp-preview.toml

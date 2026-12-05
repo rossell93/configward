@@ -1,4 +1,4 @@
-# MCP client compatibility (v0.2.0)
+# MCP client compatibility (v0.3.0)
 
 ConfigWard checks selected files under the directory you pass to it. It does
 not ask a client where its configuration is, connect to MCP servers, or prove
@@ -7,7 +7,7 @@ hints, not a compatibility guarantee.
 
 ## Client matrix
 
-| Client | Client configuration and official docs | What ConfigWard v0.2.0 scans | Important limits |
+| Client | Client configuration and official docs | What ConfigWard v0.3.0 scans | Important limits |
 | --- | --- | --- | --- |
 | Claude Code | Project `.mcp.json`; user configuration may be in `~/.claude.json`. See [Claude Code MCP docs](https://code.claude.com/docs/en/mcp). | A file named `.mcp.json` anywhere under the scan root. Checks JSON and selected `mcpServers`/`servers` entry shapes. | Does not discover `~/.claude.json`, evaluate Claude scopes or approvals, or validate `type`, variable expansion, authentication or connectivity. |
 | Codex | Project `.codex/config.toml`; user `~/.codex/config.toml`. See the [Codex configuration reference](https://developers.openai.com/codex/config-reference/). | `config.toml` whose immediate parent is `.codex`, if under the scan root. Parses TOML and looks for `mcp_servers`. | Does not locate user configuration automatically, merge configuration layers, or validate profiles, policy, field semantics or connectivity. |
@@ -22,12 +22,14 @@ parent-directory rules in the table. A user-level file is considered only if
 it happens to be beneath the directory being scanned; ConfigWard does not
 search home directories or client-specific locations for you.
 
-For JSON, v0.2.0 looks for a top-level `mcpServers` or `servers` object and
+For JSON, v0.3.0 looks for a top-level `mcpServers` or `servers` object and
 checks only a few entry properties: `command`, `url`, `httpUrl`, string-array
 `args`, and mapping-shaped `env`, `headers`, or `http_headers`. For Codex TOML
-it looks for `mcp_servers`. This is not a full client schema validator:
+it looks for `mcp_servers`. The v0.3.0 CLI also rejects duplicate JSON keys, nonstandard JSON constants and conflicting MCP server maps, and flags malformed transport values. This is not a full client schema validator:
 unsupported properties and client-specific rules can pass without findings,
 and recognized entries can still fail when a client loads or connects to them.
+
+The [portable MCP converter](conversion.md) supports a narrower subset of Claude Code JSON and Codex TOML. It is not a general migration tool for other clients. The VS Code extension checks only selected open JSON and instruction files; it does not parse TOML or full JSONC. The [synthetic examples](../examples/README.md) can be checked without running any servers.
 
 ## Synthetic examples
 

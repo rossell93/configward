@@ -13,7 +13,7 @@ Supported JSON filenames: .mcp.json, mcp.json, mcp_config.json, mcp-config.json,
 
 ## Install from a VSIX
 
-This is a development preview, not a Marketplace listing. From the repository's [Actions page](https://github.com/rossell93/configward/actions), select a successful **Tests** run that includes the `vscode-extension` job. Download the ConfigWard VSIX artifact, extract the archive, and use **Extensions > ... > Install from VSIX** in Visual Studio Code 1.96 or later. Alternatively, run `code --install-extension configward-vscode-0.1.0.vsix` from the directory containing the extracted file.
+Download the [experimental VSIX 0.1.0 from GitHub Releases](https://github.com/rossell93/configward/releases/download/v0.3.0/configward-vscode-0.1.0.vsix). Use **Extensions > ... > Install from VSIX** in Visual Studio Code 1.96 or later. Alternatively, run `code --install-extension configward-vscode-0.1.0.vsix` from the directory containing the downloaded file. Open a synthetic `.mcp.json` and use **ConfigWard: Check Current File**. The public GitHub package is the verified installation route documented here.
 
 ## Build and test
 
