@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add a reproducible 52-case synthetic benchmark with corpus digests, exact-match and coverage metrics, micro precision/recall/F1, per-rule counts and local timing.
+- Score normalized external predictions without executing external tools; reject missing, duplicate and stale results and package the corpus with the CLI.
+
 - Add a self-contained local HTML and JSON dashboard integrating diagnostics, MCP risk, context inventory, optional skills review and explicit workflow/agent progress.
 - Escape report content, distinguish incomplete coverage, cap displayed rows, and preserve separate module metrics; add integration and privacy regression tests.
 

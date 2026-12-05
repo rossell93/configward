@@ -30,6 +30,7 @@ jobs:
       - run: configward-workflow --help
       - run: configward-agents --help
       - run: configward-dashboard --help
+      - run: configward-benchmark run --require-exact
   browser-checker:
     runs-on: ubuntu-latest
     steps:
@@ -56,7 +57,7 @@ jobs:
       - name: Check installed CLI entry points outside the checkout
         working-directory: ${{ runner.temp }}
         run: |
-          python -c "import configward, configward_convert, configward_doctor, configward_risk, configward_skills, configward_optimize, configward_memory, configward_workflow, configward_agents, configward_dashboard; import importlib.metadata as m; assert m.version('rossellforge-configward') == configward.__version__"
+          python -c "import configward, configward_convert, configward_doctor, configward_risk, configward_skills, configward_optimize, configward_memory, configward_workflow, configward_agents, configward_dashboard, configward_benchmark; import importlib.metadata as m; assert m.version('rossellforge-configward') == configward.__version__"
           configward --version
           configward-convert --help
           configward-doctor --list-rules --json
@@ -67,6 +68,7 @@ jobs:
           configward-workflow --help
           configward-agents --help
           configward-dashboard --help
+          configward-benchmark run --require-exact
       - run: python -m pip install "PyYAML>=6.0.2,<7"
       - name: Smoke test installed advanced skill validator
         working-directory: ${{ runner.temp }}

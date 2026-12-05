@@ -34,13 +34,18 @@ configward-memory = "configward_memory:main"
 configward-workflow = "configward_workflow:main"
 configward-agents = "configward_agents:main"
 configward-dashboard = "configward_dashboard:main"
+configward-benchmark = "configward_benchmark:main"
 
 [project.urls]
 Homepage = "https://github.com/rossell93/configward"
 Issues = "https://github.com/rossell93/configward/issues"
 
 [tool.setuptools]
-py-modules = ["configward", "configward_convert", "configward_doctor", "configward_risk", "configward_skills", "configward_optimize", "configward_memory", "configward_workflow", "configward_agents", "configward_dashboard"]
+py-modules = ["configward", "configward_convert", "configward_doctor", "configward_risk", "configward_skills", "configward_optimize", "configward_memory", "configward_workflow", "configward_agents", "configward_dashboard", "configward_benchmark"]
+packages = ["configward_benchmark_data"]
+
+[tool.setuptools.package-data]
+configward_benchmark_data = ["corpus.json"]
 
 [tool.setuptools.dynamic]
 version = {attr = "configward.__version__"}
