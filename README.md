@@ -90,6 +90,14 @@ configward-doctor .mcp.json --json
 configward-doctor --rule JSON_DUPLICATE_KEY
 ~~~
 
+## Risk: static MCP security review (development)
+
+The development command `configward-risk` adds heuristic risk guidance for embedded authentication, shell execution, unpinned packages, remote HTTP, privileged containers and selected environment settings. It reports review coverage separately from risk findings and never executes a configured command or contacts an endpoint. See the [Risk guide and labeled test corpus](docs/risk.md). This is not a comprehensive security scanner and is not included in the published 0.3.0 package.
+
+~~~sh
+configward-risk . --fail-on medium --json
+~~~
+
 ## VS Code extension (preview)
 
 The [VS Code extension](vscode/README.md) provides local diagnostics for supported open instruction and MCP JSON files, with no Python installation or server execution. [Download the verified VSIX preview](https://github.com/rossell93/configward/releases/download/v0.3.0/configward-vscode-0.1.0.vsix) from GitHub Releases. Follow the extension installation guide. This is experimental software; a clean diagnostic result is not a security guarantee.

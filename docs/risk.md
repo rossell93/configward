@@ -1,0 +1,75 @@
+# ConfigWard Risk (development preview)
+
+Risk is a static, local review of selected MCP configuration settings. It
+complements the syntax scanner and Doctor. It never executes a configured
+command, resolves DNS, connects to a server, installs a package, or modifies
+a configuration file. This is not a full security audit.
+
+~~~sh
+configward-risk .
+configward-risk .mcp.json --json
+configward-risk . --fail-on medium
+configward-risk --list-rules
+~~~
+
+Install from a reviewed development checkout with `python -m pip install .`.
+The published PyPI v0.3.0 distribution does not yet include this command.
+
+## Coverage and rule scope
+
+The report uses the same bounded file discovery and snapshot reads as
+ConfigWard. It recognizes selected strict JSON, VS Code JSONC and Codex
+TOML MCP mappings, and reports existing credential-pattern findings in
+supported instruction files. It also examines configured but disabled
+servers: a finding is not evidence that a command has run.
+
+| Severity | Review indicators |
+| --- | --- |
+| High | Recognized credential patterns, literal sensitive environment/header values, URL user information, simple privileged container flags |
+| Medium | Non-loopback HTTP, recognized shell execution flags, simple unpinned npx/uvx package specifications, wildcard-like environment inheritance |
+| Low | Dynamic executables, dynamic or unrecognized endpoints |
+
+These are review priorities, not validated exploitability or a calibrated
+security score. They can flag benign test placeholders. Environment
+references matching a narrow placeholder pattern are not assumed to be safe;
+they simply do not trigger the literal-value rule. HTTPS and version pins
+do not establish trust. Literal loopback detection does not use DNS.
+Package and container checks deliberately recognize only simple invocation
+forms; unknown flags, wrappers, aliases and complex specifications may be
+missed. There is no full client schema or shell parser.
+
+## Reports and CI
+
+JSON reports include rule IDs, relative filenames, severity, static
+recommendations, and 1-based server ordinals within each recognized map.
+Matched values, executable names, endpoint strings, and server names are
+not printed. Filenames can still be sensitive: review reports before sharing.
+
+Exit codes:
+- 0: complete review of supported inputs, with no findings at or above the chosen threshold.
+- 1: complete review with findings at or above the threshold.
+- 2: invalid arguments, no supported files, or an incomplete review due to unreadable/oversized files, ambiguous/invalid MCP mappings or non-object server entries.
+
+The default failure threshold is high. `--fail-on none` disables the
+severity gate, not the incomplete-review gate. Coverage is limited to the
+supported files and rules; complete does not mean safe. Unrecognized or
+unsupported client settings can still pass without findings. Run the
+standard scanner separately for structural diagnostics.
+
+## Reproducible evaluation
+
+The [labeled synthetic corpus](../tests/risk-cases.json) includes positive
+and negative examples for each MCP-specific risk rule. Run:
+
+~~~sh
+python -m unittest -v test_configward_risk
+~~~
+
+The test checks exact expected rule codes (including expected absences),
+redaction, incomplete input handling, exit codes, and absence of process
+execution or network calls for a synthetic configuration. All examples
+are placeholders. The corpus is authored for the currently supported
+rules; it is not an independent benchmark, production accuracy estimate,
+or comparison with Superpowers, ECC, or other security tools. Expand it
+with independently reviewed fixtures and record false positives and
+missed findings before making comparative claims.
