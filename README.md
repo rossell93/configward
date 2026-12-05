@@ -6,7 +6,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/rossellforge-configward)](https://pypi.org/project/rossellforge-configward/) [![Tests](https://github.com/rossell93/configward/actions/workflows/tests.yml/badge.svg)](https://github.com/rossell93/configward/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 
-ConfigWard is an experimental, local-first configuration linter for AI coding agents. Inspect agent instructions, skill headers and selected MCP configurations before sharing or committing them. No API keys, runtime dependencies or network calls.
+ConfigWard is an experimental, local-first configuration linter for AI coding agents. Inspect agent instructions, skill headers and selected MCP configurations before sharing or committing them. No API keys or network calls. The core tools have no third-party runtime dependencies; advanced skill validation uses an optional YAML parser.
 
 ## Interactive demo
 
@@ -96,6 +96,14 @@ The development command `configward-risk` adds heuristic risk guidance for embed
 
 ~~~sh
 configward-risk . --fail-on medium --json
+~~~
+
+## Skills: advanced metadata and resource review (development)
+
+The optional `configward-skills` command checks selected Agent Skills requirements using bounded YAML parsing, with separate review warnings for metadata extensions, tool scope, skill length, duplicate names and simple relative references. Install the optional extra from a reviewed source checkout with `python -m pip install ".[skills]"`. See the [Skills guide](docs/skills.md) for limitations. No scripts or linked content are executed or loaded.
+
+~~~sh
+configward-skills ./skills --strict --json
 ~~~
 
 ## VS Code extension (preview)

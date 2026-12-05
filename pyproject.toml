@@ -20,18 +20,22 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 
+[project.optional-dependencies]
+skills = ["PyYAML>=6.0.2,<7"]
+
 [project.scripts]
 configward = "configward:main"
 configward-convert = "configward_convert:main"
 configward-doctor = "configward_doctor:main"
 configward-risk = "configward_risk:main"
+configward-skills = "configward_skills:main"
 
 [project.urls]
 Homepage = "https://github.com/rossell93/configward"
 Issues = "https://github.com/rossell93/configward/issues"
 
 [tool.setuptools]
-py-modules = ["configward", "configward_convert", "configward_doctor", "configward_risk"]
+py-modules = ["configward", "configward_convert", "configward_doctor", "configward_risk", "configward_skills"]
 
 [tool.setuptools.dynamic]
 version = {attr = "configward.__version__"}
