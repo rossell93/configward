@@ -93,7 +93,9 @@ def _store_path(project, *, create=False):
     # The canonical location determines identity; never read project content.
     root = _project_path(project)
     identity = hashlib.sha256(os.fsencode(os.path.normcase(str(root)))).hexdigest()
-    app = Path.home() / ".configward"
+    app = Path.home().resolve(strict=True) / ".configward"
+    if app.is_relative_to(root) or root.is_relative_to(app):
+        raise StoreError("Choose a project directory separate from the local memory store.")
     memory = app / "memory"
     directory = memory / identity
     for component in (app, memory, directory):
@@ -399,7 +401,13 @@ def main(argv=None):
     except (OSError, sqlite3.Error, UnicodeError, RuntimeError, TypeError):
         print("Memory: could not access the local store.", file=sys.stderr)
         return 2
-    print(_encode(result))
+    # Explicit ASCII/LF output keeps the context budget exact on Windows.
+    output = _encode(result) + "\n"
+    binary = getattr(sys.stdout, "buffer", None)
+    if binary is None:
+        sys.stdout.write(output)
+    else:
+        binary.write(output.encode("ascii"))
     return 0
 
 

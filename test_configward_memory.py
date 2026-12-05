@@ -60,6 +60,28 @@ class MemoryTests(unittest.TestCase):
             memory.show(self.other, record_id)
         self.assertEqual(memory.show(self.project / ".", record_id)["id"], record_id)
 
+    def test_project_must_be_separate_from_home_store(self):
+        with self.assertRaises(memory.StoreError):
+            memory.add(self.home, "note", "Test", "Synthetic body.")
+        self.assertFalse((self.home / ".configward").exists())
+
+    def test_binary_output_uses_lf_with_exact_budget(self):
+        self.add()
+        sink = io.BytesIO()
+        wrapper = io.TextIOWrapper(sink, encoding="utf-8", newline="\r\n")
+        try:
+            with contextlib.redirect_stdout(wrapper):
+                code = memory.main(["--project", str(self.project), "context", "--budget", "800"])
+            wrapper.flush()
+            output = sink.getvalue()
+            self.assertEqual(code, 0)
+            self.assertTrue(output.endswith(b"\n"))
+            self.assertFalse(output.endswith(b"\r\n"))
+            self.assertLessEqual(len(output), 800)
+            self.assertEqual(json.loads(output)["included"], 1)
+        finally:
+            wrapper.close()
+
     def test_literal_unicode_search_and_kind_filter(self):
         record_id = self.add(title="Decisión", body="Una STRASSE útil.")
         self.add(title="Another note", body="Other details.", kind="note")
@@ -192,14 +214,14 @@ class MemoryTests(unittest.TestCase):
         self.add()
         database = next(self.home.glob(".configward/memory/*/memory.sqlite3"))
         database.unlink()
-        with sqlite3.connect(database) as connection:
+        with contextlib.closing(sqlite3.connect(database)) as connection, connection:
             connection.execute("CREATE TABLE unrelated (value TEXT)")
             connection.execute("INSERT INTO unrelated VALUES ('keep')")
         if os.name == "posix":
             database.chmod(0o600)
         with self.assertRaises(memory.StoreError):
             self.add()
-        with sqlite3.connect(database) as connection:
+        with contextlib.closing(sqlite3.connect(database)) as connection, connection:
             self.assertEqual(connection.execute("SELECT value FROM unrelated").fetchone()[0], "keep")
 
 

@@ -21,6 +21,8 @@ specifying `--project /path/to/project` before the subcommand. The
 canonical directory path determines project identity. Subdirectories
 are distinct projects unless you explicitly select the same root.
 Moving the directory changes its identity; no automatic migration occurs.
+Select a project separate from the memory directory: the home directory
+and other ancestors of the store cannot be used as projects.
 
 In a POSIX-compatible shell, using synthetic data:
 
