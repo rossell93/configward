@@ -6,7 +6,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/rossellforge-configward)](https://pypi.org/project/rossellforge-configward/) [![Tests](https://github.com/rossell93/configward/actions/workflows/tests.yml/badge.svg)](https://github.com/rossell93/configward/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 
-ConfigWard is an experimental, local-first toolkit for AI coding agents. Inspect agent instructions, skills and MCP configuration; review risks, plan changes and preserve explicit local project knowledge. No API keys or network calls. The core tools have no third-party runtime dependencies; advanced skill validation uses an optional YAML parser.
+ConfigWard is an experimental, local-first toolkit for AI coding agents. Inspect agent instructions, skills and MCP configuration; review risks, plan changes and preserve explicit local project knowledge. The core review tools do not require API keys or make network calls. They have no third-party runtime dependencies; advanced skill validation and the native local MCP server use optional dependencies.
 
 ## Interactive demo
 
@@ -51,6 +51,16 @@ The first-party `configward-development` skill teaches Codex and Claude Code to 
 python scripts/install_skill.py --project /path/to/project --client codex
 python scripts/install_skill.py --project /path/to/project --client codex --apply
 ~~~
+
+## Native MCP integration (new source preview)
+
+The optional ConfigWard stdio server exposes five read-only file review and rule-guidance tools to MCP clients, scoped to one explicitly selected trusted project. It uses the official Python SDK v2; install from a reviewed source checkout with `python -m pip install ".[mcp]"`. See the [MCP server guide](docs/mcp-server.md) for client configuration, limits and trust boundaries. This server is not part of the published 0.4.0 wheel.
+
+~~~sh
+python -m configward_mcp --project /absolute/path/to/project
+~~~
+
+The client launches this stdio process; no HTTP server is started.
 
 ## Quick start
 
