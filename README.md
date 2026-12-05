@@ -114,13 +114,22 @@ The dependency-free development command `configward-optimize` measures instructi
 configward-optimize . --file-budget 16000 --corpus-budget 64000 --json
 ~~~
 
+## Memory: explicit local project notebook (development)
+
+The dependency-free development command `configward-memory` records user-authored decisions, facts, tasks and notes in a separate SQLite store for each project, outside the repository. It supports add, list, literal search, show, replace, forget and bounded JSON context export. It never automatically ingests chats or project files, executes notes, or contacts a server. Read the [Memory guide](docs/memory.md) before storing any information: the database is not encrypted.
+
+~~~sh
+configward-memory list
+configward-memory context --kind decision --budget 12000
+~~~
+
 ## VS Code extension (preview)
 
 The [VS Code extension](vscode/README.md) provides local diagnostics for supported open instruction and MCP JSON files, with no Python installation or server execution. [Download the verified VSIX preview](https://github.com/rossell93/configward/releases/download/v0.3.0/configward-vscode-0.1.0.vsix) from GitHub Releases. Follow the extension installation guide. This is experimental software; a clean diagnostic result is not a security guarantee.
 
 ## Design principles
 
-- Local-first and read-only; never launches configured MCP servers.
+- Local-first; analysis commands are read-only and never launch configured MCP servers. Explicit Memory write commands affect only the separate local memory store.
 - Conservative checks; never prints matched credential values.
 - Bounded reads, ignored common dependency directories and no symlink traversal.
 - Simple implementation with reproducible tests.

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add an explicit per-project SQLite memory store, with bounded local records, literal search, replace/forget operations and budgeted context export.
+- Keep all memory writes outside the project and document privacy limits; test project isolation, explicit persistence, read-only retrieval, resource limits and refusal of unsafe store paths.
+
 - Add a dependency-free context inventory, configurable byte budgets, rough token sizing, and review-only exact paragraph duplicate detection across agent instructions.
 - Report bounded review coverage, non-overlapping duplicate-byte metrics and redacted source locations; add regression tests for scope, limits, and no-write behavior.
 
