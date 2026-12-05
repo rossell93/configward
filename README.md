@@ -150,6 +150,15 @@ configward-dashboard . > configward-report.html
 configward-dashboard . --skills --workflow workflow.json --json
 ~~~
 
+## Benchmark: reproducible rule-code evaluation (development)
+
+The `configward-benchmark` command evaluates ConfigWard against 52 bundled synthetic cases, measures coverage, precision, recall, F1 and local analyzer timing, and scores explicit normalized predictions from other tools without executing them. The corpus is project-authored regression data, not an independent security benchmark. See the [evaluation guide](docs/benchmark.md).
+
+~~~sh
+configward-benchmark run --repeat 3
+configward-benchmark run --require-exact
+~~~
+
 ## VS Code extension (preview)
 
 The [VS Code extension](vscode/README.md) provides local diagnostics for supported open instruction and MCP JSON files, with no Python installation or server execution. [Download the verified VSIX preview](https://github.com/rossell93/configward/releases/download/v0.3.0/configward-vscode-0.1.0.vsix) from GitHub Releases. Follow the extension installation guide. This is experimental software; a clean diagnostic result is not a security guarantee.

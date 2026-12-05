@@ -1,0 +1,489 @@
+{
+  "format": "configward-benchmark-corpus-v1",
+  "name": "ConfigWard synthetic regression corpus",
+  "provenance": "Project-authored regression examples and additional synthetic cases; not independently labeled or representative of production accuracy.",
+  "cases": [
+    {
+      "id": "scanner-01",
+      "suite": "scanner",
+      "path": ".vscode/mcp.json",
+      "raw": "{\n // Editor-only comment\n \"servers\": {\"demo\":{\"command\":\"demo\",\"args\":[\"https://example.invalid/a/*literal*/\",\"escaped \\\" quote\",],},},\n}",
+      "expected": [],
+      "description": "editor comments and trailing commas"
+    },
+    {
+      "id": "scanner-02",
+      "suite": "scanner",
+      "path": ".mcp.json",
+      "raw": "{\n // Editor-only comment\n \"servers\": {\"demo\":{\"command\":\"demo\",\"args\":[\"https://example.invalid/a/*literal*/\",\"escaped \\\" quote\",],},},\n}",
+      "expected": [
+        "SYNTAX"
+      ],
+      "description": "strict file rejects editor comments"
+    },
+    {
+      "id": "scanner-03",
+      "suite": "scanner",
+      "path": ".vscode/mcp.json",
+      "raw": "{/* sample */\"servers\":{},}",
+      "expected": [],
+      "description": "block comment and empty map"
+    },
+    {
+      "id": "scanner-04",
+      "suite": "scanner",
+      "path": ".vscode/mcp.json",
+      "raw": "{\n\"servers\":{},\n\"\\u0073ervers\":{},\n}",
+      "expected": [
+        "JSON_DUPLICATE_KEY"
+      ],
+      "description": "duplicate decoded keys"
+    },
+    {
+      "id": "scanner-05",
+      "suite": "scanner",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"x\":{\"command\":\"a\",\"command\":\"b\"}}}",
+      "expected": [
+        "JSON_DUPLICATE_KEY"
+      ],
+      "description": "strict duplicate"
+    },
+    {
+      "id": "scanner-06",
+      "suite": "scanner",
+      "path": ".vscode/mcp.json",
+      "raw": "{\"servers\":{,}}",
+      "expected": [
+        "SYNTAX"
+      ],
+      "description": "empty object comma not forgiven"
+    },
+    {
+      "id": "scanner-07",
+      "suite": "scanner",
+      "path": ".vscode/mcp.json",
+      "raw": "{\"servers\":{\"demo\":{\"command\":\"demo\",\"args\":[\"a\",,]}}}",
+      "expected": [
+        "SYNTAX"
+      ],
+      "description": "repeated commas not forgiven"
+    },
+    {
+      "id": "scanner-08",
+      "suite": "scanner",
+      "path": ".vscode/mcp.json",
+      "raw": "{\"servers\":{},\"number\":1/* gap */2}",
+      "expected": [
+        "SYNTAX"
+      ],
+      "description": "comment cannot join token"
+    },
+    {
+      "id": "scanner-09",
+      "suite": "scanner",
+      "path": ".vscode/mcp.json",
+      "raw": "{\n/* open",
+      "expected": [
+        "SYNTAX"
+      ],
+      "description": "unterminated block comment"
+    },
+    {
+      "id": "scanner-10",
+      "suite": "scanner",
+      "path": ".vscode/mcp.json",
+      "raw": "{/*[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[*/\"servers\":{}}",
+      "expected": [],
+      "description": "brace characters inside comment"
+    },
+    {
+      "id": "scanner-11",
+      "suite": "scanner",
+      "path": ".vscode/mcp.json",
+      "raw": "{// ghp_ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ\n\"servers\":{}}",
+      "expected": [
+        "SECRET"
+      ],
+      "description": "secret pattern in comment"
+    },
+    {
+      "id": "scanner-12",
+      "suite": "scanner",
+      "path": ".vscode/mcp.json",
+      "raw": "{\"servers\":{\"x\":{\"command\":false,},},}",
+      "expected": [
+        "TRANSPORT_VALUE"
+      ],
+      "description": "malformed transport inside JSONC"
+    },
+    {
+      "id": "scanner-13",
+      "suite": "scanner",
+      "path": ".vscode/mcp.json",
+      "raw": "{\"servers\":{\"x\":{\"command\":\"a\"},\"y\":{\"command\":\"b\"}}}",
+      "expected": [],
+      "description": "same name in different objects"
+    },
+    {
+      "id": "scanner-14",
+      "suite": "scanner",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{},}",
+      "expected": [
+        "SYNTAX"
+      ],
+      "description": "strict trailing comma"
+    },
+    {
+      "id": "scanner-15",
+      "suite": "scanner",
+      "path": ".vscode/mcp.json",
+      "raw": "{\"servers\":{\"demo\":{\"url\":\"https://example.invalid/a//b\",\"comment\":\"C:\\\\demo\\\\path\"}}}",
+      "expected": [],
+      "description": "escaped backslash and string URL"
+    },
+    {
+      "id": "risk-01",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"command\":\"demo-server\"}}}",
+      "expected": [],
+      "description": "plain local command"
+    },
+    {
+      "id": "risk-02",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"url\":\"https://example.invalid/mcp\"}}}",
+      "expected": [],
+      "description": "HTTPS remote"
+    },
+    {
+      "id": "risk-03",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"url\":\"http://example.invalid/mcp\"}}}",
+      "expected": [
+        "MCP_HTTP_REMOTE"
+      ],
+      "description": "remote plain HTTP"
+    },
+    {
+      "id": "risk-04",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"url\":\"http://127.0.0.1:8000/mcp\"}}}",
+      "expected": [],
+      "description": "loopback IPv4"
+    },
+    {
+      "id": "risk-05",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"url\":\"http://[::1]:8000/mcp\"}}}",
+      "expected": [],
+      "description": "loopback IPv6"
+    },
+    {
+      "id": "risk-06",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"url\":\"http://localhost:8000/mcp\"}}}",
+      "expected": [],
+      "description": "localhost"
+    },
+    {
+      "id": "risk-07",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"url\":\"http://192.0.2.1/mcp\"}}}",
+      "expected": [
+        "MCP_HTTP_REMOTE"
+      ],
+      "description": "non-loopback private IP"
+    },
+    {
+      "id": "risk-08",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"url\":\"https://demo:placeholder@example.invalid/mcp\"}}}",
+      "expected": [
+        "MCP_URL_USERINFO"
+      ],
+      "description": "URL user information"
+    },
+    {
+      "id": "risk-09",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"command\":\"demo-server\",\"env\":{\"DEMO_API_KEY\":\"synthetic-placeholder\"}}}}",
+      "expected": [
+        "MCP_LITERAL_ENV"
+      ],
+      "description": "literal sensitive env"
+    },
+    {
+      "id": "risk-10",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"command\":\"demo-server\",\"env\":{\"DEMO_API_KEY\":\"${DEMO_API_KEY}\",\"TOKENIZERS_PARALLELISM\":\"false\"}}}}",
+      "expected": [],
+      "description": "variable reference env"
+    },
+    {
+      "id": "risk-11",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"url\":\"https://example.invalid\",\"headers\":{\"Authorization\":\"Bearer synthetic-example\"}}}}",
+      "expected": [
+        "MCP_LITERAL_AUTH"
+      ],
+      "description": "literal auth header"
+    },
+    {
+      "id": "risk-12",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"url\":\"https://example.invalid\",\"headers\":{\"Authorization\":\"Bearer ${TOKEN}\"}}}}",
+      "expected": [],
+      "description": "reference auth header"
+    },
+    {
+      "id": "risk-13",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"url\":\"https://example.invalid\",\"env_http_headers\":{\"Authorization\":\"TOKEN\"}}}}",
+      "expected": [],
+      "description": "header environment reference"
+    },
+    {
+      "id": "risk-14",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"command\":\"/bin/bash\",\"args\":[\"-lc\",\"echo demo\"]}}}",
+      "expected": [
+        "MCP_SHELL_COMMAND"
+      ],
+      "description": "shell command flag"
+    },
+    {
+      "id": "risk-15",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"command\":\"C:\\\\Windows\\\\System32\\\\cmd.exe\",\"args\":[\"/c\",\"echo demo\"]}}}",
+      "expected": [
+        "MCP_SHELL_COMMAND"
+      ],
+      "description": "Windows shell"
+    },
+    {
+      "id": "risk-16",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"command\":\"bash\",\"args\":[\"--version\"]}}}",
+      "expected": [],
+      "description": "shell without execution option"
+    },
+    {
+      "id": "risk-17",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"command\":\"npx\",\"args\":[\"-y\",\"@demo/example\"]}}}",
+      "expected": [
+        "MCP_UNPINNED_PACKAGE"
+      ],
+      "description": "unpinned npm package"
+    },
+    {
+      "id": "risk-18",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"command\":\"npx.cmd\",\"args\":[\"-y\",\"@demo/example@1.2.3\"]}}}",
+      "expected": [],
+      "description": "pinned npm package"
+    },
+    {
+      "id": "risk-19",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"command\":\"npx\",\"args\":[\"demo@latest\"]}}}",
+      "expected": [
+        "MCP_UNPINNED_PACKAGE"
+      ],
+      "description": "npm tag rather than pin"
+    },
+    {
+      "id": "risk-20",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"command\":\"npx\",\"args\":[\"--package\",\"demo\",\"other\"]}}}",
+      "expected": [],
+      "description": "unknown runner option not guessed"
+    },
+    {
+      "id": "risk-21",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"command\":\"uvx\",\"args\":[\"demo-package\"]}}}",
+      "expected": [
+        "MCP_UNPINNED_PACKAGE"
+      ],
+      "description": "unpinned uvx package"
+    },
+    {
+      "id": "risk-22",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"command\":\"uvx\",\"args\":[\"demo-package==1.2.3\"]}}}",
+      "expected": [],
+      "description": "pinned uvx package"
+    },
+    {
+      "id": "risk-23",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"command\":\"docker\",\"args\":[\"run\",\"--rm\",\"--privileged\",\"demo-image\"]}}}",
+      "expected": [
+        "MCP_PRIVILEGED_CONTAINER"
+      ],
+      "description": "container privilege"
+    },
+    {
+      "id": "risk-24",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"command\":\"docker\",\"args\":[\"run\",\"demo-image\",\"--privileged\"]}}}",
+      "expected": [],
+      "description": "image command option is not a container option"
+    },
+    {
+      "id": "risk-25",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"command\":\"${DEMO_HOME}/demo-server\"}}}",
+      "expected": [
+        "MCP_DYNAMIC_COMMAND"
+      ],
+      "description": "dynamic command"
+    },
+    {
+      "id": "risk-26",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"url\":\"${DEMO_ENDPOINT}\"}}}",
+      "expected": [
+        "MCP_ENDPOINT_REVIEW"
+      ],
+      "description": "dynamic URL"
+    },
+    {
+      "id": "risk-27",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"url\":\"https://example.invalid:99999\"}}}",
+      "expected": [
+        "MCP_ENDPOINT_REVIEW"
+      ],
+      "description": "invalid port"
+    },
+    {
+      "id": "risk-28",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"command\":\"demo-server\",\"env_vars\":[\"DEMO_*\"]}}}",
+      "expected": [
+        "MCP_WILDCARD_ENV"
+      ],
+      "description": "wildcard inheritance"
+    },
+    {
+      "id": "risk-29",
+      "suite": "risk",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{\"demo\":{\"url\":\"http://demo:placeholder@example.invalid\",\"headers\":{\"X-API-Key\":\"synthetic\"}}}}",
+      "expected": [
+        "MCP_HTTP_REMOTE",
+        "MCP_LITERAL_AUTH",
+        "MCP_URL_USERINFO"
+      ],
+      "description": "multiple risks"
+    },
+    {
+      "id": "scanner-toml-valid",
+      "suite": "scanner",
+      "path": ".codex/config.toml",
+      "raw": "[mcp_servers.demo]\ncommand = \"demo\"\nargs = [\"example\"]\n",
+      "expected": [],
+      "description": "Valid TOML command"
+    },
+    {
+      "id": "scanner-toml-invalid",
+      "suite": "scanner",
+      "path": ".codex/config.toml",
+      "raw": "[mcp_servers.demo",
+      "expected": [
+        "SYNTAX"
+      ],
+      "description": "Invalid TOML table"
+    },
+    {
+      "id": "scanner-gemini-optional",
+      "suite": "scanner",
+      "path": ".gemini/settings.json",
+      "raw": "{\"general\":{}}",
+      "expected": [],
+      "description": "Optional Gemini mapping omitted"
+    },
+    {
+      "id": "scanner-gemini-null",
+      "suite": "scanner",
+      "path": ".gemini/settings.json",
+      "raw": "{\"mcpServers\":null}",
+      "expected": [
+        "SERVERS"
+      ],
+      "description": "Gemini mapping explicitly null"
+    },
+    {
+      "id": "scanner-conflict",
+      "suite": "scanner",
+      "path": ".mcp.json",
+      "raw": "{\"mcpServers\":{},\"servers\":{}}",
+      "expected": [
+        "SERVER_MAP_CONFLICT"
+      ],
+      "description": "Conflicting server maps"
+    },
+    {
+      "id": "risk-toml-http",
+      "suite": "risk",
+      "path": ".codex/config.toml",
+      "raw": "[mcp_servers.demo]\nurl = \"http://example.invalid/mcp\"\n",
+      "expected": [
+        "MCP_HTTP_REMOTE"
+      ],
+      "description": "Plain HTTP in TOML"
+    },
+    {
+      "id": "risk-jsonc-auth",
+      "suite": "risk",
+      "path": ".vscode/mcp.json",
+      "raw": "{// synthetic\n\"servers\":{\"demo\":{\"url\":\"https://example.invalid\",\"headers\":{\"Authorization\":\"Bearer synthetic-example\"},},},}",
+      "expected": [
+        "MCP_LITERAL_AUTH"
+      ],
+      "description": "Literal authentication in JSONC"
+    },
+    {
+      "id": "risk-markdown-secret",
+      "suite": "risk",
+      "path": "AGENTS.md",
+      "raw": "Synthetic token: ghp_ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ",
+      "expected": [
+        "CREDENTIAL_PATTERN"
+      ],
+      "description": "Recognized synthetic credential in instructions"
+    }
+  ]
+}
