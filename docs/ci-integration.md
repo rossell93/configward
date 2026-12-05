@@ -1,11 +1,10 @@
 # GitHub Actions integration
 
 ConfigWard can run as a reusable composite action, checking the repository
-you have already checked out. The integration is a development preview until
-its pull request is merged and a release that includes it is published.
+you have already checked out. The integration was merged in PR #6; the PyPI
+0.2.0 release predates it. The example pins the exact tested action commit.
 
-Example workflow (replace the placeholder with a reviewed full commit SHA
-that contains the action):
+Example workflow:
 
 ~~~yaml
 name: Agent configuration checks
@@ -19,7 +18,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: rossell93/configward@REPLACE_WITH_REVIEWED_COMMIT_SHA
+      - uses: rossell93/configward@f18bd739ca91417724838c76cf8f8776ff71c184
         with:
           path: .
           strict: 'false'

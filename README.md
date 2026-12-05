@@ -59,6 +59,16 @@ ERROR EMPTY AGENTS.md:0: Configuration is empty.
 
 Findings include relative paths, rule IDs and severity. JSON and SARIF 2.1.0 are suitable for CI integrations. Exit code 0 means no errors; 1 means errors (or warnings in strict mode). Invalid directory arguments return 2. A clean run is not proof of security or compatibility.
 
+## GitHub Actions
+
+The reusable action is available on the development branch history. See the [CI integration guide](docs/ci-integration.md) for a pinned, tested example.
+
+## Unreleased validation improvements
+
+The development version rejects duplicate JSON object keys and nonstandard JSON constants in the Python CLI, detects competing MCP server mappings, and checks that provided transport values are nonempty strings. These are configuration-shape checks, not complete client-specific schemas.
+
+The browser playground uses native JSON.parse, which cannot report repeated object keys; use the Python CLI for duplicate-key validation.
+
 ## Design principles
 
 - Local-first and read-only; never launches configured MCP servers.

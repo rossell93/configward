@@ -10,12 +10,16 @@ const secret=/-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----|\b(?:ghp_|github_pat_|sk-a
 raw.split(/\r?\n/).forEach((line,i)=>{if(secret.test(line))add('SECRET','Possible embedded credential on line '+(i+1)+'. Review and rotate if real.');});
 let c;try{c=JSON.parse(raw);}catch{add('SYNTAX','Invalid strict JSON.');return f;}
 if(!object(c)){add('OBJECT','Expected a configuration object.');return f;}
+if(Object.hasOwn(c,'mcpServers')&&Object.hasOwn(c,'servers')){add('SERVER_MAP_CONFLICT','Multiple MCP server mappings; choose the intended client format.');return f;}
 const servers=Object.hasOwn(c,'mcpServers')?c.mcpServers:c.servers;
 if(!object(servers)){add('SERVERS','No supported MCP server mapping found.','warning');return f;}
 for(const s of Object.values(servers)){
 if(!object(s)){add('ENTRY','MCP server entry must be an object.');continue;}
-const n=['command','url','httpUrl'].filter(k=>text(s[k])).length;
-if(!n)add('TRANSPORT','No recognized command or URL.','warning');
+const keys=['command','url','httpUrl'];
+const invalid=keys.filter(k=>Object.hasOwn(s,k)&&!text(s[k]));
+for(const k of invalid)add('TRANSPORT_VALUE','MCP '+k+' must be a nonempty string.');
+const n=keys.filter(k=>text(s[k])).length;
+if(!n&&!invalid.length)add('TRANSPORT','No recognized command or URL.','warning');
 if(Object.hasOwn(s,'args')&&(!Array.isArray(s.args)||!s.args.every(a=>typeof a==='string')))add('ARGS','MCP args must be an array of strings.');
 for(const k of ['env','headers','http_headers']){if(Object.hasOwn(s,k)&&!object(s[k]))add('MAPPING','MCP '+k+' must be an object.');}
 if(n>1)add('MULTI_TRANSPORT','Multiple transports defined.','warning');
