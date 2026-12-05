@@ -7,7 +7,7 @@ import tomllib
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 MARKDOWN = {"AGENTS.md", "CLAUDE.md", "GEMINI.md", "SKILL.md"}
 JSON_CONFIG = {".mcp.json", "mcp.json", "mcp_config.json", "mcp-config.json", "claude_desktop_config.json"}
 SKIP = {".git", "node_modules", ".venv", "venv", "__pycache__", "build", "dist"}

@@ -1,6 +1,6 @@
 # Portable MCP configuration conversion
 
-This development feature converts a conservative subset of Claude Code
+The 0.3.0 converter supports a conservative subset of Claude Code
 project JSON and Codex TOML MCP entries in either direction. It does not
 install or launch MCP servers, call APIs, modify the input file, merge into
 existing client settings, or verify connectivity.
@@ -9,10 +9,11 @@ existing client settings, or verify connectivity.
 
 Try the [interactive converter](https://rossell93.github.io/configward/#converter) with synthetic examples. It has a deliberately narrower scope than the Python CLI: MCP-only input, no environment or header settings (even empty ones), and only bare MCP TOML tables with single-line double-quoted strings or arrays of strings. Blank lines and whole-line comments are accepted; inline comments, quoted table names, trailing commas and multiline TOML values are not supported. Use the Python CLI for broader TOML parsing. Conversion runs locally in the browser and never launches servers or sends input to a remote endpoint.
 
-## Quick start (development checkout)
+## Quick start
 
-Install the development checkout with `python -m pip install .`. The
-published PyPI release 0.2.0 does not contain this command yet.
+Install version 0.3.0 or newer once available on PyPI, or install a reviewed
+source checkout with `python -m pip install .`. Version 0.2.0 does not include
+this command.
 
 ~~~sh
 configward-convert --from claude --to codex .mcp.json > codex-mcp-preview.toml

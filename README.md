@@ -24,13 +24,7 @@ configward --version
 configward .
 ~~~
 
-To install this specific release, use `python -m pip install rossellforge-configward==0.2.0`.
-
-Alternatively, install from GitHub (Git is required):
-
-~~~sh
-python -m pip install git+https://github.com/rossell93/configward.git@v0.2.0
-~~~
+The source tree targets version 0.3.0. Check the PyPI badge and release history for the latest actually published distribution. For reproducible installations, pin a published version. The earlier 0.2.0 package does not contain the converter.
 
 Or clone the repository and install locally with `python -m pip install .`. See [the publishing guide](PUBLISHING.md) for release instructions. No installation is needed to run `python configward.py .` from a checkout.
 
@@ -49,7 +43,7 @@ ERROR EMPTY AGENTS.md:0: Configuration is empty.
 1 file(s) checked; 1 finding(s).
 ~~~
 
-## Supported checks (v0.2.0)
+## Supported checks
 
 | Files | Checks |
 | --- | --- |
@@ -63,19 +57,23 @@ Findings include relative paths, rule IDs and severity. JSON and SARIF 2.1.0 are
 
 ## GitHub Actions
 
-The reusable action is available on the development branch history. See the [CI integration guide](docs/ci-integration.md) for a pinned, tested example.
+The reusable GitHub Action is available in this repository. See the [CI integration guide](docs/ci-integration.md) for a pinned, tested example.
 
-## MCP configuration converter (development)
+## MCP configuration converter (0.3.0)
 
 Convert selected Claude Code JSON and Codex TOML entries in either direction.
 The converter never launches servers or modifies configuration files, and
 refuses unsupported credential and permission fields rather than silently
-dropping them. See the [conversion guide](docs/conversion.md). This command
-is not available in PyPI v0.2.0.
+dropping them. See the [conversion guide](docs/conversion.md).
+Install version 0.3.0 or newer once published, or use a reviewed source checkout.
 
-## Unreleased validation improvements
+~~~sh
+configward-convert --from claude --to codex .mcp.json
+~~~
 
-The development version rejects duplicate JSON object keys and nonstandard JSON constants in the Python CLI, detects competing MCP server mappings, and checks that provided transport values are nonempty strings. These are configuration-shape checks, not complete client-specific schemas.
+## Additional validation in 0.3.0
+
+The 0.3.0 CLI rejects duplicate JSON object keys and nonstandard JSON constants in the Python CLI, detects competing MCP server mappings, and checks that provided transport values are nonempty strings. These are configuration-shape checks, not complete client-specific schemas.
 
 The JSON checker uses native JSON.parse and cannot report repeated object keys. The browser converter separately rejects repeated keys before converting. Use the Python CLI for full supported linting.
 
