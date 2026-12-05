@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add an optional SDK v2 stdio MCP server with five read-only tools, fixed project scope, bounded single-file snapshots and structured diagnostic results.
+- Refuse unsupported and linked paths, cap output details, and test actual SDK tool discovery and stdio round trips without enabling agent execution or source writes.
+
 - Add a first-party cross-client development skill for the released 0.4.0 CLI, project-scoped preview/apply installer, and integration tests. Refresh release documentation.
 
 ## 0.4.0 — alpha
