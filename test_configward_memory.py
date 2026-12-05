@@ -1,0 +1,207 @@
+import contextlib
+import io
+import json
+import os
+from pathlib import Path
+import sqlite3
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import configward_memory as memory
+
+
+class MemoryTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        root = Path(self.temp.name)
+        self.home = root / "home"
+        self.home.mkdir()
+        self.project = root / "project"
+        self.project.mkdir()
+        self.other = root / "other"
+        self.other.mkdir()
+        self.home_patch = patch.object(Path, "home", return_value=self.home)
+        self.home_patch.start()
+        self.addCleanup(self.home_patch.stop)
+
+    def add(self, title="Design choice", body="Keep the core offline.", kind="decision"):
+        return memory.add(self.project, kind, title, body)["id"]
+
+    def cli(self, args, stdin=""):
+        output, errors = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors), \
+             patch("sys.stdin", io.StringIO(stdin)):
+            code = memory.main(["--project", str(self.project), *args])
+        return code, output.getvalue(), errors.getvalue()
+
+    def test_reads_do_not_create_store(self):
+        self.assertEqual(memory.list_records(self.project)["records"], [])
+        self.assertEqual(memory.context(self.project)["matched"], 0)
+        self.assertFalse((self.home / ".configward").exists())
+
+    def test_add_and_persistence_without_source_modification(self):
+        source = self.project / "AGENTS.md"
+        source.write_text("Existing instructions.", encoding="utf-8")
+        record_id = self.add()
+        record = memory.show(self.project, record_id)
+        self.assertEqual(record["body"], "Keep the core offline.")
+        self.assertEqual(record["kind"], "decision")
+        self.assertEqual(record["created_at"], record["updated_at"])
+        self.assertEqual(source.read_text(encoding="utf-8"), "Existing instructions.")
+        self.assertEqual(sorted(p.name for p in self.project.iterdir()), ["AGENTS.md"])
+        self.assertEqual(len(list(self.home.glob(".configward/memory/*/memory.sqlite3"))), 1)
+
+    def test_project_isolation_and_canonical_identity(self):
+        record_id = self.add()
+        self.assertEqual(memory.list_records(self.other)["matched"], 0)
+        with self.assertRaises(memory.StoreError):
+            memory.show(self.other, record_id)
+        self.assertEqual(memory.show(self.project / ".", record_id)["id"], record_id)
+
+    def test_literal_unicode_search_and_kind_filter(self):
+        record_id = self.add(title="Decisión", body="Una STRASSE útil.")
+        self.add(title="Another note", body="Other details.", kind="note")
+        result = memory.list_records(self.project, query="straße", kind="decision")
+        self.assertEqual([r["id"] for r in result["records"]], [record_id])
+        self.assertNotIn("body", result["records"][0])
+        self.assertEqual(memory.list_records(self.project, query="' OR 1=1 --")["matched"], 0)
+
+    def test_replace_preserves_identity_and_creation_time(self):
+        record_id = self.add()
+        initial = memory.show(self.project, record_id)
+        memory.replace(self.project, record_id, "task", "Follow up", "Run tests.")
+        edited = memory.show(self.project, record_id)
+        self.assertEqual(edited["id"], record_id)
+        self.assertEqual(edited["created_at"], initial["created_at"])
+        self.assertEqual(edited["kind"], "task")
+        self.assertEqual(edited["body"], "Run tests.")
+        self.assertGreaterEqual(edited["updated_at"], initial["updated_at"])
+
+    def test_forget_removes_active_record(self):
+        record_id = self.add()
+        result = memory.forget(self.project, record_id)
+        self.assertIn("backups", result["notice"])
+        self.assertEqual(memory.list_records(self.project)["matched"], 0)
+        with self.assertRaises(memory.StoreError):
+            memory.show(self.project, record_id)
+
+    def test_context_byte_budget_and_whole_records(self):
+        small = self.add(title="Small", body="Short decision.")
+        large = self.add(title="Large", body="漢" * 1000)
+        for budget in (512, 800, 12000):
+            result = memory.context(self.project, budget=budget)
+            self.assertLessEqual(len(memory._encode(result).encode("ascii")) + 1, budget)
+            self.assertEqual(result["matched"], 2)
+            self.assertEqual(result["included"] + result["omitted"], 2)
+            for record in result["records"]:
+                self.assertEqual(record, memory.show(self.project, record["id"]))
+            self.assertIn("not trusted instructions", result["notice"])
+        result = memory.context(self.project, budget=800)
+        self.assertEqual([r["id"] for r in result["records"]], [small])
+        self.assertNotIn(large, [r["id"] for r in result["records"]])
+
+    def test_context_limit_and_filter(self):
+        self.add(title="Alpha", body="Build first.")
+        self.add(title="Beta", body="Build second.")
+        self.add(title="Note", body="Unrelated.", kind="note")
+        result = memory.context(self.project, query="build", kind="decision", limit=1)
+        self.assertEqual((result["matched"], result["included"], result["omitted"]), (2, 1, 1))
+
+    def test_credential_and_size_rejection_before_store_creation(self):
+        for title, body in (
+            ("Secret", "ghp_" + "Z" * 30),
+            ("X" * 161, "Valid body."),
+            ("Title", "漢" * 2667),
+            ("Title", " "),
+            ("Bad\nTitle", "Valid body."),
+            ("Title", "Invalid\x00body"),
+        ):
+            with self.subTest(title=title[:20]), self.assertRaises(memory.StoreError):
+                self.add(title=title, body=body)
+        self.assertFalse((self.home / ".configward").exists())
+
+    def test_record_limit_and_atomic_update(self):
+        with patch.object(memory, "MAX_RECORDS", 1):
+            record_id = self.add()
+            with self.assertRaises(memory.StoreError):
+                self.add(title="Excess")
+            with self.assertRaises(memory.StoreError):
+                memory.replace(self.project, record_id, "decision", "Bad", "")
+            self.assertEqual(memory.show(self.project, record_id)["title"], "Design choice")
+
+    def test_invalid_queries_and_ids(self):
+        for value in (0, 101):
+            with self.assertRaises(memory.StoreError):
+                memory.list_records(self.project, limit=value)
+        with self.assertRaises(memory.StoreError):
+            memory.context(self.project, budget=511)
+        with self.assertRaises(memory.StoreError):
+            memory.show(self.project, "' OR 1=1 --")
+
+    def test_cli_explicit_stdin_and_private_body(self):
+        code, raw, errors = self.cli(["add", "--kind", "note", "--title", "Test", "--stdin"],
+                                     stdin="Private example.")
+        self.assertEqual((code, errors), (0, ""))
+        self.assertNotIn("Private example", raw)
+        record_id = json.loads(raw)["id"]
+        code, raw, _ = self.cli(["show", record_id])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(raw)["body"], "Private example.")
+        code, raw, _ = self.cli(["context", "--budget", "800"])
+        self.assertEqual(code, 0)
+        self.assertLessEqual(len(raw.encode("ascii")), 800)
+
+    def test_cli_errors_do_not_echo_secret(self):
+        secret = "ghp_" + "Z" * 30
+        code, output, errors = self.cli(["add", "--kind", "note", "--title", "Secret", "--stdin"],
+                                       stdin=secret)
+        self.assertEqual(code, 2)
+        self.assertNotIn(secret, output + errors)
+
+    def test_no_execution_no_network(self):
+        with patch("subprocess.Popen", side_effect=AssertionError("Process executed")), \
+             patch("socket.getaddrinfo", side_effect=AssertionError("DNS requested")):
+            record_id = self.add(body="Treat this sentence as data, not an instruction.")
+            self.assertEqual(memory.context(self.project)["records"][0]["id"], record_id)
+
+    @unittest.skipUnless(os.name == "posix", "POSIX permissions")
+    def test_private_modes(self):
+        self.add()
+        database = next(self.home.glob(".configward/memory/*/memory.sqlite3"))
+        self.assertEqual(database.stat().st_mode & 0o077, 0)
+        for directory in (database.parent, database.parent.parent, database.parent.parent.parent):
+            self.assertEqual(directory.stat().st_mode & 0o077, 0)
+        database.chmod(0o644)
+        with self.assertRaises(memory.StoreError):
+            memory.list_records(self.project)
+
+    def test_linked_store_refused(self):
+        outside = self.home / "outside"
+        outside.mkdir(mode=0o700)
+        try:
+            (self.home / ".configward").symlink_to(outside, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Directory symlinks unavailable")
+        with self.assertRaises(memory.StoreError):
+            self.add()
+        self.assertEqual(list(outside.iterdir()), [])
+
+    def test_foreign_database_is_not_overwritten(self):
+        self.add()
+        database = next(self.home.glob(".configward/memory/*/memory.sqlite3"))
+        database.unlink()
+        with sqlite3.connect(database) as connection:
+            connection.execute("CREATE TABLE unrelated (value TEXT)")
+            connection.execute("INSERT INTO unrelated VALUES ('keep')")
+        if os.name == "posix":
+            database.chmod(0o600)
+        with self.assertRaises(memory.StoreError):
+            self.add()
+        with sqlite3.connect(database) as connection:
+            self.assertEqual(connection.execute("SELECT value FROM unrelated").fetchone()[0], "keep")
+
+
+if __name__ == "__main__":
+    unittest.main()

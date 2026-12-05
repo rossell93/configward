@@ -8,4 +8,4 @@ Use the repository's private vulnerability reporting feature if available, or co
 
 ## Scope and usage
 
-Run only on trusted local directories. The tool does not launch MCP servers or intentionally modify files. Credential detection is heuristic and may produce false positives and false negatives. Rotate a real exposed credential using its provider's official process. Review findings manually before taking action.
+Run only on trusted local directories. Analysis commands do not launch MCP servers or intentionally modify source files. Explicit Memory write commands modify only their separate local database. Memory content is not encrypted, and known-secret rejection is limited; never store real credentials or sensitive data. See [Memory privacy and trust boundaries](docs/memory.md). Credential detection is heuristic and may produce false positives and false negatives. Rotate a real exposed credential using its provider's official process. Review findings manually before taking action.
