@@ -106,6 +106,14 @@ The optional `configward-skills` command checks selected Agent Skills requiremen
 configward-skills ./skills --strict --json
 ~~~
 
+## Optimize: context inventory and redundancy review (development)
+
+The dependency-free development command `configward-optimize` measures instruction-file sizes, provides an explicitly approximate token proxy, and locates exactly repeated plain-text paragraphs within and across supported files. Configurable byte budgets and incomplete-review reporting are available for CI. It never outputs instruction contents or edits files. See the [Optimize guide](docs/optimize.md).
+
+~~~sh
+configward-optimize . --file-budget 16000 --corpus-budget 64000 --json
+~~~
+
 ## VS Code extension (preview)
 
 The [VS Code extension](vscode/README.md) provides local diagnostics for supported open instruction and MCP JSON files, with no Python installation or server execution. [Download the verified VSIX preview](https://github.com/rossell93/configward/releases/download/v0.3.0/configward-vscode-0.1.0.vsix) from GitHub Releases. Follow the extension installation guide. This is experimental software; a clean diagnostic result is not a security guarantee.

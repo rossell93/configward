@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add a dependency-free context inventory, configurable byte budgets, rough token sizing, and review-only exact paragraph duplicate detection across agent instructions.
+- Report bounded review coverage, non-overlapping duplicate-byte metrics and redacted source locations; add regression tests for scope, limits, and no-write behavior.
+
 - Add optional advanced Agent Skills validation with bounded YAML node parsing, metadata and naming rules, simple relative-link review, duplicate-name warnings and redacted reports.
 - Add optional-dependency CI coverage and regression tests; preserve dependency-free core commands.
 
