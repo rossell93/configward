@@ -108,3 +108,40 @@ jobs:
           assert os.environ["INVALID"] == "failure"
           assert os.environ["WARNING"] == "success"
           assert os.environ["STRICT"] == "failure"
+  vscode-extension:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: npm --prefix vscode test
+      - run: mkdir -p dist
+      - name: Package extension (local VSIX only)
+        working-directory: vscode
+        env:
+          VSCE_STORE: file
+        run: npx --yes @vscode/vsce@4.1.1 package --no-dependencies --out ../dist/configward-vscode-0.1.0.vsix
+      - name: Verify package contents
+        shell: python
+        run: |
+          import json, zipfile
+          with zipfile.ZipFile("dist/configward-vscode-0.1.0.vsix") as package:
+              names = set(package.namelist())
+              required = {"extension/package.json", "extension/extension.cjs", "extension/linter.cjs", "extension/checker.cjs", "extension/LICENSE.txt", "extension/readme.md"}
+              assert required <= names, required - names
+              assert package.read("extension/LICENSE.txt").strip() == open("LICENSE", "rb").read().strip()
+              assert package.read("extension/readme.md").strip()
+              manifest = json.loads(package.read("extension/package.json"))
+              assert manifest["main"] == "./extension.cjs"
+              assert not manifest.get("dependencies")
+              assert package.read("extension/checker.cjs") == open("docs/checker.js", "rb").read()
+              assert not any(name.startswith("extension/test/") for name in names)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: configward-vscode-vsix
+          path: dist/configward-vscode-0.1.0.vsix
+          if-no-files-found: error
+          retention-days: 30

@@ -1,0 +1,36 @@
+# ConfigWard for VS Code
+
+An experimental, local-first extension for selected AI agent instructions and MCP configuration files. It reports diagnostics for open supported files in the Problems panel, with no Python installation, API keys, runtime packages, external requests or server execution.
+
+## Features
+
+- Checks strict MCP JSON for syntax, server mapping shape, arguments, transports and selected credential patterns.
+- Checks AGENTS.md, CLAUDE.md, GEMINI.md and SKILL.md for empty content and selected credential patterns.
+- Refreshes diagnostics when files open, after edits (debounced), and on save.
+- Run **ConfigWard: Check Current File** from the Command Palette, or disable diagnostics via the `configward.enabled` setting.
+
+Supported JSON filenames: .mcp.json, mcp.json, mcp_config.json, mcp-config.json, claude_desktop_config.json and .gemini/settings.json. The latter's MCP mapping is optional.
+
+## Install from a VSIX
+
+This is a development preview, not a Marketplace listing. From the repository's [Actions page](https://github.com/rossell93/configward/actions), select a successful **Tests** run that includes the `vscode-extension` job. Download the ConfigWard VSIX artifact, extract the archive, and use **Extensions > ... > Install from VSIX** in Visual Studio Code 1.96 or later. Alternatively, run `code --install-extension configward-vscode-0.1.0.vsix` from the directory containing the extracted file.
+
+## Build and test
+
+From a repository checkout with Node.js 24:
+
+~~~sh
+cd vscode
+npm test
+npx --yes @vscode/vsce@4.1.1 package --no-dependencies
+~~~
+
+Packaging copies the existing browser checker and repository MIT license. The automated extension tests use a mocked VS Code API; manual editor-host testing is still required. No publisher registration or Marketplace credentials are needed to build a local VSIX.
+
+## Limitations
+
+This preview checks only open file/remote-file documents and does not scan the workspace, resolve variables, connect to MCP services, edit files, parse TOML or validate full skill front matter. The JSON checker does not detect duplicate keys. JSONC with comments or trailing commas is not supported; a warning rather than a strict syntax error is shown for files identified by VS Code as JSONC. Structural findings are anchored to the first line; selected credential findings are anchored to the matched line. Files above 1 MB are skipped and displayed findings are capped. Credential detection is incomplete, and a clean result does not guarantee security or client compatibility.
+
+See the [ConfigWard repository](https://github.com/rossell93/configward) and [documentation](https://rossell93.github.io/configward/) for the broader Python CLI and browser tools.
+
+MIT license.

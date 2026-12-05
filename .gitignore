@@ -7,3 +7,7 @@ dist/
 *.egg-info/
 .pytest_cache/
 .coverage
+
+vscode/checker.cjs
+vscode/LICENSE
+*.vsix
