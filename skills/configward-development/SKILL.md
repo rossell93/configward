@@ -5,7 +5,7 @@ license: MIT
 compatibility: Requires a reviewed ConfigWard 0.5.0 installation on Python 3.11 or later and access to a trusted local project. Advanced Skills validation requires the optional skills extra.
 metadata:
   author: RossellForge
-  version: "0.2.0"
+  version: "0.2.1"
 ---
 
 # ConfigWard development

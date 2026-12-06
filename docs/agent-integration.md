@@ -7,6 +7,10 @@ command reference and the MIT license. It is an initial instruction-based
 integration, not an autonomous agent runtime, official provider plugin or
 proof of improved model performance.
 
+Skill version 0.2.1 bundles complete `assist` requests for configuration review
+and comparison, including absolute-path requirements and exit meanings. These
+two routes do not require access to this source checkout's documentation.
+
 ## Install
 
 Review the complete skill folder and installer first. Install the CLI
