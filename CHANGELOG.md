@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add an explicit Claude Code advisory adapter with bare mode, disabled tools, strict empty MCP configuration, single-turn result validation and provider-bound approval; retain the existing Codex invocation syntax.
+- Reject known credential patterns in the complete task prompt before invoking either provider, and add synthetic regression tests for provider isolation and Claude result handling.
+
 - Add an explicit single-task Codex CLI advisory runtime with preview-bound approval, bounded subprocess capture and structured event validation; never automatically advance workflow evidence.
 - Test real local synthetic subprocesses, timeout and overflow handling, and mocked agent results without paid model calls.
 
