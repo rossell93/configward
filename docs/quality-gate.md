@@ -1,0 +1,97 @@
+# Quality Gate (source preview)
+
+The quality gate is a dependency-free command for checking explicitly selected
+JUnit test reports against a separately controlled policy. It is an additional
+check, not a substitute for trusted test execution or independent review.
+
+## Policy
+
+Create a JSON policy outside the influence of the change being assessed:
+
+~~~json
+{
+  "format": "configward-quality-policy-v1",
+  "require_workflow_complete": false,
+  "checks": [
+    {"id": "unit", "min_passed": 50, "max_skipped": 0},
+    {"id": "integration", "min_passed": 5, "max_skipped": 0}
+  ]
+}
+~~~
+
+Every required check needs a report, no failures or errors, at least the
+specified number of passing testcases and no more than the permitted skipped
+testcases. A policy has 1–16 distinct check IDs. Set
+`require_workflow_complete` to true to additionally require a separately
+selected ConfigWard workflow plan with all phases recorded in dependency order.
+Recorded workflow evidence remains user-attested.
+
+## Produce and bind the evidence
+
+First run the real tests in trusted CI or an otherwise controlled environment
+against a known Git revision. Preserve the unmodified JUnit outputs. The
+example below assumes that a trusted producer has set REVISION to the full
+Git object ID that it tested, and created unit.xml and integration.xml.
+
+~~~sh
+python -m configward_quality_gate seal policy.json --revision "$REVISION" --report unit=unit.xml --report integration=integration.xml > evidence.json
+~~~
+
+If the policy requests workflow completion, also supply
+`--workflow workflow.json` to both commands. The seal command records the
+exact policy and artifact SHA-256 digests and supplied revision. It does not
+test, sign, approve, or establish the provenance of these artifacts. Produce
+the manifest in trusted CI after running the checks; do not generate a
+replacement seal for unexpectedly modified or untrusted evidence.
+
+## Evaluate the quality gate
+
+Use the trusted evidence manifest, independently chosen expected revision and
+policy, and the original reports:
+
+~~~sh
+python -m configward_quality_gate check policy.json evidence.json --revision "$REVISION" --report unit=unit.xml --report integration=integration.xml
+~~~
+
+The JSON result contains check statuses, counts, and reason codes. Exit
+status 0 means the supplied checks satisfy the policy. Exit 1 means they
+are blocked, and exit 2 means invalid input. CI must treat both nonzero
+statuses as failure. A missing required report, digest mismatch, malformed
+report, failure, error, too few passed tests, excessive skipped tests, or
+an incomplete required workflow blocks the gate.
+
+## Supported test reports and limits
+
+The parser supports UTF-8 JUnit XML with a testsuite root or a testsuites
+root containing flat testsuite children. It recounts individual testcase
+outcomes instead of trusting suite counters, and requires any reported
+counters to match. It accepts ordinary testcase elements with one or no
+failure, error, or skipped outcome, plus standard data-only properties and
+log elements. It deliberately refuses unsupported dialects, nested suites,
+ambiguous test identities, unknown testcase attributes, DTD/entity
+declarations, and conflicting counters or outcomes. A report containing
+zero passing tests cannot meet a positive threshold. Each report is limited
+to 1,000,000 bytes and 10,000 testcases; metadata files are bounded.
+
+## Trust boundaries
+
+- A SHA-256 digest checks byte consistency, not authenticity. A revision
+  label is supplied by the caller, not verified against a Git checkout.
+- Keep the policy, expected revision, test commands, evidence production,
+  and gate enforcement under independent trusted CI control. A party able
+  to fabricate or replace all of these can fabricate a passing report.
+- The gate measures reported test outcomes and thresholds, not test quality
+  or code correctness. It does not prove that the declared tests were
+  executed, enforce reviewer independence, or prevent untested changes.
+- Use explicit paths to trusted local directories. The bounded reader
+  checks leaf identity and rejects linked or nonregular artifacts; it is
+  not a filesystem sandbox or a guarantee against concurrent malicious
+  modifications or linked ancestor directories.
+- Reports do not expose raw test names, source text, log content, or workflow
+  evidence. Check IDs and counts are included; do not place secrets in them.
+- No subprocess, network request, model call, source write, Git operation,
+  or merge is performed. The gate can be enforced by an external CI system.
+
+The package CI includes the regression suite and a real pytest-generated
+JUnit report evaluated by the installed command. This is a gate integration
+test, not independent evidence that a different project passed.
