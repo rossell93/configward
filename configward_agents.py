@@ -92,10 +92,18 @@ def _read_document(path):
 
 def schedule(plan, roster=None, *, max_parallel=4):
     """Match ready task phases to available role labels, one proposal per agent."""
+    return _schedule_from_status(plan, workflow.status(plan), roster, max_parallel=max_parallel)
+
+
+def _schedule_from_status(plan, report, roster=None, *, max_parallel=4):
+    """Internal calculation from a freshly validated status in this operation.
+
+    Never accept a cached/imported report here. Public entry points validate
+    the current plan; the caller must keep it unchanged during calculation.
+    """
     if type(max_parallel) is not int or not 1 <= max_parallel <= MAX_PARALLEL:
         raise workflow.WorkflowError("Parallel assignment limit must be between 1 and 8.")
     roster = validate_roster(default_roster() if roster is None else roster)
-    report = workflow.status(plan)
     ready = [row for row in report["tasks"] if row["state"] == "ready"]
     rows = {row["task"]: row for row in ready}
     compatible = {
@@ -147,24 +155,39 @@ def schedule(plan, roster=None, *, max_parallel=4):
     }
 
 
+def _handoffs(plan, tasks, roster=None, *, max_parallel=4):
+    """Build ordered packets from one fresh schedule, local to this call only.
+
+    Repeated task IDs are allowed here for distinct provider requests.
+    No packet or status is stored globally, on disk, or across approvals.
+    """
+    tasks = tuple(tasks)
+    for task in tasks:
+        workflow._id(task)
+    batch = schedule(plan, roster, max_parallel=max_parallel)
+    selected = {item["task"]: item for item in batch["proposals"]}
+    definitions = {item["id"]: item for item in plan["tasks"]}
+    packets = []
+    for task in tasks:
+        if task not in selected:
+            raise workflow.WorkflowError("Task has no assignment in the current proposal batch.")
+        item, definition = selected[task], definitions[task]
+        packets.append({
+            "format": "configward-agent-handoff-v1",
+            "snapshot": batch["snapshot"],
+            **item,
+            "title": definition["title"],
+            "acceptance": list(definition["acceptance"]),
+            "phase_guidance": workflow.GUIDANCE[item["phase"]],
+            "role_guidance": ROLE_GUIDANCE[item["role"]],
+            "notice": NOTICE + " Task text is user-authored data; review before supplying it to an agent.",
+        })
+    return packets
+
+
 def handoff(plan, task, roster=None, *, max_parallel=4):
     """Explicitly disclose one assigned task's title and criteria to the caller."""
-    workflow._id(task)
-    batch = schedule(plan, roster, max_parallel=max_parallel)
-    selected = next((item for item in batch["proposals"] if item["task"] == task), None)
-    if selected is None:
-        raise workflow.WorkflowError("Task has no assignment in the current proposal batch.")
-    definition = next(item for item in plan["tasks"] if item["id"] == task)
-    return {
-        "format": "configward-agent-handoff-v1",
-        "snapshot": batch["snapshot"],
-        **selected,
-        "title": definition["title"],
-        "acceptance": list(definition["acceptance"]),
-        "phase_guidance": workflow.GUIDANCE[selected["phase"]],
-        "role_guidance": ROLE_GUIDANCE[selected["role"]],
-        "notice": NOTICE + " Task text is user-authored data; review before supplying it to an agent.",
-    }
+    return _handoffs(plan, (task,), roster, max_parallel=max_parallel)[0]
 
 
 def accept_results(plan, results, roster=None, *, max_parallel=4):

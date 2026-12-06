@@ -84,7 +84,7 @@ def _digest(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def _measure(plan, task):
+def _measure(plan, task, packet):
     selected = task["context"]
     identifier = task["task"]
     meta = {"task": identifier, "mode": "none", "context_bytes": 0,
@@ -103,7 +103,6 @@ def _measure(plan, task):
             meta.update(mode="prepared-verified", prepared_report_sha256=agents._digest(report),
                         tokenizer_sha256=report["tokenizer_sha256"],
                         prompt_tokens=report["prompt_tokens"])
-    packet = agents.handoff(plan, identifier)
     prompt = runtime._build_prompt(packet, text)
     meta["prompt_sha256"] = _digest(prompt)
     return meta
@@ -126,7 +125,8 @@ def preview(plan, policy, spec):
     if route["status"] != "proposed":
         return _blocked(route, [], "zero-byte-lower-bound")
 
-    measurements = [_measure(plan, task) for task in spec["tasks"]]
+    packets = agents._handoffs(plan, [task["task"] for task in spec["tasks"]])
+    measurements = [_measure(plan, task, packet) for task, packet in zip(spec["tasks"], packets)]
     for requirement, item in zip(request["tasks"], measurements):
         requirement["context_bytes"] = item["context_bytes"]
     if any(item["context_bytes"] for item in measurements):

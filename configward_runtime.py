@@ -120,12 +120,17 @@ def _build_prompt(packet, selected_context):
 
 
 def preview(plan, task, codex=None, *, claude=None, context_path=None, timeout=120):
+    packet = agents.handoff(plan, task)
+    return _preview_packet(packet, codex, claude=claude, context_path=context_path, timeout=timeout)
+
+
+def _preview_packet(packet, codex=None, *, claude=None, context_path=None, timeout=120):
+    """Internal preview from a handoff built in this operation; still read files."""
     if (codex is None) == (claude is None):
         raise RuntimeError("Select exactly one reviewed Codex or Claude Code executable.")
     provider = "codex" if codex is not None else "claude"
     if type(timeout) is not int or not 1 <= timeout <= 600:
         raise RuntimeError("Timeout must be between 1 and 600 seconds.")
-    packet = agents.handoff(plan, task)
     if packet["phase"] not in PHASES:
         raise RuntimeError("This advisory runtime supports plan, review and verify phases only.")
     executable, identity = _executable(codex if provider == "codex" else claude)
@@ -146,7 +151,7 @@ def preview(plan, task, codex=None, *, claude=None, context_path=None, timeout=1
         "provider": provider,
         "snapshot": packet["snapshot"],
         "ticket": packet["ticket"],
-        "task": task,
+        "task": packet["task"],
         "phase": packet["phase"],
         "argv": argv,
         "executable_identity": identity,
