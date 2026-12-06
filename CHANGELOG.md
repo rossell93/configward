@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add an explicit single-task Codex CLI advisory runtime with preview-bound approval, bounded subprocess capture and structured event validation; never automatically advance workflow evidence.
+- Test real local synthetic subprocesses, timeout and overflow handling, and mocked agent results without paid model calls.
+
 - Add an optional SDK v2 stdio MCP server with five read-only tools, fixed project scope, bounded single-file snapshots and structured diagnostic results.
 - Refuse unsupported and linked paths, cap output details, and test actual SDK tool discovery and stdio round trips without enabling agent execution or source writes.
 
