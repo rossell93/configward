@@ -139,6 +139,88 @@ class RuntimeTests(unittest.TestCase):
         process.kill.assert_called_once()
         process.wait.assert_called_once_with(timeout=5)
 
+    def claude_preview(self, **kwargs):
+        return runtime.preview(self.plan, "task-1", claude=self.executable, **kwargs)
+
+    def test_claude_preview_disables_tools_without_launch(self):
+        with patch("subprocess.Popen", side_effect=AssertionError("Unexpected launch")):
+            request = self.claude_preview()
+        argv = request["argv"]
+        self.assertEqual(request["provider"], "claude")
+        self.assertIn("--bare", argv)
+        self.assertEqual(argv[argv.index("--tools") + 1], "")
+        self.assertEqual(argv[argv.index("--disallowedTools") + 1], "*")
+        self.assertIn("--strict-mcp-config", argv)
+        self.assertEqual(json.loads(argv[argv.index("--mcp-config") + 1]), {"mcpServers": {}})
+        self.assertEqual(argv[argv.index("--permission-mode") + 1], "dontAsk")
+        self.assertEqual(argv[argv.index("--max-turns") + 1], "1")
+        self.assertIn("--no-session-persistence", argv)
+        self.assertNotIn("--dangerously-skip-permissions", argv)
+        self.assertNotIn(request["prompt"], argv)
+        self.assertIn("subscription OAuth", request["notice"])
+
+    def test_exactly_one_provider_and_cross_provider_approval(self):
+        with self.assertRaises(runtime.RuntimeError):
+            runtime.preview(self.plan, "task-1")
+        with self.assertRaises(runtime.RuntimeError):
+            runtime.preview(self.plan, "task-1", self.executable, claude=self.executable)
+        with patch.object(runtime, "_capture", side_effect=AssertionError("Unexpected launch")):
+            with self.assertRaises(runtime.RuntimeError):
+                runtime.run(self.plan, "task-1", claude=self.executable,
+                            approval=self.preview()["approval_sha256"])
+            with self.assertRaises(runtime.RuntimeError):
+                runtime.run(self.plan, "task-1", self.executable,
+                            approval=self.claude_preview()["approval_sha256"])
+
+    @staticmethod
+    def claude_result(**overrides):
+        result = {"type": "result", "subtype": "success", "is_error": False,
+                  "num_turns": 1, "permission_denials": [], "stop_reason": "end_turn",
+                  "result": "Synthetic Claude advisory response."}
+        result.update(overrides)
+        return json.dumps(result).encode()
+
+    def test_approved_claude_result_does_not_advance_plan(self):
+        request = self.claude_preview()
+        with patch.object(runtime, "_capture", return_value=self.claude_result(
+                session_id="private-session", usage={"input_tokens": 10})) as capture:
+            result = runtime.run(self.plan, "task-1", claude=self.executable,
+                                 approval=request["approval_sha256"])
+        self.assertEqual(result["provider"], "claude")
+        self.assertEqual(result["status"], "needs-human-review")
+        self.assertEqual(result["model_output"], "Synthetic Claude advisory response.")
+        self.assertNotIn("private-session", json.dumps(result))
+        self.assertEqual(self.plan["events"], [])
+        self.assertEqual(capture.call_args.args[0], request["argv"])
+
+    def test_claude_result_rejects_errors_multiple_turns_and_tool_denials(self):
+        for fields in ({"is_error": True}, {"is_error": 0}, {"subtype": "error_max_turns"},
+                       {"num_turns": 2}, {"num_turns": True}, {"permission_denials": [{}]},
+                       {"permission_denials": None}, {"api_error_status": 429},
+                       {"terminal_reason": "tool_deferred"}, {"stop_reason": "max_tokens"},
+                       {"deferred_tool_use": {}}, {"result": ""},
+                       {"result": "ghp_" + "Z" * 30}, {"result": "x" * (runtime.MAX_MESSAGE + 1)}):
+            with self.subTest(fields=list(fields)), self.assertRaises(runtime.RuntimeError):
+                runtime.parse_claude_result(self.claude_result(**fields))
+        for raw in (b"[]", b"not-json", b'{"type":"result","type":"result"}',
+                    self.claude_result() + b"{}", b"x" * (runtime.MAX_OUTPUT + 1)):
+            with self.assertRaises(runtime.RuntimeError):
+                runtime.parse_claude_result(raw)
+
+    def test_claude_cli_requires_exclusive_provider(self):
+        plan = self.root / "plan.json"
+        plan.write_bytes(workflow._encode(self.plan).encode("ascii"))
+        args = ["preview", str(plan), "task-1"]
+        with contextlib.redirect_stderr(io.StringIO()):
+            for flags in ([], ["--codex", self.executable, "--claude", self.executable]):
+                with self.assertRaises(SystemExit) as exc:
+                    runtime.main(args + flags)
+                self.assertEqual(exc.exception.code, 2)
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self.assertEqual(runtime.main(args + ["--claude", self.executable]), 0)
+        self.assertEqual(json.loads(output.getvalue())["provider"], "claude")
+
     def test_invalid_unicode_message_is_rejected(self):
         with self.assertRaisesRegex(runtime.RuntimeError, "valid UTF-8"):
             runtime.parse_events(events("\ud800"))
