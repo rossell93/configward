@@ -87,6 +87,17 @@ def _executable(path):
     return resolved, [info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns]
 
 
+def _build_prompt(packet, selected_context):
+    """Single source of truth for the exact advisory prompt text."""
+    data = {"task": packet["task"], "phase": packet["phase"], "title": packet["title"],
+            "acceptance": packet["acceptance"], "phase_guidance": packet["phase_guidance"],
+            "role_guidance": packet["role_guidance"], "selected_context": selected_context}
+    prompt = PROMPT + json.dumps(data, ensure_ascii=True, indent=2)
+    if SECRET.search(prompt):
+        raise RuntimeError("Possible credential pattern rejected; review the task and context locally.")
+    return prompt
+
+
 def preview(plan, task, codex=None, *, claude=None, context_path=None, timeout=120):
     if (codex is None) == (claude is None):
         raise RuntimeError("Select exactly one reviewed Codex or Claude Code executable.")
@@ -97,12 +108,7 @@ def preview(plan, task, codex=None, *, claude=None, context_path=None, timeout=1
     if packet["phase"] not in PHASES:
         raise RuntimeError("This advisory runtime supports plan, review and verify phases only.")
     executable, identity = _executable(codex if provider == "codex" else claude)
-    data = {"task": packet["task"], "phase": packet["phase"], "title": packet["title"],
-            "acceptance": packet["acceptance"], "phase_guidance": packet["phase_guidance"],
-            "role_guidance": packet["role_guidance"], "selected_context": _read_context(context_path)}
-    prompt = PROMPT + json.dumps(data, ensure_ascii=True, indent=2)
-    if SECRET.search(prompt):
-        raise RuntimeError("Possible credential pattern rejected; review the task and context locally.")
+    prompt = _build_prompt(packet, _read_context(context_path))
     if provider == "codex":
         argv = [str(executable), "exec", "--sandbox", "read-only", "--ephemeral",
                 "--skip-git-repo-check", "--json", "--color", "never", "-"]
