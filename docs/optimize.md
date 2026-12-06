@@ -13,7 +13,7 @@ configward-optimize AGENTS.md --json
 configward-optimize . --file-budget 12000 --corpus-budget 48000 --strict
 ~~~
 
-The published 0.3.0 distribution does not yet include Optimize.
+The published 0.4.0 distribution includes the original Optimize command, but not the token-packing preview below.
 
 ## Metrics
 
@@ -65,3 +65,86 @@ strict mode enabled; 2 means invalid input, no readable supported files, or
 an incomplete review. A complete report is limited to the supported checks.
 Use independent tokenizer measurements and representative agent sessions
 before claiming actual context or cost savings.
+
+## Measured token packing (development preview)
+
+The optional `configward_token_pack` module packs an explicitly exported
+literal or semantic Memory context into a measured token budget. It is
+separate from the original instruction inventory and does not rewrite
+AGENTS.md, other instructions, or stored memory. Install the optional
+dependency from a reviewed development checkout:
+
+~~~sh
+python -m pip install ".[tokens]"
+~~~
+
+Select a reviewed local Hugging Face-compatible `tokenizer.json` matching
+the model you intend to use. Supply its absolute file path. The tokenizer
+is loaded directly from bounded local JSON, not from a repository ID;
+ConfigWard does not select or download tokenizer files. Use a trusted
+tokenizer and dependency installation. A local load is not an OS sandbox.
+Padding, truncation and automatic special-token insertion are disabled
+when measuring the exported text.
+
+First export reviewed, nonsecret memory records, for example:
+
+~~~sh
+configward-memory --project /path/to/project context --kind decision --budget 12000 > context.json
+~~~
+
+Or use the semantic Memory context command documented in [Memory](memory.md).
+Then prepare a report:
+
+~~~sh
+python -m configward_token_pack context.json --tokenizer /absolute/path/to/tokenizer.json --budget 1500
+~~~
+
+An optional repeatable `--keep RECORD_ID` pins a complete record from the
+source export. All mandatory records are selected first; if any mandatory
+ID is absent or the mandatory set does not fit, the command refuses the
+request. Remaining records are considered in their original source order,
+skipping records that do not fit. The final output preserves original
+order and complete record bodies, titles and metadata, including semantic
+scores when present. No text is automatically summarized, deduplicated
+or rewritten. This is a deterministic greedy selection policy, not an
+optimal knapsack solver or proof that omitted records are unimportant.
+
+The report includes the token count of a baseline packed-format payload
+containing all supplied records, the final payload token count, the
+difference, token budget, mandatory and omitted record IDs, payload byte
+length and SHA-256 digests of the tokenizer file and exact payload. It
+distinguishes upstream omissions from records omitted by this operation.
+The baseline is the normalized all-record payload, not the raw input file
+or a complete agent prompt. To emit only the exact measured payload:
+
+~~~sh
+python -m configward_token_pack context.json --tokenizer /absolute/path/to/tokenizer.json --budget 1500 --payload-only > packed-context.json
+~~~
+
+Review the report and compare its payload digest with the emitted file.
+Re-running after a changed input may produce a different payload. The
+budget counts only compact ASCII JSON and its final LF, using the
+explicit tokenizer, with no automatic special tokens. The outer report
+is not included in the budget. The count excludes provider message
+framing, tool schemas, model instructions and any additional encoding
+or escaping by an agent client. It is not a prediction of provider
+billing, nor a guarantee of matching proprietary tokenizers. Check the
+Runtime's separate context byte limit before passing a reviewed payload;
+Runtime previews can serialize context differently. Context selection
+is not automatic agent injection.
+
+Input memory context exports are limited to 65,536 bytes and 100 records;
+tokenizer JSON is limited to 32 MiB. The token budget must be an integer
+from 1 through 262,144. The payload is re-encoded for every candidate so
+selection does not assume additive token counts. The command fails if
+even the mandatory records and envelope cannot fit. Inputs are never
+modified. Outputs can contain full note bodies; review sensitivity and
+omissions before sharing. The existing credential-pattern heuristic is
+not comprehensive secret detection. Exit status 0 means packing
+completed; 2 means invalid input, tokenizer or budget.
+
+Unit tests exercise selection and validation with a synthetic counter.
+Installed-package CI also trains a tiny tokenizer locally and measures
+the exact payload with the actual Tokenizers library, without downloading
+any model. Actual provider usage and representative workload savings
+still require independent measurement.
