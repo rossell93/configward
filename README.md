@@ -299,3 +299,7 @@ Run `python -m unittest -v` to test the Python CLI and `node --test tests/checke
 ## License
 
 MIT. A [RossellForge](https://github.com/rossell93) project.
+
+### Competitive benchmark design
+
+The [competitive study kit](bench/competitive-01/README.md) defines a four-arm comparison with the baseline, ConfigWard, Superpowers and ECC. It pins source revisions, balances the 64 trial cells and validates the frozen graders. No live comparative results are available yet. The earlier paired MCP pilot remains the only completed live agent comparison.
