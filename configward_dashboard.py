@@ -235,9 +235,75 @@ def _single_runtime(data):
     return data
 
 
+def _parallel_runtime_jobs(data):
+    _hex(data.get("approval_sha256"))
+    jobs = data.get("results")
+    workers = data.get("workers")
+    if (data.get("execution") != "parallel-waves-stop-on-error"
+            or not isinstance(jobs, list) or type(workers) is not int
+            or not 2 <= workers <= len(jobs) <= 4):
+        raise ValueError("Invalid parallel runtime configuration.")
+    waves = [list(range(start + 1, min(start + workers, len(jobs)) + 1))
+             for start in range(0, len(jobs), workers)]
+    if data.get("waves") != waves:
+        raise ValueError("Unexpected parallel wave schedule.")
+    seen = set()
+    failed = False
+    for wave, positions in enumerate(waves, start=1):
+        states = []
+        reasons = []
+        for position in positions:
+            item = jobs[position - 1]
+            if (not isinstance(item, dict) or type(item.get("job")) is not int
+                    or type(item.get("wave")) is not int
+                    or item["job"] != position or item["wave"] != wave):
+                raise ValueError("Invalid parallel job position.")
+            task = workflow._id(item.get("task"))
+            provider = item.get("provider")
+            if provider not in ("codex", "claude") or (task, provider) in seen:
+                raise ValueError("Invalid or repeated parallel job.")
+            seen.add((task, provider))
+            _hex(item.get("ticket"))
+            state, reason = item.get("status"), item.get("reason")
+            if state == "needs-human-review":
+                result = _single_runtime(item.get("result"))
+                if reason is not None or any(result[key] != item[key]
+                                             for key in ("task", "provider", "ticket")):
+                    raise ValueError("Mismatched parallel job result.")
+            elif state in ("failed", "not-started"):
+                if "result" in item:
+                    raise ValueError("Unexpected result for an uncompleted job.")
+            else:
+                raise ValueError("Unexpected parallel job status.")
+            states.append(state)
+            reasons.append(reason)
+        if failed:
+            if any(state != "not-started" or reason != "previous-wave-failed"
+                   for state, reason in zip(states, reasons)):
+                raise ValueError("Unexpected job after a failed wave.")
+        elif "wave-preflight-failed" in reasons:
+            if ("failed" not in states
+                    or any(state not in ("failed", "not-started")
+                           or reason != "wave-preflight-failed"
+                           for state, reason in zip(states, reasons))):
+                raise ValueError("Invalid preflight failure wave.")
+            failed = True
+        else:
+            if any(state == "not-started"
+                   or (state == "failed" and reason not in
+                       ("invocation-or-revalidation-failed", "result-binding-mismatch"))
+                   for state, reason in zip(states, reasons)):
+                raise ValueError("Invalid execution wave.")
+            failed = "failed" in states
+    if data.get("status") != ("stopped" if failed else "needs-human-review"):
+        raise ValueError("Inconsistent parallel batch status.")
+    return jobs, failed, {"Concurrent workers": workers, "Waves": len(waves)}
+
+
 def _runtime_result(path):
     data = _artifact(path)
     failed = False
+    extra_metrics = {}
     if data.get("format") == "configward-runtime-result-v1":
         jobs = [_single_runtime(data)]
     elif data.get("format") == "configward-runtime-batch-result-v1":
@@ -271,15 +337,19 @@ def _runtime_result(path):
                 raise ValueError("Unexpected job status.")
         if data.get("status") != ("stopped" if failed else "needs-human-review"):
             raise ValueError("Inconsistent batch status.")
+    elif data.get("format") == "configward-runtime-parallel-result-v1":
+        jobs, failed, extra_metrics = _parallel_runtime_jobs(data)
     else:
         raise ValueError("Unsupported runtime artifact.")
     rows = [_row(j["status"], j["provider"], j["task"],
+                 ("Wave " + str(j["wave"]) + ". " if extra_metrics else "") +
                  "Reported status; inspect original artifact privately.") for j in jobs]
     return _section("Agent Runtime results", "incomplete" if failed else "reviewed",
                     {"Reported jobs": len(jobs),
                      "Awaiting human review": sum(j["status"] == "needs-human-review" for j in jobs),
                      "Failed": sum(j["status"] == "failed" for j in jobs),
-                     "Not started": sum(j["status"] == "not-started" for j in jobs)},
+                     "Not started": sum(j["status"] == "not-started" for j in jobs),
+                     **extra_metrics},
                     rows, "Imported status only; not verified execution or evidence of implementation. "
                     "No prompts, model output or approval digests displayed.")
 
