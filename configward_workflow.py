@@ -17,6 +17,9 @@ MAX_TASKS = 32
 MAX_CRITERIA = 8
 MAX_EVIDENCE_BYTES = 1200
 ID = re.compile(r"[a-z][a-z0-9-]{0,47}")
+# Keep the C0/DEL policy; multiline evidence permits only TAB, LF and CR.
+_SINGLE_LINE_CONTROLS = re.compile(r"[\x00-\x1f\x7f]")
+_MULTILINE_CONTROLS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 PHASES = {
     "test-first": ("plan", "test-red", "implement", "test-green", "review", "verify"),
     "standard": ("plan", "implement", "check", "review", "verify"),
@@ -47,8 +50,8 @@ def _text(value, maximum, label, *, multiline=False):
         raise WorkflowError(label + " must be valid UTF-8.") from None
     if size > maximum:
         raise WorkflowError(label + " exceeds its UTF-8 byte limit.")
-    allowed = "\r\n\t" if multiline else ""
-    if any((ord(char) < 32 or ord(char) == 127) and char not in allowed for char in value):
+    controls = _MULTILINE_CONTROLS if multiline else _SINGLE_LINE_CONTROLS
+    if controls.search(value):
         raise WorkflowError(label + " contains unsupported control characters.")
     if SECRET.search(value):
         raise WorkflowError("Possible credential pattern rejected; do not include credentials.")
