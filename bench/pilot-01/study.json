@@ -1,0 +1,33 @@
+{
+  "format": "configward-agent-study-v1",
+  "name": "MCP maintenance with a hosted coding agent: first paired pilot",
+  "provenance": "First-party portable examples adapted into two previously unrun maintainer exercises. Separate design and participant sessions; project-authored automated acceptance checks. Not an independent external benchmark.",
+  "model": "ChatGPT hosted coding worker, same parent-default GPT-6 Astra Pro model/profile in fresh sessions. Immutable deployment revision, sampling settings and provider usage not exposed.",
+  "environment": "Shared Linux x86_64 host, Python 3.12.16; independent temporary work directories, sequential dispatch; same host shell/editor permissions and 240-second deadline. Tool use and access boundaries set by instruction.",
+  "protocol_sha256": "9057e4b924705746bdfd8f8182d5cc14fa842609d8c13fc853eab71403542f31",
+  "trials_per_task": 2,
+  "tools": [
+    {
+      "id": "configward",
+      "revision": "ConfigWard f76eaa8c95f4cf675376acd1b74e5a24615b8795",
+      "configuration_sha256": "59606e9866ee4222453f7b530491154e6292f27cdb2e54dc5432e5ed3d5c743c"
+    },
+    {
+      "id": "baseline",
+      "revision": "Hosted worker with standard shell and Python 3.12.16",
+      "configuration_sha256": "44bdff992b2990a518c16c4b4d877e30637fdf9f2dbbdc6a3d61c4b6cb16cb80"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "migration",
+      "fixture_sha256": "7ad43e96316669fa26fff0f9d98e5d539fe30a4b89b8e92931d7f1be27c92108",
+      "evaluator_sha256": "111c41cca98583e126367d8cdce6c24aadadb32e60f4b8a5ba02c552579bb3d9"
+    },
+    {
+      "id": "diagnosis",
+      "fixture_sha256": "6693c1b3eaa1e8cbc7156711323926833916fb613c11fe876c6ea0683b13f6f5",
+      "evaluator_sha256": "fe7fcb4589f6c513ccbed3bd02f6f050e27620a3ad678ca06b963fe07488b8a9"
+    }
+  ]
+}

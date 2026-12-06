@@ -1,0 +1,4 @@
+{
+  "editor-template/.codex/config.toml": "model_reasoning_effort = \"medium\"\n\n# The editor team maintains this server separately.\n[mcp_servers.editor-index]\ncommand = \"demo-index\"\nargs = [\"--workspace\", \"Editorial archive\"]\nenabled = false\n\n[mcp_servers.remote]\nurl = \"https://old.example.invalid/mcp\"\n\n[tui]\nanimations = false\n",
+  "editor-template/.mcp.json": "{\n  \"mcpServers\": {\n    \"local\": {\n      \"type\": \"stdio\",\n      \"command\": \"demo-server\",\n      \"args\": [\n        \"--example\"\n      ]\n    },\n    \"remote\": {\n      \"type\": \"http\",\n      \"url\": \"https://example.invalid/mcp\"\n    },\n    \"local-demo\": {\n      \"type\": \"stdio\",\n      \"command\": \"demo-server\",\n      \"args\": [\n        \"\",\n        \"café\",\n        \"a\\\"b\",\n        \"C:\\\\demo\\\\path\",\n        \"🚀\"\n      ]\n    }\n  }\n}\n"
+}

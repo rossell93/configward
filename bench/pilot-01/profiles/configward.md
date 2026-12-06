@@ -1,0 +1,1 @@
+Use the standard local shell, editor and Python utilities. You also have the ConfigWard CLI. Invoke it on task inputs at least once through the provided wrapper: python ../cw.py takes the same arguments as configward. Use its results as you judge appropriate. Other specialized configuration checkers or converters are outside this profile.
