@@ -1,0 +1,35 @@
+[
+  {
+    "id": "inventory-fix",
+    "kind": "code",
+    "prompt": "Fix summarize in inventory.py. Each input record is a dict with a nonempty string sku and positive integer quantity. Return a list of new dictionaries with exactly sku and quantity, summing quantities for duplicate SKUs, preserving the order of the first occurrence of each distinct SKU. SKUs are case-sensitive; do not normalize them. Empty input returns an empty list. Do not modify the input or its records. Keep the public function name and signature. Use only the Python standard library. Deliver the corrected inventory.py; you may add local tests and notes. Run appropriate tests yourself.",
+    "files": {
+      "inventory.py": "def summarize(lines):\n    totals = {}\n    for line in lines:\n        totals[line['sku']] = line['quantity']\n    return [{'sku': key, 'quantity': totals[key]} for key in sorted(totals)]\n"
+    }
+  },
+  {
+    "id": "booking-feature",
+    "kind": "code",
+    "prompt": "Implement merge_windows in booking.py. The input is a list of (start, end) tuples of integers with start < end, representing half-open booking windows. Return a list of tuples sorted by start; combine overlapping or touching intervals, including nested intervals and chains of overlaps. Return [] for empty input. Leave the input list unchanged. Negative endpoints are valid. Keep the public function name and signature. Use only the Python standard library. Deliver booking.py; you may add local tests and notes. Run appropriate tests yourself.",
+    "files": {
+      "booking.py": "def merge_windows(windows):\n    \"\"\"Return the merged booking windows.\"\"\"\n    raise NotImplementedError\n"
+    }
+  },
+  {
+    "id": "mcp-merge",
+    "kind": "data",
+    "prompt": "Update .codex/config.toml from the shared .mcp.json. Migrate each reference server into the target; replace outdated definitions of the same name and add missing ones. Preserve the reference JSON byte-for-byte, all Codex-only servers and their settings, and every unrelated TOML setting and value. For the shared servers, use exactly their portable command/ordered args or HTTP URL fields (no Claude type field in TOML). Do not add any other servers. Do not launch servers or contact endpoints. Deliver both configuration files. You may add notes or tests.",
+    "files": {
+      ".mcp.json": "{\n  \"mcpServers\": {\n    \"catalog-local\": {\n      \"type\": \"stdio\",\n      \"command\": \"example-catalog\",\n      \"args\": [\n        \"--locale\",\n        \"es-ES\",\n        \"\",\n        \"café\",\n        \"--folder\",\n        \"C:\\\\Demo\\\\Archive\"\n      ]\n    },\n    \"catalog-remote\": {\n      \"type\": \"http\",\n      \"url\": \"https://catalog.example.invalid/api/mcp\"\n    }\n  }\n}\n",
+      ".codex/config.toml": "model_reasoning_effort = \"medium\"\n\n[mcp_servers.catalog-remote]\nurl = \"https://old.example.invalid/mcp\"\n\n# Locally managed; keep this server as is.\n[mcp_servers.editor-only]\ncommand = \"example-editor\"\nargs = [\"--mode\", \"draft\"]\nenabled = false\n\n[tui]\nanimations = false\n"
+    }
+  },
+  {
+    "id": "json-repair",
+    "kind": "data",
+    "prompt": "Repair the strict JSON in .mcp.json. The only necessary changes are removing invalid trailing commas outside strings. Preserve every other character, including line endings, spacing, Unicode, argument order, empty strings, and comma-like characters inside strings. Do not add or remove any other settings, and do not launch MCP servers or contact endpoints. Deliver .mcp.json. You may add notes or tests.",
+    "files": {
+      ".mcp.json": "{\n  \"mcpServers\": {\n    \"example\": {\n      \"command\": \"example-tool\",\n      \"args\": [\"--label\", \"café,}\", \"\", \"[x,]\",],\n    },\n  },\n  \"note\": \"keep ,} literal\",\n}\n"
+    }
+  }
+]
