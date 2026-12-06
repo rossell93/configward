@@ -214,6 +214,12 @@ protocol to two MCP configuration maintenance tasks. Its records include
 the live submissions, per-trial timings, ConfigWard invocations and
 replayable acceptance checks.
 
+The [optional-tool task pilot](../bench/task-pilot-01/README.md) records two
+fresh Codex sessions on a separate synthetic maintenance task. Both produced
+the same correct document without calling any tool. It includes native token
+counts and replayable grading, but provides no evidence of ConfigWard-assisted
+execution or a performance advantage.
+
 ## Competitive study design (not yet executed)
 
 [Competitive study 01](../bench/competitive-01/README.md) freezes four arms (baseline, ConfigWard, Superpowers, ECC), two Python tasks and two MCP maintenance tasks, with four repetitions and counterbalanced order. The kit validates actual setup metadata, stages only task inputs, and regrades retained evidence with the same evaluator. No real competitive trial has been executed; missing observations remain not-run. Code grading requires explicit reviewed execution in an independently isolated environment.

@@ -1,0 +1,70 @@
+{
+  "files": {
+    "developer-instructions.txt": {
+      "bytes": 465,
+      "sha256": "de068c2b7da8e33b2072fa55b94da78c02259b84c965429b6b0fa5223ea06cef"
+    },
+    "evaluator_selfcheck.py": {
+      "bytes": 8926,
+      "sha256": "f82115c061f9c276ac71b194a762895b2fb78319d2fbb5c51aea6a745dfdb1f2"
+    },
+    "fixtures/expected.json": {
+      "bytes": 1013,
+      "sha256": "695b80e600bf9c2ecb01ff857f1e804ad05a0f61f613ac1752c4602f0f75d9dc"
+    },
+    "fixtures/manifest.json": {
+      "bytes": 1115,
+      "sha256": "1c6c02076327c768d8d16cd1ac5c2e3d9be21231558e42d10313cc045c2a23ca"
+    },
+    "fixtures/metadata.json": {
+      "bytes": 2001,
+      "sha256": "367dc0de192101d04c050b1a7058dd906dd2be4b76a5ec764bccb31bca4e8262"
+    },
+    "fixtures/reference.toml": {
+      "bytes": 501,
+      "sha256": "d0186d16a9c24716e7f249f9d17e3abcba96dbdc13b89d8a9d6f85d39a7b4b0c"
+    },
+    "fixtures/target/.mcp.json": {
+      "bytes": 790,
+      "sha256": "7fda65b5e5d25968b427c15d214c444d850a30ba51c302ac9f680cb9eca14906"
+    },
+    "fixtures/task.txt": {
+      "bytes": 1908,
+      "sha256": "9478756d1390515801b2895536b30fc5988d02cb3ca0b68c9523e8511b699c32"
+    },
+    "grade.py": {
+      "bytes": 8590,
+      "sha256": "e8bb890a755be703916a5c816dbffdf89923ec52d4ec1edffb0054b79f414452"
+    },
+    "protocol.json": {
+      "bytes": 4785,
+      "sha256": "d49d9bff422e5e60d3021b98e119f8bdcdbb0b382e9d862ca465447eaef978c1"
+    },
+    "runs/baseline/grade.json": {
+      "bytes": 760,
+      "sha256": "35ecac2595aa6ad16d79573c96ca7edab7f215a09c424f42b7bd55fb4d1513f0"
+    },
+    "runs/baseline/result.json": {
+      "bytes": 1196,
+      "sha256": "ecf424ad6fae831cdbc185039fde3fda784ab15305077d67a75c5006b746460c"
+    },
+    "runs/baseline/submission.json": {
+      "bytes": 1120,
+      "sha256": "811ea4bd889b33b5b362860418ee6230e5728f003ffbad29890bde471289b3e4"
+    },
+    "runs/configward/grade.json": {
+      "bytes": 760,
+      "sha256": "35ecac2595aa6ad16d79573c96ca7edab7f215a09c424f42b7bd55fb4d1513f0"
+    },
+    "runs/configward/result.json": {
+      "bytes": 1231,
+      "sha256": "118d0cf91bdc8196266d0fc05b43e8db7fee02b80d4d6442384a4cc288995e63"
+    },
+    "runs/configward/submission.json": {
+      "bytes": 1120,
+      "sha256": "811ea4bd889b33b5b362860418ee6230e5728f003ffbad29890bde471289b3e4"
+    }
+  },
+  "format": "configward-task-pilot-public-evidence-v1",
+  "note": "Post-run packaging manifest; integrity and replay only, not independent authentication of provider usage or timing."
+}

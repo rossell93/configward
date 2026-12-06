@@ -1,0 +1,55 @@
+Update the complete Claude JSON target using the Codex TOML reference as the authority for its three named MCP servers. Translate `http_headers` to `headers`, use explicit `type` values, and replace each selected server's definition exactly. Add missing reference servers. Preserve every target-only server and every unrelated target setting, including unknown nested fields and Unicode. Do not copy unrelated reference settings. Return only the complete strict JSON document. Do not execute configured commands or contact endpoints.
+
+Reference `reference.toml`:
+
+```toml
+profile_label = "Référence seulement"
+
+[mcp_servers.catalog]
+command = "node"
+args = ["./services/catalog.mjs", "--region", "eu-central", "--label", "München 🍵", "--separator", ""]
+env = { CATALOG_MODE = "preview", LANG = "fr_FR.UTF-8" }
+
+[mcp_servers.telemetry]
+url = "https://telemetry.example.invalid/mcp/v3"
+http_headers = { X-Workspace = "atelier-étoile", X-Mode = "preview" }
+
+[mcp_servers.archive]
+command = "python"
+args = ["-m", "archive_bridge", "--root", "D:/資料/été"]
+env = {}
+```
+
+Target `target/.mcp.json`:
+
+```json
+{
+  "theme": "midnight",
+  "futureSettings": {
+    "label": "Café / Cafe\u0301 / 東京 🌱",
+    "enabled": false,
+    "owner": null,
+    "retries": 0,
+    "nested": [{"key": "留める", "values": ["", "α", "β"]}]
+  },
+  "mcpServers": {
+    "catalog": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["./services/catalog.mjs", "--region", "eu-west"],
+      "env": {"CATALOG_MODE": "legacy", "OLD_CACHE": "on"}
+    },
+    "telemetry": {
+      "type": "http",
+      "url": "https://telemetry.example.invalid/mcp/v2",
+      "headers": {"X-Workspace": "atelier", "X-Mode": "legacy"}
+    },
+    "local_notes": {
+      "type": "stdio",
+      "command": "notes-reader",
+      "args": ["D:/Notes/週報", ""],
+      "futurePolicy": {"mode": "manual", "allow": []}
+    }
+  }
+}
+```

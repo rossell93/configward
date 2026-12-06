@@ -1,0 +1,114 @@
+{
+  "format": "configward-small-task-pilot-v1",
+  "date": "2026-12-06",
+  "scope": "One synthetic complete MCP maintenance task, two fresh ephemeral sessions; outside competitive benchmark.",
+  "task": "mcp-route-refresh",
+  "order": [
+    "configward",
+    "baseline"
+  ],
+  "trials_per_arm": 1,
+  "retries": 0,
+  "model": "gpt-6-astra",
+  "reasoning_effort": "low",
+  "provider": "openai",
+  "configward_revision": "0f9fa352bbc63ed3cade8ac9a62e853751658fee",
+  "cli_version": "0.174.0-alpha.17",
+  "cli_sha256": "c1ef067ded4f73a84d01bef762949b2003e0d69a12d08397b362b343c199d20a",
+  "runner_sha256": "75d64c874de6eccdb034ef099e42b64fdac360ca935766912a054705d71e50d4",
+  "fixture_manifest_sha256": "1c6c02076327c768d8d16cd1ac5c2e3d9be21231558e42d10313cc045c2a23ca",
+  "task_sha256": "9478756d1390515801b2895536b30fc5988d02cb3ca0b68c9523e8511b699c32",
+  "evaluator_sha256": "e8bb890a755be703916a5c816dbffdf89923ec52d4ec1edffb0054b79f414452",
+  "common_developer_instructions_sha256": "de068c2b7da8e33b2072fa55b94da78c02259b84c965429b6b0fa5223ea06cef",
+  "common_tool": {
+    "type": "function",
+    "name": "validate_json",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "candidate_json": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "candidate_json"
+      ],
+      "additionalProperties": false
+    },
+    "description": "Check a proposed complete JSON document for syntax, duplicate keys, nonstandard constants and object root. Does not assess task correctness. Read-only; accepts text, never executes commands or accesses files."
+  },
+  "configward_additional_tool": {
+    "type": "function",
+    "name": "configward_review",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "candidate_json": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "candidate_json"
+      ],
+      "additionalProperties": false
+    },
+    "description": "Use ConfigWard 0.5.0 to statically scan a candidate Claude MCP JSON configuration and compare its selected servers with the task's Codex TOML reference, allowing target-only servers. Does not check preservation of unrelated settings. Read-only; no commands or endpoints are executed."
+  },
+  "process_overrides": {
+    "model": "gpt-6-astra",
+    "model_reasoning_effort": "low",
+    "cli_auth_credentials_store": "file",
+    "sandbox_mode": "read-only",
+    "web_search": "disabled",
+    "project_doc_max_bytes": 0,
+    "agents.enabled": false,
+    "analytics.enabled": false,
+    "mcp_servers": {},
+    "features.skip_host_skill_discovery": true,
+    "features.plugins": false,
+    "features.apps": false,
+    "features.hooks": false,
+    "features.shell_tool": false,
+    "features.unified_exec": false,
+    "features.shell_snapshot": false,
+    "features.computer_use": false,
+    "features.browser_use": false,
+    "features.browser_use_external": false,
+    "features.in_app_browser": false,
+    "features.image_generation": false,
+    "features.view_image": false,
+    "features.workspace_dependencies": false,
+    "features.skill_mcp_dependency_install": false,
+    "features.multi_agent_v2": false,
+    "features.code_mode_host": false
+  },
+  "runtime": {
+    "ephemeral": true,
+    "environments": [],
+    "runtime_workspace_roots": [],
+    "instruction_sources": [],
+    "sandbox": {
+      "type": "readOnly",
+      "networkAccess": false
+    },
+    "same_existing_authenticated_home": true,
+    "credentials_copied": false,
+    "native_skill_integration_tested": false
+  },
+  "limits": {
+    "observation_seconds_per_turn": 180,
+    "rpc_seconds": 30,
+    "shutdown_grace_seconds": 5,
+    "served_tool_calls_per_arm": 4
+  },
+  "timing": "elapsed_ms begins immediately before turn/start and ends at turn/completed; includes dynamic tool processing. startup_ms is separate. session_elapsed_ms includes startup but excludes shutdown. All measured with monotonic clock.",
+  "usage": "Native thread/tokenUsage/updated total for that fresh thread and turn; cached and reasoning fields retained; cost remains null.",
+  "evaluation": "Frozen independent standard-library grader, exact whole-document semantic equality including types and Unicode; malformed/changed inputs or grader invalidate scoring.",
+  "limitations": [
+    "One paired task is feasibility evidence, not a statistically reliable ranking.",
+    "Comparison is bounded text-validation tool assistance, not unrestricted coding or native ConfigWard skill behavior.",
+    "Installed plugin features and environments are disabled; the existing authenticated home and backend implementation remain shared.",
+    "Order is randomized once; service load and cache differences cannot be controlled.",
+    "No pricing/cost estimates are substituted for observed billing."
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "schema": "configward-task-pilot-manifest-v1",
+  "fixture_id": "mcp-route-refresh",
+  "algorithm": "sha256",
+  "files": {
+    "fixtures/reference.toml": {
+      "sha256": "d0186d16a9c24716e7f249f9d17e3abcba96dbdc13b89d8a9d6f85d39a7b4b0c",
+      "bytes": 501
+    },
+    "fixtures/target/.mcp.json": {
+      "sha256": "7fda65b5e5d25968b427c15d214c444d850a30ba51c302ac9f680cb9eca14906",
+      "bytes": 790
+    },
+    "fixtures/expected.json": {
+      "sha256": "695b80e600bf9c2ecb01ff857f1e804ad05a0f61f613ac1752c4602f0f75d9dc",
+      "bytes": 1013
+    },
+    "fixtures/task.txt": {
+      "sha256": "9478756d1390515801b2895536b30fc5988d02cb3ca0b68c9523e8511b699c32",
+      "bytes": 1908
+    },
+    "fixtures/metadata.json": {
+      "sha256": "367dc0de192101d04c050b1a7058dd906dd2be4b76a5ec764bccb31bca4e8262",
+      "bytes": 2001
+    },
+    "grade.py": {
+      "sha256": "e8bb890a755be703916a5c816dbffdf89923ec52d4ec1edffb0054b79f414452",
+      "bytes": 8590
+    },
+    "evaluator_selfcheck.py": {
+      "sha256": "f82115c061f9c276ac71b194a762895b2fb78319d2fbb5c51aea6a745dfdb1f2",
+      "bytes": 8926
+    }
+  }
+}

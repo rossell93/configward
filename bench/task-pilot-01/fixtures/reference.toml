@@ -1,0 +1,15 @@
+profile_label = "Référence seulement"
+
+[mcp_servers.catalog]
+command = "node"
+args = ["./services/catalog.mjs", "--region", "eu-central", "--label", "München 🍵", "--separator", ""]
+env = { CATALOG_MODE = "preview", LANG = "fr_FR.UTF-8" }
+
+[mcp_servers.telemetry]
+url = "https://telemetry.example.invalid/mcp/v3"
+http_headers = { X-Workspace = "atelier-étoile", X-Mode = "preview" }
+
+[mcp_servers.archive]
+command = "python"
+args = ["-m", "archive_bridge", "--root", "D:/資料/été"]
+env = {}
