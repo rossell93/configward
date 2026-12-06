@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add optional local tokenizer-based packing of explicit literal and semantic Memory context, with mandatory records, whole-record selection in source order, exact serialized payload token counts and SHA-256 digests, without rewriting stored content.
+- Preserve the dependency-free optimizer and add synthetic budget contracts plus actual local tokenizer validation in installed-package CI. Counts exclude provider framing, tool schemas and billing.
+
 - Add optional local embedding retrieval over explicit Memory records, using a reviewed Sentence Transformers model, bounded overlapping chunks, cosine ranking, metadata-only search and whole-record context export with an exact byte budget.
 - Preserve the local store schema and core dependency-free commands. Add synthetic encoder regression tests for privacy, fresh retrieval, filtering, score validation and installed packaging; no model downloads in public CI.
 

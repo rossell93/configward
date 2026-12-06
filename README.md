@@ -152,6 +152,16 @@ The dependency-free command `configward-optimize` measures instruction-file size
 configward-optimize . --file-budget 16000 --corpus-budget 64000 --json
 ~~~
 
+### Measured token packing (new source preview)
+
+The optional `python -m configward_token_pack` module selects complete
+reviewed memory records against a real local tokenizer budget. It
+preserves mandatory records and original ordering, reports measured
+baseline and packed payload counts, and never rewrites instructions.
+Install `.[tokens]` separately and select a reviewed local tokenizer JSON.
+The measured payload is not the complete provider prompt or billing
+count. See the [Optimize guide](docs/optimize.md#measured-token-packing-development-preview).
+
 ## Memory: explicit local project notebook
 
 The dependency-free command `configward-memory` records user-authored decisions, facts, tasks and notes in a separate SQLite store for each project, outside the repository. It supports add, list, literal search, show, replace, forget and bounded JSON context export. It never automatically ingests chats or project files, executes notes, or contacts a server. Read the [Memory guide](docs/memory.md) before storing any information: the database is not encrypted.

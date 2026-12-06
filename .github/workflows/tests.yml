@@ -88,6 +88,13 @@ jobs:
       - name: Verify installed semantic retrieval outside checkout (synthetic encoder only)
         working-directory: ${{ runner.temp }}
         run: python -I "${{ github.workspace }}/test_configward_semantic.py" -v
+      - name: Install optional tokenizer for actual local tokenizer tests
+        run: python -m pip install "tokenizers>=0.22.2,<0.24"
+      - name: Verify installed token pack outside checkout (locally trained synthetic tokenizer)
+        working-directory: ${{ runner.temp }}
+        run: |
+          python -I -c "import tokenizers"
+          python -I "${{ github.workspace }}/test_configward_token_pack.py" -v
       - name: Smoke test installed advanced skill validator
         working-directory: ${{ runner.temp }}
         shell: bash
