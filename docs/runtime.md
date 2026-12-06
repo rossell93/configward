@@ -117,6 +117,61 @@ answers are useful for comparison but do not establish reviewer
 independence or verified implementation. The batch is not an OS sandbox.
 Use trusted, separately authenticated installations.
 
+
+## Supervised parallel batches (development preview)
+
+The separate `configward_runtime_parallel` module accepts the same explicit
+batch JSON and supports 2–4 total jobs and 2–4 workers (not more workers
+than jobs). The sum of requested job timeouts is still limited to 600
+seconds. Existing single-task and sequential commands remain unchanged.
+
+~~~sh
+python -m configward_runtime_parallel preview workflow.json batch.json --workers 2
+python -m configward_runtime_parallel run workflow.json batch.json --workers 2 --approve COPY_PARALLEL_DIGEST
+~~~
+
+Review the exact prompts, provider configurations, executable paths, timeout
+limits and wave schedule before authorizing. The parallel approval digest
+also binds worker count, order and wave membership. A sequential approval
+digest cannot authorize parallel execution.
+
+The implementation divides the ordered jobs into fixed waves containing at
+most the selected worker count. A worker runs the existing advisory Runtime
+with its own temporary directory and per-invocation approval. The whole
+batch is prevalidated, and every wave is revalidated before any job in
+that wave starts. Each worker then revalidates its own request immediately
+before invoking the reviewed client.
+
+- If wave preflight fails, no jobs in that wave are launched; invalid jobs
+  are labeled failed and remaining jobs not-started.
+- If an invocation fails, already submitted calls in its current wave are
+  allowed to finish or reach their existing Runtime limits. No later wave
+  starts. This is intentionally not immediate cross-process cancellation.
+- Results preserve the original job order and include the wave number.
+  No model output is automatically forwarded to another invocation.
+- A successful batch still requires human review. The Runtime does not
+  automatically implement changes, execute tests or advance workflows.
+
+The parallel result format is distinct from sequential results. Import it
+explicitly with `configward-dashboard . --runtime-result parallel-result.json`
+to see wave and status counts without exposing prompts or responses.
+
+Use separately reviewed installations in a trusted, appropriately isolated
+environment. The temporary directories do not isolate credentials, global
+client settings, hooks, caches, network access or other host resources.
+Concurrency may amplify usage charges and resource contention. Worker limits
+bound the number of submitted jobs, not arbitrary descendants. Requested
+timeouts are not guarantees of elapsed time or spending. On interruption,
+the foreground executor may wait for active workers to finish; inspect
+local process state before retrying. No automatic retries or provider
+fallbacks are performed. Exit codes remain 0 (review required), 1 (stopped)
+and 2 (invalid input or approval).
+
+The regression suite includes a test in which two real synthetic Python
+children must rendezvous before either returns. It verifies concurrent
+subprocesses and separate working directories without launching real
+agents or calling external model providers.
+
 ## Boundaries
 
 The adapter runs one foreground invocation with fixed arguments, no shell
@@ -138,7 +193,8 @@ boundaries. Neither adapter guarantees that the process cannot access the host. 
 permission boundary. Use an appropriately isolated trusted environment
 with least privilege and no unnecessary secrets or integrations. No
 approval or sandbox bypass flags, arbitrary configured commands, automatic
-retries, writes to the workflow, or parallel agent execution are provided.
+retries or writes to the workflow are provided. Parallel advisory calls
+are available only through the separate explicitly approved batch module.
 
 The timeout defaults to 120 seconds (1–600 configurable), captured stdout
 is capped at 512,000 bytes, stderr is discarded, and the final agent text
