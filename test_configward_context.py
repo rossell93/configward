@@ -53,6 +53,7 @@ class ContextTests(unittest.TestCase):
         self.addCleanup(home.stop)
         self.tokenizer = self.root / "tokenizer.json"
         self.fake_digest = "a" * 64
+        self.actual_loader = token_pack._load_tokenizer
         fake = patch.object(token_pack, "_load_tokenizer",
                             return_value=(CharacterTokenizer(), self.fake_digest))
         self.load = fake.start()
@@ -286,19 +287,8 @@ class ContextTests(unittest.TestCase):
                                special_tokens=["[UNK]"], show_progress=False),
         )
         trained.save(str(self.tokenizer))
-        # Restore the actual loader for this integration check. Use the
-        # reviewed local artifact, never a remote tokenizer or agent.
-        from importlib import reload
-        # The class-wide patch holds the original loader in its patcher;
-        # use the real implementation directly through a local equivalent.
-        def load_local(path):
-            raw = Path(path).read_bytes()
-            tokenizer = Tokenizer.from_str(raw.decode("utf-8"))
-            tokenizer.no_truncation()
-            tokenizer.no_padding()
-            return tokenizer, hashlib.sha256(raw).hexdigest()
-
-        with local_patch.object(token_pack, "_load_tokenizer", side_effect=load_local):
+        # Run the actual production loader over the locally trained model.
+        with patch.object(token_pack, "_load_tokenizer", side_effect=self.actual_loader):
             report = self.prepare(prompt_budget=10000)
             wire = self.extract(report)
         path = self.root / "context.json"
