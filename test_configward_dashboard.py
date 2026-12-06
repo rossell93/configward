@@ -1,4 +1,5 @@
 import contextlib
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -150,6 +151,129 @@ class DashboardTests(unittest.TestCase):
         for section in report["sections"]:
             self.assertIn(section["title"], html)
         self.assertIn("not an atomic snapshot", html)
+
+    def runtime_artifact(self, task="task-1", provider="codex"):
+        return {
+            "format": "configward-runtime-result-v1", "task": task,
+            "provider": provider, "phase": "plan", "status": "needs-human-review",
+            "snapshot": "a" * 64, "ticket": "b" * 64, "approval_sha256": "c" * 64,
+            "model_output": "<script>PRIVATE_MODEL_OUTPUT</script>",
+            "notice": "PRIVATE_RUNTIME_NOTICE",
+        }
+
+    def token_artifact(self):
+        payload = {
+            "format": "configward-token-pack-v1",
+            "notice": "PRIVATE_NOTICE",
+            "source_format": "configward-memory-context-v1",
+            "source_matched": 4, "source_included": 2, "source_omitted": 2,
+            "included": 1, "omitted": 1,
+            "records": [{"id": "1" * 32, "title": "PRIVATE_TITLE", "body": "PRIVATE_BODY"}],
+        }
+        wire = (json.dumps(payload, ensure_ascii=True, separators=(",", ":"), allow_nan=False)
+                + "\n").encode("ascii")
+        return {
+            "format": "configward-token-pack-report-v1", "notice": "PRIVATE_TOKEN_NOTICE",
+            "tokenizer_sha256": "d" * 64, "budget_tokens": 500,
+            "baseline_tokens": 600, "packed_tokens": 400, "saved_tokens": 200,
+            "mandatory_ids": ["1" * 32], "omitted_ids": ["2" * 32],
+            "payload_bytes": len(wire), "payload_sha256": hashlib.sha256(wire).hexdigest(),
+            "payload": payload,
+        }
+
+    def test_explicit_artifacts_are_summarized_without_private_contents(self):
+        self.write("AGENTS.md", "Run checks.")
+        runtime = self.write("runtime.json", json.dumps(self.runtime_artifact()))
+        memory = self.write("memory.json", json.dumps({
+            "format": "configward-semantic-context-v1",
+            "matched": 2, "included": 1, "omitted": 1, "considered": 5,
+            "records": [{"id": "1" * 32, "body": "PRIVATE_MEMORY"}],
+        }))
+        tokens = self.write("tokens.json", json.dumps(self.token_artifact()))
+        args = ("--runtime-result", str(runtime), "--memory-result", str(memory),
+                "--token-report", str(tokens))
+        with patch("configward_memory._connect", side_effect=AssertionError("Memory accessed")), \
+             patch("subprocess.Popen", side_effect=AssertionError("Process executed")), \
+             patch("socket.getaddrinfo", side_effect=AssertionError("DNS requested")):
+            code, raw, errors = self.cli(*args, "--json")
+            self.assertEqual((code, errors), (0, ""))
+            code, html, errors = self.cli(*args)
+            self.assertEqual((code, errors), (0, ""))
+        items = self.sections(json.loads(raw))
+        self.assertEqual(items["Agent Runtime results"]["metrics"]["Awaiting human review"], 1)
+        self.assertEqual(items["Memory retrieval"]["metrics"]["Considered"], 5)
+        self.assertEqual(items["Token optimization"]["metrics"]["Reported tokens saved"], 200)
+        for output in (raw, html):
+            self.assertNotIn("PRIVATE_", output)
+            self.assertNotIn("1" * 32, output)
+            self.assertNotIn("c" * 64, output)
+        self.assertIn("<details open>", html)
+        self.assertNotIn("<script", html)
+        self.assertIn("not recounted", raw)
+
+    def test_stopped_batch_is_incomplete_and_keeps_other_panels(self):
+        self.write("AGENTS.md", "Run checks.")
+        item = self.runtime_artifact()
+        batch = {
+            "format": "configward-runtime-batch-result-v1",
+            "approval_sha256": "d" * 64, "status": "stopped",
+            "results": [
+                {"task": "task-1", "provider": "codex", "ticket": "b" * 64,
+                 "status": "needs-human-review", "result": item},
+                {"task": "task-2", "provider": "claude", "ticket": "e" * 64,
+                 "status": "failed", "error": "PRIVATE_ERROR"},
+                {"task": "task-3", "provider": "codex", "ticket": "f" * 64,
+                 "status": "not-started"},
+            ],
+        }
+        path = self.write("runtime.json", json.dumps(batch))
+        code, raw, _ = self.cli("--runtime-result", str(path), "--json")
+        self.assertEqual(code, 2)
+        report = json.loads(raw)
+        items = self.sections(report)
+        self.assertTrue(report["review_incomplete"])
+        self.assertEqual(items["Diagnostics"]["state"], "reviewed")
+        self.assertEqual(items["Agent Runtime results"]["state"], "incomplete")
+        self.assertEqual(items["Agent Runtime results"]["metrics"]["Not started"], 1)
+        self.assertNotIn("PRIVATE_ERROR", raw)
+
+    def test_invalid_artifact_counts_and_payload_tampering_are_unavailable(self):
+        self.write("AGENTS.md", "Run checks.")
+        memory = self.write("memory.json", json.dumps({
+            "format": "configward-memory-context-v1",
+            "matched": True, "included": 0, "omitted": 0, "records": [],
+        }))
+        tokens = self.token_artifact()
+        tokens["payload"]["records"][0]["body"] = "PRIVATE_TAMPERED"
+        token_path = self.write("tokens.json", json.dumps(tokens))
+        report = dashboard.build_report(self.root, memory_path=memory, token_path=token_path)
+        self.assertTrue(report["review_incomplete"])
+        items = self.sections(report)
+        self.assertEqual(items["Memory retrieval"]["state"], "unavailable")
+        self.assertEqual(items["Token optimization"]["state"], "unavailable")
+        self.assertNotIn("PRIVATE_TAMPERED", json.dumps(report))
+
+    def test_mismatched_runtime_job_and_duplicate_json_are_refused(self):
+        self.write("AGENTS.md", "Run checks.")
+        path = self.write("runtime.json", json.dumps({
+            "format": "configward-runtime-batch-result-v1",
+            "approval_sha256": "d" * 64, "status": "needs-human-review",
+            "results": [{"task": "task-2", "provider": "codex", "ticket": "b" * 64,
+                         "status": "needs-human-review", "result": self.runtime_artifact()}],
+        }))
+        report = dashboard.build_report(self.root, runtime_path=path)
+        self.assertEqual(self.sections(report)["Agent Runtime results"]["state"], "unavailable")
+        bad = self.write("duplicate.json", '{"format":"a","format":"b"}')
+        report = dashboard.build_report(self.root, memory_path=bad)
+        self.assertEqual(self.sections(report)["Memory retrieval"]["state"], "unavailable")
+
+    def test_bounded_artifact_reader(self):
+        self.write("AGENTS.md", "Run checks.")
+        path = self.write("large.json", " " * (dashboard.MAX_ARTIFACT_BYTES + 1))
+        report = dashboard.build_report(self.root, runtime_path=path)
+        self.assertTrue(report["review_incomplete"])
+        self.assertEqual(self.sections(report)["Agent Runtime results"]["state"], "unavailable")
+
 
     def test_reject_file_as_project(self):
         path = self.write("AGENTS.md", "Review changes.")

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Extend the local dashboard with native expandable detail tables and explicit redacted summaries of Runtime, Memory retrieval and token-pack results. Validate imported counts, statuses and payload integrity without executing agents or loading models.
+
 - Add optional local tokenizer-based packing of explicit literal and semantic Memory context, with mandatory records, whole-record selection in source order, exact serialized payload token counts and SHA-256 digests, without rewriting stored content.
 - Preserve the dependency-free optimizer and add synthetic budget contracts plus actual local tokenizer validation in installed-package CI. Counts exclude provider framing, tool schemas and billing.
 
