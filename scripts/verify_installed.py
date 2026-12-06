@@ -14,7 +14,7 @@ import tempfile
 import tomllib
 
 
-TOOLS = ("scan", "doctor", "convert", "compare", "risk", "skills", "optimize",
+TOOLS = ("scan", "doctor", "convert", "compare", "migrate", "risk", "skills", "optimize",
          "memory", "workflow", "agents", "dashboard", "benchmark")
 
 
@@ -73,6 +73,16 @@ def verify(version):
         compared = report("compare", "--from", "claude", "--to", "codex", config, target)
         assert compared["status"] == "match" and compared["summary"]["matching"] == 1
         assert compared == json.loads(command("configward-compare", "--from", "claude", "--to", "codex", config, target))
+        review = root / "review"
+        review.mkdir()
+        candidate = review / target.name
+        target.write_bytes(b'[mcp_servers.demo]\ncommand = "old-demo"\n')
+        preview = report("migrate", "preview", config, target, candidate)
+        digest = preview["approval_sha256"]
+        assert preview["status"] == "ready-for-review" and not candidate.exists()
+        assert report("migrate", "export", config, target, candidate, "--approve", digest)["status"] == "verified-copy"
+        assert json.loads(command("configward-migrate", "verify", config, target, candidate, "--approve", digest))["status"] == "verified-copy"
+        assert tomllib.loads(candidate.read_text(encoding="utf-8"))["mcp_servers"]["demo"]["command"] == "demo-server"
         assert not report("risk", project, "--fail-on", "medium", "--json")["findings"]
         skill_report = report("skills", project, "--strict", "--json")
         assert skill_report["skills_checked"] == 1 and skill_report["coverage_complete"]
@@ -99,7 +109,7 @@ def verify(version):
         assert sorted(p.relative_to(project).as_posix() for p in project.rglob("*") if p.is_file()) == [
             ".mcp.json", "AGENTS.md", "skills/demo/SKILL.md"
         ]
-    print(f"Installed ConfigWard {version}: all 12 tools passed synthetic smoke tests.")
+    print(f"Installed ConfigWard {version}: all 13 tools passed synthetic smoke tests.")
 
 
 if __name__ == "__main__":

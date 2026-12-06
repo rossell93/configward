@@ -48,6 +48,16 @@ configward --tool compare --from claude --to codex .mcp.json .codex/config.toml
 
 Use `--allow-target-extra` only when additional target servers are intentionally out of scope. Exit 0 means matching supported literal fields within scope, 1 means drift, and 2 means invalid or incomplete comparison. Do not copy private values, guess unsupported settings or interpret a match as proof of safety. The command is absent from the published 0.4.0 package.
 
+## Prepare a verified portable migration (optional source preview)
+
+If `migrate` is listed, use it when the task requires a portable Claude-to-Codex migration into an existing target. Select a separate review directory and preview first:
+
+~~~sh
+configward --tool migrate preview .mcp.json .codex/config.toml review/config.toml
+~~~
+
+Review the proposal and obtain the required explicit approval before export. Use the reviewed digest with `export` and `verify`, as documented in the migration guide. Do not use it to bypass authorization or overwrite the original. Unsupported fields and ambiguous layouts need manual review. This command is absent from the published 0.4.0 package.
+
 ## Workflow and role coordination
 
 The following is a synthetic POSIX shell example. Replace the title and

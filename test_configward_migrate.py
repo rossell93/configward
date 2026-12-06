@@ -1,0 +1,232 @@
+"""Verified portable migration regressions; no external model or MCP server."""
+
+import contextlib
+import io
+import json
+from pathlib import Path
+import tempfile
+import tomllib
+import unittest
+from unittest.mock import patch
+
+import configward as core
+import configward_compare as compare
+import configward_convert as convert
+import configward_heal as heal
+import configward_migrate as migration
+
+
+REFERENCE = json.dumps({"mcpServers": {
+    "local": {"command": "demo-server", "args": ["--example"]},
+    "local-demo": {"type": "stdio", "command": "demo-server",
+                   "args": ["", "café", 'a"b', "C:\\demo\\path", "🚀"]},
+    "remote": {"type": "http", "url": "https://example.invalid/mcp"},
+}})
+TARGET = ('model_reasoning_effort = "medium"\n\n'
+          '# Preserve this unrelated server.\n'
+          '[mcp_servers.editor-index]\ncommand = "demo-index"\n'
+          'args = ["--workspace", "Editorial archive"]\nenabled = false\n\n'
+          '[mcp_servers.remote]\nurl = "https://old.example.invalid/mcp"\n\n'
+          '# Preserve this boundary comment.\n[tui]\nanimations = false\n')
+
+
+class MigrationTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name).resolve()
+        self.reference = root / ".mcp.json"
+        self.target = root / "config.toml"
+        review = root / "review"
+        review.mkdir()
+        self.copy = review / self.target.name
+        self.reference.write_bytes(REFERENCE.encode())
+        self.target.write_bytes(TARGET.encode())
+        self.paths = (self.reference, self.target, self.copy)
+
+    def preview(self):
+        return migration.preview(*self.paths)
+
+    def test_pilot_shape_detects_two_additions_and_one_replacement(self):
+        report, candidate = migration.candidate_text(REFERENCE, TARGET)
+        self.assertEqual(report["status"], "ready-for-review")
+        self.assertEqual(report["changes"], [
+            {"server": "local", "action": "add", "fields": []},
+            {"server": "local-demo", "action": "add", "fields": []},
+            {"server": "remote", "action": "replace", "fields": ["url"]},
+        ])
+        self.assertEqual(report["preserved_target_only_servers"], 1)
+        self.assertEqual(report["preserved_target_settings"], 2)
+        old, new = tomllib.loads(TARGET), tomllib.loads(candidate)
+        self.assertEqual(new["mcp_servers"]["editor-index"], old["mcp_servers"]["editor-index"])
+        self.assertEqual(new["tui"], old["tui"])
+        self.assertEqual(new["model_reasoning_effort"], old["model_reasoning_effort"])
+        self.assertIn('# Preserve this boundary comment.\n[tui]\nanimations = false\n', candidate)
+        self.assertEqual(compare.compare(REFERENCE, candidate, "claude", "codex",
+                                         allow_target_extra=True)["status"], "match")
+        self.assertNotIn("old.example.invalid", json.dumps(report))
+        self.assertNotIn("Editorial archive", json.dumps(report))
+
+    def test_exact_unicode_arguments_preserved(self):
+        _, candidate = migration.candidate_text(REFERENCE, TARGET)
+        args = tomllib.loads(candidate)["mcp_servers"]["local-demo"]["args"]
+        self.assertEqual(args, ["", "café", 'a"b', "C:\\demo\\path", "🚀"])
+
+    def test_no_change_keeps_original_bytes_and_has_no_approval(self):
+        _, candidate = migration.candidate_text(REFERENCE, TARGET)
+        self.target.write_bytes(candidate.encode())
+        report = self.preview()
+        self.assertEqual(report["status"], "no-change")
+        self.assertIsNone(report["approval_sha256"])
+        with self.assertRaises(migration.MigrationError):
+            migration.export(*self.paths, approval=None)
+        self.assertFalse(self.copy.exists())
+
+    def test_export_and_verify_preserve_originals_bom_and_crlf(self):
+        original = heal.BOM + TARGET.replace("\n", "\r\n").encode()
+        self.target.write_bytes(original)
+        before = self.reference.read_bytes(), self.target.read_bytes()
+        report = self.preview()
+        self.assertEqual(report, self.preview())
+        self.assertFalse(self.copy.exists())
+        result = migration.export(*self.paths, approval=report["approval_sha256"])
+        self.assertEqual(result["status"], "verified-copy")
+        raw = self.copy.read_bytes()
+        self.assertTrue(raw.startswith(heal.BOM))
+        self.assertNotIn(b"\n", raw.replace(b"\r\n", b""))
+        self.assertEqual(result["candidate_sha256"], migration._digest(raw))
+        self.assertEqual(migration.verify(*self.paths, approval=report["approval_sha256"])["status"],
+                         "verified-copy")
+        self.assertEqual((self.reference.read_bytes(), self.target.read_bytes()), before)
+
+    def test_approval_binds_both_inputs_and_destination(self):
+        digest = self.preview()["approval_sha256"]
+        self.reference.write_bytes(REFERENCE.encode() + b"\n")
+        with self.assertRaises(migration.MigrationError):
+            migration.export(*self.paths, approval=digest)
+        self.reference.write_bytes(REFERENCE.encode())
+        self.target.write_bytes(TARGET.encode() + b"\n")
+        with self.assertRaises(migration.MigrationError):
+            migration.export(*self.paths, approval=digest)
+        self.target.write_bytes(TARGET.encode())
+        other = self.copy.parent / "other"
+        other.mkdir()
+        with self.assertRaises(migration.MigrationError):
+            migration.export(self.reference, self.target, other / self.target.name, approval=digest)
+        self.assertFalse(self.copy.exists())
+
+    def test_no_overwrites_or_inplace_publication(self):
+        digest = self.preview()["approval_sha256"]
+        self.copy.write_bytes(b"existing private output")
+        with self.assertRaises(heal.RepairError):
+            migration.export(*self.paths, approval=digest)
+        self.assertEqual(self.copy.read_bytes(), b"existing private output")
+        with self.assertRaises(migration.MigrationError):
+            migration.preview(self.reference, self.target, self.target)
+        with self.assertRaises(migration.MigrationError):
+            migration.preview(self.reference, self.target, self.copy.with_name("wrong.toml"))
+
+    def test_verify_rejects_tampered_copy(self):
+        digest = self.preview()["approval_sha256"]
+        migration.export(*self.paths, approval=digest)
+        self.copy.write_bytes(self.copy.read_bytes() + b"\n")
+        with self.assertRaises(heal.RepairError):
+            migration.verify(*self.paths, approval=digest)
+
+    def test_matching_entry_with_unusual_layout_is_left_unchanged(self):
+        source = json.dumps({"mcpServers": {"demo": {"command": "demo"},
+                                            "other": {"command": "other"}}})
+        target = 'mcp_servers.demo.command = "demo"\n'
+        _, candidate = migration.candidate_text(source, target)
+        self.assertTrue(candidate.startswith(target))
+        self.assertEqual(tomllib.loads(candidate)["mcp_servers"]["demo"], {"command": "demo"})
+
+    def test_changed_nonflat_or_quoted_layout_is_refused(self):
+        source = json.dumps({"mcpServers": {"demo": {"command": "new"}}})
+        for target in (
+            'mcp_servers.demo.command = "old"\n',
+            'mcp_servers = {demo = {command = "old"}}\n',
+            '[mcp_servers."demo"]\ncommand = "old"\n',
+            '[mcp_servers.demo]\ncommand = "old"\n[mcp_servers.demo.env]\n',
+            '[mcp_servers.demo]\ncommand = "old"\nargs = [\n["unsupported"]\n]\n',
+        ):
+            with self.subTest(target=target), self.assertRaises(
+                    (migration.MigrationError, convert.ConversionError, compare.CompareError)):
+                migration.candidate_text(source, target)
+
+    def test_multiline_strings_cannot_be_mistaken_for_real_headers(self):
+        source = json.dumps({"mcpServers": {"demo": {"command": "new"}}})
+        target = ('notes = """\n[mcp_servers.demo]\ncommand = "old"\n"""\n'
+                  '[mcp_servers.demo]\ncommand = "old"\n')
+        with self.assertRaises(migration.MigrationError):
+            migration.candidate_text(source, target)
+
+    def test_nonportable_options_and_literal_maps_cannot_be_removed(self):
+        for source_entry, target in (
+            ({"command": "demo", "env": {"TOKEN": "PRIVATE_VALUE"}},
+             '[mcp_servers.demo]\ncommand = "old"\n'),
+            ({"command": "demo"},
+             '[mcp_servers.demo]\ncommand = "old"\nenabled = false\n'),
+            ({"command": "demo"},
+             '[mcp_servers.demo]\ncommand = "old"\n[mcp_servers.demo.env]\nTOKEN = "PRIVATE_VALUE"\n'),
+            ({"type": "http", "url": "https://example.invalid/mcp", "headers": {"X-Key": "private"}},
+             '[mcp_servers.demo]\nurl = "https://old.example.invalid/mcp"\n'),
+        ):
+            source = json.dumps({"mcpServers": {"demo": source_entry}})
+            with self.assertRaises((migration.MigrationError, convert.ConversionError)) as error:
+                migration.candidate_text(source, target)
+            self.assertNotIn("PRIVATE_VALUE", str(error.exception))
+
+    def test_additions_to_empty_map_and_transport_change(self):
+        source = json.dumps({"mcpServers": {"demo": {"command": "demo"}}})
+        _, added = migration.candidate_text(source, "[mcp_servers]\n")
+        self.assertEqual(tomllib.loads(added)["mcp_servers"]["demo"]["command"], "demo")
+        _, changed = migration.candidate_text(
+            source, '[mcp_servers.demo]\nurl = "https://example.invalid/mcp"\n')
+        self.assertNotIn("url", tomllib.loads(changed)["mcp_servers"]["demo"])
+
+    def test_unrelated_values_must_preserve_types(self):
+        self.assertFalse(migration._same({"a": False}, {"a": 0}))
+        self.assertFalse(migration._same([1], [1.0]))
+        self.assertTrue(migration._same({"a": [True, "x"]}, {"a": [True, "x"]}))
+        source = json.dumps({"mcpServers": {"demo": {"command": "new"}}})
+        target = 'unrelated = false\n[mcp_servers.demo]\ncommand = "old"\n'
+        # Candidate-only full-document check catches accidental collateral edits.
+        original = migration._block
+        def damaged(*args, **kwargs):
+            start, end, replacement = original(*args, **kwargs)
+            return 0, end, "unrelated = 0\n" + replacement
+        with patch.object(migration, "_block", side_effect=damaged), \
+             self.assertRaisesRegex(migration.MigrationError, "unrelated TOML"):
+            migration.candidate_text(source, target)
+
+    def test_cli_dispatch_preview_export_verify_and_no_execution(self):
+        args = [str(path) for path in self.paths]
+        def call(command, *extra):
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = core.main(["--tool", "migrate", command, *args, *extra])
+            return code, out.getvalue(), err.getvalue()
+
+        with patch("subprocess.Popen", side_effect=AssertionError("Process launched")), \
+             patch("socket.getaddrinfo", side_effect=AssertionError("Network requested")):
+            code, out, err = call("preview")
+            self.assertEqual((code, err), (0, ""))
+            digest = json.loads(out)["approval_sha256"]
+            code, out, _ = call("export", "--approve", "wrong")
+            self.assertEqual((code, out), (2, ""))
+            for action in ("export", "verify"):
+                code, out, err = call(action, "--approve", digest)
+                self.assertEqual((code, err), (0, ""))
+                self.assertEqual(json.loads(out)["status"], "verified-copy")
+        self.assertEqual(self.target.read_bytes(), TARGET.encode())
+
+    def test_invalid_syntax_and_recognized_credentials_block(self):
+        for source in ('{"mcpServers":{},"mcpServers":{}}',
+                       json.dumps({"mcpServers": {"demo": {"command": "ghp_" + "Z" * 30}}})):
+            with self.assertRaises(compare.CompareError):
+                migration.candidate_text(source, TARGET)
+
+
+if __name__ == "__main__":
+    unittest.main()
