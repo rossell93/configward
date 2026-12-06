@@ -1,0 +1,234 @@
+"""Quality gate regression tests with synthetic JUnit and local artifacts."""
+import contextlib
+import copy
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import configward_quality_gate as gate
+import configward_workflow as workflow
+
+
+PASS = b'<testsuite tests="2" failures="0" errors="0" skipped="0"><testcase name="a"/><testcase name="b"/></testsuite>'
+FAIL = b'<testsuite tests="3" failures="1" errors="1" skipped="1"><testcase name="a"><failure>PRIVATE_FAILURE</failure></testcase><testcase name="b"><error>PRIVATE_ERROR</error></testcase><testcase name="c"><skipped/></testcase></testsuite>'
+
+
+class QualityGateTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.revision = "a" * 40
+        self.policy = {"format": gate.POLICY_FORMAT, "require_workflow_complete": False,
+                       "checks": [{"id": "unit", "min_passed": 2, "max_skipped": 0}]}
+        self.report = self.write("unit.xml", PASS)
+        self.paths = {"unit": self.report}
+
+    def write(self, name, raw):
+        path = self.root / name
+        path.write_bytes(raw)
+        return path
+
+    def raw(self):
+        return json.dumps(self.policy, ensure_ascii=True).encode("ascii")
+
+    def seal(self, **kwargs):
+        return gate.seal(self.raw(), self.revision, self.paths, **kwargs)
+
+    def check(self, manifest=None, **kwargs):
+        return gate.check(self.raw(), manifest if manifest is not None else self.seal(),
+                          self.revision, self.paths, **kwargs)
+
+    def cli(self, args):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = gate.main(args)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_junit_recounts_all_supported_outcomes(self):
+        raw = b'''<testsuites tests="4" failures="1" errors="1" skipped="1">
+          <testsuite name="first" tests="2" failures="1">
+            <testcase name="a" classname="example" time="0.1"/>
+            <testcase name="b"><failure>failure text</failure></testcase>
+          </testsuite>
+          <testsuite name="second" tests="2" errors="1" skipped="1">
+            <properties><property name="key" value="value"/></properties>
+            <testcase name="a"><error/></testcase>
+            <testcase name="b"><skipped/></testcase>
+            <system-out>output</system-out>
+          </testsuite>
+        </testsuites>'''
+        self.assertEqual(gate.junit_counts(raw),
+                         {"tests": 4, "passed": 1, "failures": 1, "errors": 1, "skipped": 1})
+        self.assertEqual(gate.junit_counts(PASS)["passed"], 2)
+
+    def test_junit_rejects_ambiguous_or_malformed_outcomes(self):
+        for raw in (
+            b'<testsuite tests="2"><testcase name="a"/></testsuite>',
+            b'<testsuite failures="0"><testcase name="a"><failure/></testcase></testsuite>',
+            b'<testsuite><testcase name="a"/><testcase name="a"/></testsuite>',
+            b'<testsuite><testcase name=""/></testsuite>',
+            b'<testsuite><testcase name="a"><failure/><skipped/></testcase></testsuite>',
+            b'<testsuite><testcase name="a"><rerunFailure/></testcase></testsuite>',
+            b'<testsuite><testcase name="a" status="notrun"/></testsuite>',
+            b'<testsuite><testcase name="a"><system-out><failure/></system-out></testcase></testsuite>',
+            b'<testsuite><testcase name="a"><failure><skipped/></failure></testcase></testsuite>',
+            b'<testsuite><testsuite><testcase name="a"/></testsuite></testsuite>',
+            b'<testsuite disabled="1"><testcase name="a"/></testsuite>',
+            b'<!DOCTYPE testsuite [<!ENTITY x "x">]><testsuite><testcase name="&x;"/></testsuite>',
+            b'<testsuites/>', b'<other/>', b'<testsuite>', b'\xff',
+        ):
+            with self.subTest(raw=raw[:80]), self.assertRaises(gate.GateError):
+                gate.junit_counts(raw)
+
+    def test_empty_suite_cannot_pass_minimum_threshold(self):
+        self.report.write_bytes(b'<testsuite tests="0"/>')
+        row = self.check()["checks"][0]
+        self.assertEqual(row["status"], "blocked")
+        self.assertEqual(row["reasons"], ["insufficient-passed"])
+        self.assertEqual(row["counts"]["tests"], 0)
+
+    def test_policy_requires_unique_checks_and_positive_test_minimum(self):
+        for modify in (
+            lambda p: p.update(require_workflow_complete=1),
+            lambda p: p.update(checks=[]),
+            lambda p: p["checks"].append(p["checks"][0]),
+            lambda p: p["checks"][0].update(min_passed=0),
+            lambda p: p["checks"][0].update(max_skipped=True),
+            lambda p: p["checks"][0].update(id="../outside"),
+        ):
+            candidate = copy.deepcopy(self.policy)
+            modify(candidate)
+            with self.assertRaises(gate.GateError):
+                gate.validate_policy(candidate)
+
+    def test_seal_and_check_pass_and_bind_exact_bytes(self):
+        manifest = self.seal()
+        self.assertEqual(manifest["policy_sha256"], hashlib.sha256(self.raw()).hexdigest())
+        self.assertEqual(manifest["reports"][0]["sha256"], hashlib.sha256(PASS).hexdigest())
+        result = self.check(manifest)
+        self.assertEqual(result["status"], "passed")
+        self.assertEqual(result["workflow"], "not-requested")
+        self.assertEqual(result["checks"][0]["counts"]["passed"], 2)
+        self.assertEqual(self.report.read_bytes(), PASS)
+
+    def test_revision_and_policy_mismatch_block_before_reading_reports(self):
+        manifest = self.seal()
+        raw = self.raw() + b"\n"
+        with patch.object(gate, "_read", side_effect=AssertionError("Unexpected read")):
+            result = gate.check(raw, manifest, "b" * 40, self.paths)
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual(result["reasons"], ["revision-mismatch", "policy-digest-mismatch"])
+        self.assertEqual(result["checks"][0]["reasons"], ["binding-mismatch"])
+
+    def test_modified_missing_and_invalid_artifacts_block(self):
+        manifest = self.seal()
+        self.report.write_bytes(PASS + b"\n")
+        self.assertEqual(self.check(manifest)["checks"][0]["reasons"], ["report-digest-mismatch"])
+        result = gate.check(self.raw(), manifest, self.revision, {})
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual(result["checks"][0]["reasons"], ["report-missing"])
+        self.report.write_bytes(b'<testsuite>')
+        self.assertEqual(self.check()["checks"][0]["reasons"], ["report-invalid"])
+        manifest = gate.seal(self.raw(), self.revision, {})
+        self.assertEqual(self.check(manifest)["checks"][0]["reasons"], ["report-missing"])
+
+    def test_failure_error_skip_and_minimum_gate_without_log_disclosure(self):
+        self.report.write_bytes(FAIL)
+        result = self.check()
+        row = result["checks"][0]
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual(row["reasons"], ["test-failure-or-error", "insufficient-passed",
+                                           "skip-limit-exceeded"])
+        self.assertEqual(row["counts"]["failures"], 1)
+        self.assertEqual(row["counts"]["errors"], 1)
+        self.assertNotIn("PRIVATE_", json.dumps(result))
+
+    def test_all_required_checks_must_pass(self):
+        self.policy["checks"].append({"id": "integration", "min_passed": 1, "max_skipped": 0})
+        second = self.write("integration.xml", FAIL)
+        self.paths["integration"] = second
+        result = self.check()
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual([x["status"] for x in result["checks"]], ["passed", "blocked"])
+        second.write_bytes(PASS)
+        self.assertEqual(self.check()["status"], "passed")
+
+    def test_workflow_requires_complete_recorded_plan_and_current_bytes(self):
+        self.policy["require_workflow_complete"] = True
+        plan = workflow.new_plan("Synthetic task", profile="standard",
+                                 acceptance=["Check the result."])
+        path = self.write("workflow.json", workflow._encode(plan).encode("ascii"))
+        manifest = self.seal(plan_path=path)
+        result = self.check(manifest, plan_path=path)
+        self.assertEqual(result["reasons"], ["workflow-incomplete"])
+        self.assertEqual(self.check(manifest)["reasons"], ["workflow-missing"])
+        for phase in workflow.PHASES["standard"]:
+            plan = workflow.record(plan, "task-1", phase, "PRIVATE_EVIDENCE")
+        path.write_bytes(workflow._encode(plan).encode("ascii"))
+        self.assertEqual(self.check(manifest, plan_path=path)["reasons"],
+                         ["workflow-digest-mismatch"])
+        manifest = self.seal(plan_path=path)
+        result = self.check(manifest, plan_path=path)
+        self.assertEqual(result["status"], "passed")
+        self.assertEqual(result["workflow"], "recorded-complete")
+        self.assertNotIn("PRIVATE_EVIDENCE", json.dumps(result))
+
+    def test_invalid_manifest_and_report_selection_refused(self):
+        original = self.seal()
+        for modify in (
+            lambda m: m.update(revision="short"),
+            lambda m: m["reports"].append(m["reports"][0]),
+            lambda m: m["reports"][0].update(id="unknown"),
+            lambda m: m.update(workflow_sha256="b" * 64),
+            lambda m: m["reports"][0].update(sha256=None),
+        ):
+            candidate = copy.deepcopy(original)
+            modify(candidate)
+            with self.assertRaises(gate.GateError):
+                self.check(candidate)
+        with self.assertRaises(gate.GateError):
+            gate.check(self.raw(), original, self.revision, {"unexpected": self.report})
+
+    def test_bounded_reader_and_nonregular_or_hardlinked_leaves(self):
+        with self.assertRaises(gate.GateError):
+            gate._read(self.report, 1)
+        with self.assertRaises(gate.GateError):
+            gate._read(self.root, gate.MAX_REPORT_BYTES)
+        link = self.root / "hardlink.xml"
+        try:
+            os.link(self.report, link)
+        except (OSError, NotImplementedError):
+            return  # The regular-file checks above still run on this platform.
+        with self.assertRaises(gate.GateError):
+            gate._read(link, gate.MAX_REPORT_BYTES)
+
+    def test_cli_exit_codes_and_no_commands_or_network(self):
+        policy = str(self.write("policy.json", self.raw()))
+        args = ["--revision", self.revision, "--report", "unit=" + str(self.report)]
+        with patch("subprocess.Popen", side_effect=AssertionError("Process launched")), \
+             patch("socket.getaddrinfo", side_effect=AssertionError("Network requested")):
+            code, out, err = self.cli(["seal", policy, *args])
+            self.assertEqual((code, err), (0, ""))
+            manifest = str(self.write("evidence.json", out.encode("ascii")))
+            code, out, err = self.cli(["check", policy, manifest, *args])
+            self.assertEqual((code, err), (0, ""))
+            self.assertEqual(json.loads(out)["status"], "passed")
+            code, out, err = self.cli(["check", policy, manifest, "--revision", self.revision])
+            self.assertEqual((code, err), (1, ""))
+            self.assertEqual(json.loads(out)["status"], "blocked")
+            code, out, _ = self.cli(["check", policy, manifest, *args,
+                                      "--report", "unit=" + str(self.report)])
+            self.assertEqual((code, out), (2, ""))
+            self.write("evidence.json", b'{"format":1,"format":2}')
+            code, out, _ = self.cli(["check", policy, manifest, *args])
+            self.assertEqual((code, out), (2, ""))
+
+
+if __name__ == "__main__":
+    unittest.main()
