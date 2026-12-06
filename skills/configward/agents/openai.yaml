@@ -1,0 +1,4 @@
+interface:
+  display_name: "ConfigWard"
+  short_description: "Develop and review software with verified evidence"
+  default_prompt: "Use $configward to complete this development task and report the checks actually run."

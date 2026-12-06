@@ -6,7 +6,26 @@
 
 [![PyPI](https://img.shields.io/pypi/v/rossellforge-configward)](https://pypi.org/project/rossellforge-configward/) [![Tests](https://github.com/rossell93/configward/actions/workflows/tests.yml/badge.svg)](https://github.com/rossell93/configward/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 
-ConfigWard is an experimental, local-first toolkit for AI coding agents. Inspect agent instructions, skills and MCP configuration; review risks, plan changes and preserve explicit local project knowledge. The core review tools do not require API keys or make network calls. They have no third-party runtime dependencies; advanced skill validation and the native local MCP server use optional dependencies.
+ConfigWard provides a standalone coding-agent skill and an optional, experimental local-first CLI. The skill guides scoped development, testing and review using the agent's available tools. It requires neither Superpowers nor the ConfigWard CLI. The CLI adds checks for agent instructions, skills and MCP configuration, risk review, planning and explicit local project knowledge. Its core review tools do not require API keys or make network calls. They have no third-party runtime dependencies; advanced skill validation and the native local MCP server use optional dependencies.
+
+To use the skill alone, start with [Install the ConfigWard skill](#install-the-configward-skill). The CLI installation below is optional for that workflow.
+
+## Install the ConfigWard skill
+
+The first-party [`configward`](skills/configward/SKILL.md) skill, version **0.3.0**, includes a self-contained development guide and an optional command reference for the 0.5.0 CLI. It works independently of other skills. With an agent that supports GitHub skill installation, select the intended project and ask:
+
+> Instala el skill ConfigWard desde https://github.com/rossell93/configward, carpeta skills/configward
+
+Use a reviewed repository revision containing that folder and install its complete contents. This request is an instruction to the hosting agent; supported installation flows and discovery depend on the client.
+
+Alternatively, from a reviewed checkout, preview and install into one existing trusted project:
+
+~~~sh
+python scripts/install_skill.py --project /path/to/project --client codex
+python scripts/install_skill.py --project /path/to/project --client codex --apply
+~~~
+
+Use `$configward` in Codex or `/configward` in Claude Code; select `--client claude` for its project installation. The installer copies five bundled resources without downloading packages or changing agent permissions. It refuses to overwrite an existing `configward` or `configward-development` skill for the selected client. Existing legacy installations keep working; see the [integration guide](docs/agent-integration.md) for migration, optional CLI checks and platform support.
 
 ## Interactive demo
 
@@ -14,7 +33,7 @@ The browser playground is available in [`docs/`](docs/). To run it locally, use 
 
 The browser also offers a [local MCP converter](https://rossell93.github.io/configward/#converter) for a narrower, MCP-only subset of the Python converter. It rejects duplicate JSON keys, unsupported TOML syntax and incompatible fields, rather than silently dropping settings. Never paste real credentials into an online tool.
 
-## Install
+## Install the ConfigWard CLI
 
 To install the current checkout on Windows, macOS or Linux, run the following command from its root with Python 3.11 or newer. It creates a fresh `.venv` and prints the path to the verified `configward` executable.
 
@@ -52,15 +71,6 @@ configward --tool benchmark run --require-exact
 ~~~
 
 Existing standalone entry points remain compatible. The original `configward .` scanner syntax is unchanged; `--tool NAME` is an explicit opt-in prefix, not automatic interpretation of project paths. See the [tool reference](docs/tools.md) for names and their limitations. The compare, migrate, orchestrate and assist commands are included in the prepared 0.5.0 distribution and are not included in 0.4.0.
-
-## Coding-agent integration (0.5.0 alpha preview)
-
-The first-party `configward-development` skill teaches Codex and Claude Code to use the reviewed 0.5.0 CLI. Preview and explicitly install it into one project with the reviewed source installer; no global installation, package download, permission change or overwrite. See the [integration guide](docs/agent-integration.md).
-
-~~~sh
-python scripts/install_skill.py --project /path/to/project --client codex
-python scripts/install_skill.py --project /path/to/project --client codex --apply
-~~~
 
 ## Native MCP integration (0.5.0 alpha preview)
 

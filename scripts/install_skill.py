@@ -8,9 +8,12 @@ import stat
 import sys
 
 
-NAME = "configward-development"
+NAME = "configward"
+LEGACY_NAME = "configward-development"
 CLIENTS = {"codex": ".agents", "claude": ".claude"}
-FILES = ("LICENSE.txt", "references/commands.md", "SKILL.md")
+DIRECTORIES = ("references", "agents")
+FILES = ("LICENSE.txt", "references/commands.md", "references/development.md",
+         "agents/openai.yaml", "SKILL.md")
 SOURCE = Path(__file__).resolve().parents[1] / "skills" / NAME
 MAX_FILE_BYTES = 64_000
 
@@ -44,7 +47,8 @@ def _directory(path, *, required):
 def _bundle(source):
     source = Path(source)
     _directory(source, required=True)
-    _directory(source / "references", required=True)
+    for relative in DIRECTORIES:
+        _directory(source / relative, required=True)
     result = {}
     for relative in FILES:
         path = source / relative
@@ -76,6 +80,9 @@ def install(project, client, *, apply=False, source=SOURCE):
     target = skills / NAME
     for directory in (parent, skills):
         _directory(directory, required=False)
+    if _info(skills / LEGACY_NAME) is not None:
+        raise InstallError("A legacy configward-development skill already exists. Review and back it up "
+                           "outside the client's skill directories before migrating; no automatic replacement is supported.")
     if _info(target) is not None:
         raise InstallError("The target skill already exists. Review it manually; no overwrite is supported.")
     report = {
@@ -90,7 +97,7 @@ def install(project, client, *, apply=False, source=SOURCE):
 
     created_dirs, created_files = [], []
     try:
-        for directory in (parent, skills, target, target / "references"):
+        for directory in (parent, skills, target, *(target / name for name in DIRECTORIES)):
             if directory in (parent, skills) and _directory(directory, required=False):
                 continue
             # Exclusive mkdir for the new skill; never reuse an existing target.
