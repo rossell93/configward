@@ -101,6 +101,18 @@ class RuntimeTests(unittest.TestCase):
             with self.subTest(raw=raw[:40]), self.assertRaises(runtime.RuntimeError):
                 runtime.parse_events(raw)
 
+    def test_parse_preserves_literal_unicode_line_separators_in_messages(self):
+        for separator in ("\u0085", "\u2028", "\u2029"):
+            message = "First line" + separator + "Second line"
+            for newline in ("\n", "\r\n"):
+                with self.subTest(separator=ascii(separator), newline=repr(newline)):
+                    raw = (newline.join(json.dumps(item, ensure_ascii=False) for item in [
+                        {"type": "item.completed",
+                         "item": {"type": "agent_message", "text": message}},
+                        {"type": "turn.completed"},
+                    ]) + newline).encode("utf-8")
+                    self.assertEqual(runtime.parse_events(raw), message)
+
     def test_model_output_secret_and_size_limits(self):
         for value in ("ghp_" + "Z" * 30, "x" * (runtime.MAX_MESSAGE + 1)):
             with self.assertRaises(runtime.RuntimeError):

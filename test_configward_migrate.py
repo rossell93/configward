@@ -185,6 +185,17 @@ class MigrationTests(unittest.TestCase):
             source, '[mcp_servers.demo]\nurl = "https://example.invalid/mcp"\n')
         self.assertNotIn("url", tomllib.loads(changed)["mcp_servers"]["demo"])
 
+    def test_migration_preserves_unrelated_nan_values(self):
+        source = json.dumps({"mcpServers": {"demo": {"command": "new"}}})
+        for literal in ("nan", "+nan", "-nan"):
+            with self.subTest(literal=literal):
+                unrelated = f"calibration = {{samples = [2.5, {literal}]}} # Keep this setting.\n"
+                target = unrelated + '[mcp_servers.demo]\ncommand = "old"\n'
+                report, candidate = migration.candidate_text(source, target)
+                self.assertEqual(report["status"], "ready-for-review")
+                self.assertTrue(candidate.startswith(unrelated))
+                self.assertEqual(tomllib.loads(candidate)["mcp_servers"]["demo"]["command"], "new")
+
     def test_unrelated_values_must_preserve_types(self):
         self.assertFalse(migration._same({"a": False}, {"a": 0}))
         self.assertFalse(migration._same([1], [1.0]))

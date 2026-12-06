@@ -3,6 +3,7 @@
 import argparse
 import copy
 import hashlib
+import math
 import os
 from pathlib import Path
 import re
@@ -45,6 +46,8 @@ def _same(left, right):
         return left.keys() == right.keys() and all(_same(left[k], right[k]) for k in left)
     if isinstance(left, list):
         return len(left) == len(right) and all(_same(a, b) for a, b in zip(left, right))
+    if isinstance(left, float) and math.isnan(left):
+        return math.isnan(right) and math.copysign(1.0, left) == math.copysign(1.0, right)
     return left == right
 
 
