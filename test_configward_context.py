@@ -1,0 +1,306 @@
+"""Context intelligence tests use synthetic memory and local tokenizers only."""
+
+import contextlib
+import copy
+import hashlib
+import io
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import configward_context as context
+import configward_memory as memory
+import configward_runtime as runtime
+import configward_semantic as semantic
+import configward_token_pack as token_pack
+import configward_workflow as workflow
+
+
+class CharacterTokenizer:
+    """Synthetic token counter; not a provider tokenizer."""
+    def encode(self, text, *, add_special_tokens):
+        if add_special_tokens:
+            raise AssertionError("Unexpected special tokens")
+        return type("Encoding", (), {"ids": range(len(text))})()
+
+
+class SyntheticEncoder:
+    """Hand-authored semantic scores; not measured language quality."""
+    def encode_query(self, texts, **kwargs):
+        return [[1.0, 0.0] for _ in texts]
+
+    def encode_document(self, texts, **kwargs):
+        return [[1.0, 0.0] if "related" in context._terms(text) else [0.0, 1.0]
+                for text in texts]
+
+
+class ContextTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.home = self.root / "home"
+        self.project = self.root / "project"
+        self.other = self.root / "other"
+        self.model = self.root / "model"
+        for path in (self.home, self.project, self.other, self.model):
+            path.mkdir()
+        (self.model / "modules.json").write_text("[]", encoding="utf-8")
+        home = patch.object(Path, "home", return_value=self.home)
+        home.start()
+        self.addCleanup(home.stop)
+        self.tokenizer = self.root / "tokenizer.json"
+        self.fake_digest = "a" * 64
+        self.actual_loader = token_pack._load_tokenizer
+        fake = patch.object(token_pack, "_load_tokenizer",
+                            return_value=(CharacterTokenizer(), self.fake_digest))
+        self.load = fake.start()
+        self.addCleanup(fake.stop)
+        self.plan = workflow.new_plan("Review a synthetic task", acceptance=["Explain the risks."])
+
+    def add(self, title, body, kind="decision", project=None):
+        return memory.add(project or self.project, kind, title, body)["id"]
+
+    def prepare(self, query="needle", **kwargs):
+        return context.prepare(self.plan, "task-1", self.project, query, self.tokenizer,
+                               prompt_budget=kwargs.pop("prompt_budget", 262144), **kwargs)
+
+    def extract(self, report):
+        return context.extract(self.plan, "task-1", report, self.tokenizer)
+
+    @staticmethod
+    def included(report):
+        return [r["id"] for r in report["payload"]["records"]]
+
+    @staticmethod
+    def reasons(report):
+        return {r["id"]: r["reason"] for r in report["decisions"]}
+
+    def test_explicit_project_filter_and_literal_word_relevance(self):
+        selected = self.add("Guidance", "needle and useful details")
+        self.add("Other", "needles and unrelated material")
+        self.add("Different project", "needle", project=self.other)
+        self.add("Wrong kind", "needle", kind="note")
+        report = self.prepare(kind="decision")
+        self.assertEqual(self.included(report), [selected])
+        self.assertEqual(report["considered_records"], 2)
+        self.assertEqual(report["eligible_candidates"], 1)
+        self.assertEqual(report["method"], "lexical")
+        self.assertNotIn("Different project", json.dumps(report))
+
+    def test_hybrid_fuses_lexical_and_semantic_rankings(self):
+        lexical = self.add("Literal", "needle")
+        meaning = self.add("Meaning", "related")
+        both = self.add("Combined", "needle related")
+        self.add("Unrelated", "something else")
+        with patch.object(semantic, "_load_model", return_value=SyntheticEncoder()) as load:
+            report = self.prepare(model_dir=self.model)
+        load.assert_called_once_with(self.model.resolve())
+        self.assertEqual(report["method"], "hybrid")
+        self.assertEqual(self.included(report)[0], both)
+        self.assertEqual(set(self.included(report)), {lexical, meaning, both})
+        decisions = {row["id"]: row for row in report["decisions"]}
+        self.assertIsNone(decisions[meaning]["lexical_rank"])
+        self.assertIsNone(decisions[lexical]["semantic_rank"])
+
+    def test_mandatory_records_outside_query_are_preserved(self):
+        required = self.add("Policy", "Never store private credentials.")
+        match = self.add("Relevant", "needle")
+        report = self.prepare(keep=[required])
+        self.assertEqual(self.included(report), [required, match])
+        self.assertEqual(self.reasons(report)[required], "mandatory")
+        self.assertEqual(report["mandatory_ids"], [required])
+        with self.assertRaises(memory.StoreError):
+            self.prepare(keep=[required], kind="fact")
+        other = self.add("Other", "needle", project=self.other)
+        with self.assertRaises(memory.StoreError):
+            self.prepare(keep=[other])
+
+    def test_opt_in_exact_deduplication_preserves_all_mandatory_ids(self):
+        first = self.add("Guidance", "needle")
+        second = self.add("Guidance", "needle")
+        duplicate = self.add("Guidance", "needle")
+        different = self.add("Guidance", "needle additional detail")
+        other_kind = self.add("Guidance", "needle", kind="note")
+        self.assertEqual(len(self.included(self.prepare())), 5)
+        report = self.prepare(keep=[first, second], dedupe=True)
+        self.assertEqual(set(self.included(report)), {first, second, different, other_kind})
+        self.assertEqual(self.reasons(report)[duplicate], "exact-duplicate")
+        self.assertEqual(report["omitted_candidates"], 1)
+
+    def test_complete_prompt_budget_skips_large_match_and_keeps_small_one(self):
+        small = self.add("Small", "needle")
+        baseline = self.prepare()
+        large = self.add("needle", "needle " + "x" * 5000)
+        report = self.prepare(prompt_budget=baseline["prompt_tokens"])
+        self.assertEqual(self.included(report), [small])
+        self.assertEqual(self.reasons(report)[large], "prompt-token-budget")
+        self.assertEqual(report["prompt_tokens"], baseline["prompt_tokens"])
+
+    def test_byte_budget_measures_exact_serialization_of_unicode(self):
+        small = self.add("Small", "needle café 汉字")
+        baseline = self.prepare()
+        large = self.add("needle", "needle " + "漢" * 1500)
+        report = self.prepare(context_budget=baseline["context_bytes"])
+        self.assertEqual(self.included(report), [small])
+        self.assertEqual(self.reasons(report)[large], "context-byte-budget")
+        wire = self.extract(report)
+        self.assertEqual(len(wire.encode("ascii")), report["context_bytes"])
+        self.assertLessEqual(report["context_bytes"], runtime.MAX_CONTEXT)
+        self.assertEqual(hashlib.sha256(wire.encode("ascii")).hexdigest(), report["context_sha256"])
+
+    def test_empty_envelope_and_mandatory_overflow_are_refused(self):
+        with self.assertRaises(memory.StoreError):
+            self.prepare(prompt_budget=1)
+        with self.assertRaises(memory.StoreError):
+            self.prepare(context_budget=1)
+        required = self.add("Required", "x" * 5000)
+        with self.assertRaises(memory.StoreError):
+            self.prepare(keep=[required], context_budget=1000)
+        with self.assertRaises(memory.StoreError):
+            self.prepare(keep=[required], prompt_budget=1000)
+
+    def test_record_limit_and_deterministic_selection(self):
+        first = self.add("needle", "needle")
+        second = self.add("Other", "needle")
+        result = self.prepare(limit=1)
+        self.assertEqual(self.included(result), [first])
+        self.assertEqual(self.reasons(result)[second], "record-limit")
+        self.assertEqual(result, self.prepare(limit=1))
+        with self.assertRaises(memory.StoreError):
+            self.prepare(limit=1, keep=[first, second])
+        with self.assertRaises(memory.StoreError):
+            self.prepare(keep=[first, first])
+
+    def test_empty_project_does_not_initialize_store_or_load_encoder(self):
+        with patch.object(semantic, "_load_model", side_effect=AssertionError("Model loaded")):
+            report = self.prepare(model_dir=self.model)
+        self.assertFalse((self.home / ".configward").exists())
+        self.assertEqual(report["method"], "hybrid")
+        self.assertEqual(self.included(report), [])
+        self.assertEqual(report["eligible_candidates"], 0)
+
+    def test_exact_prompt_matches_runtime_preview_for_both_providers(self):
+        self.add("Guidance", 'needle "quoted" café')
+        report = self.prepare()
+        wire = self.extract(report)
+        path = self.root / "context.json"
+        path.write_bytes(wire.encode("ascii"))
+        with patch("subprocess.Popen", side_effect=AssertionError("Process launched")), \
+             patch("socket.getaddrinfo", side_effect=AssertionError("Network requested")):
+            for provider in ("codex", "claude"):
+                preview = runtime.preview(self.plan, "task-1",
+                                          **{provider: str(Path(sys.executable).resolve())},
+                                          context_path=path)
+                prompt = preview["prompt"]
+                self.assertEqual(len(prompt), report["prompt_tokens"])
+                self.assertEqual(hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
+                                 report["prompt_sha256"])
+                self.assertEqual(preview["snapshot"], report["payload"]["snapshot"])
+                self.assertEqual(preview["ticket"], report["payload"]["ticket"])
+
+    def test_stale_context_is_rejected_by_extract_and_runtime(self):
+        self.add("Guidance", "needle")
+        report = self.prepare()
+        path = self.root / "context.json"
+        path.write_bytes(self.extract(report).encode("ascii"))
+        self.plan["tasks"][0]["acceptance"].append("Changed acceptance.")
+        with self.assertRaisesRegex(memory.StoreError, "stale"):
+            self.extract(report)
+        with self.assertRaisesRegex(runtime.RuntimeError, "stale"):
+            runtime.preview(self.plan, "task-1", str(Path(sys.executable).resolve()),
+                            context_path=path)
+
+    def test_extract_rejects_tampered_payload_counts_digest_and_missing_pins(self):
+        required = self.add("Required", "needle")
+        original = self.prepare(keep=[required])
+        for change in (
+            lambda r: r["payload"]["records"][0].update(body="changed"),
+            lambda r: r.update(context_sha256="b" * 64),
+            lambda r: r.update(prompt_sha256="b" * 64),
+            lambda r: r.update(tokenizer_sha256="b" * 64),
+            lambda r: r.update(context_bytes=1),
+            lambda r: r.update(prompt_token_budget=1),
+            lambda r: r.update(included_records=0),
+            lambda r: r.update(mandatory_ids=["0" * 32]),
+        ):
+            report = copy.deepcopy(original)
+            change(report)
+            with self.assertRaises(memory.StoreError):
+                self.extract(report)
+        self.assertIn(required, self.included(original))
+
+    def test_invalid_options_and_manual_phases_are_refused(self):
+        for options in ({"query": "..."}, {"query": " "}, {"limit": True},
+                        {"prompt_budget": True}, {"context_budget": 16001},
+                        {"min_score": float("nan")}, {"dedupe": 1}):
+            with self.assertRaises(memory.StoreError):
+                self.prepare(**options)
+        self.plan = workflow.record(self.plan, "task-1", "plan", "Reviewed.")
+        with self.assertRaises(memory.StoreError):
+            self.prepare()
+
+    def test_cli_preparation_and_extraction_are_read_only(self):
+        self.add("Guidance", "needle")
+        plan_path = self.root / "plan.json"
+        plan_path.write_bytes(workflow._encode(self.plan).encode("ascii"))
+        before = plan_path.read_bytes()
+        database = next(self.home.glob(".configward/memory/*/memory.sqlite3"))
+        db_before = database.read_bytes()
+        args = ["prepare", str(plan_path), "task-1", "--project", str(self.project),
+                "--query", "needle", "--tokenizer", str(self.tokenizer),
+                "--prompt-budget", "10000"]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), \
+             patch("subprocess.Popen", side_effect=AssertionError("Process launched")), \
+             patch("socket.getaddrinfo", side_effect=AssertionError("Network requested")):
+            self.assertEqual(context.main(args), 0)
+        report = json.loads(out.getvalue())
+        report_path = self.root / "report.json"
+        report_path.write_bytes(out.getvalue().encode("ascii"))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(context.main(["extract", str(plan_path), "task-1", str(report_path),
+                                           "--tokenizer", str(self.tokenizer)]), 0)
+        self.assertEqual(hashlib.sha256(out.getvalue().encode("ascii")).hexdigest(),
+                         report["context_sha256"])
+        self.assertEqual(plan_path.read_bytes(), before)
+        self.assertEqual(database.read_bytes(), db_before)
+        self.assertEqual(list(self.project.iterdir()), [])
+
+    def test_actual_local_tokenizer_recounts_runtime_prompt(self):
+        try:
+            from tokenizers import Tokenizer
+            from tokenizers.models import BPE
+            from tokenizers.pre_tokenizers import ByteLevel
+            from tokenizers.trainers import BpeTrainer
+        except ImportError:
+            self.skipTest("Optional tokenizer dependency not installed.")
+        self.add("Guidance", 'needle "quoted" café')
+        trained = Tokenizer(BPE(unk_token="[UNK]"))
+        trained.pre_tokenizer = ByteLevel(add_prefix_space=False)
+        trained.train_from_iterator(
+            ["Synthetic task context needle quoted", "Other synthetic material"],
+            trainer=BpeTrainer(vocab_size=300, initial_alphabet=ByteLevel.alphabet(),
+                               special_tokens=["[UNK]"], show_progress=False),
+        )
+        trained.save(str(self.tokenizer))
+        # Run the actual production loader over the locally trained model.
+        with patch.object(token_pack, "_load_tokenizer", side_effect=self.actual_loader):
+            report = self.prepare(prompt_budget=10000)
+            wire = self.extract(report)
+        path = self.root / "context.json"
+        path.write_bytes(wire.encode("ascii"))
+        preview = runtime.preview(self.plan, "task-1", str(Path(sys.executable).resolve()),
+                                  context_path=path)
+        self.assertEqual(report["prompt_tokens"],
+                         len(trained.encode(preview["prompt"], add_special_tokens=False).ids))
+        self.assertEqual(report["tokenizer_sha256"],
+                         hashlib.sha256(self.tokenizer.read_bytes()).hexdigest())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -231,6 +231,10 @@ The dependency-free `python -m configward_quality_gate` command checks explicit 
 
 The dependency-free `python -m configward_router` command recommends advisory providers for up to four explicitly selected workflow tasks. It filters caller-declared capability, risk and context constraints, maximizes the number of viable assignments, and optimizes the declared cost or latency under a shared budget. Recommendations never execute agents or replace Runtime approval. See the [Router guide](docs/router.md).
 
+## Context Intelligence (new source preview)
+
+The `python -m configward_context` module combines explicit project-memory retrieval, optional local embedding ranks, mandatory records and exact byte/token budgets for the complete advisory Runtime prompt. Review the generated report, then extract a task-bound context for a separate Runtime preview. No automatic external model invocation or source modification occurs. See the [Context Intelligence guide](docs/context.md).
+
 ## VS Code extension (preview)
 
 The [VS Code extension](vscode/README.md) provides local diagnostics for supported open instruction and MCP JSON files, with no Python installation or server execution. [Download VSIX 0.1.1](https://github.com/rossell93/configward/releases/download/v0.4.0/configward-vscode-0.1.1.vsix) from GitHub Releases, or build from a reviewed checkout using the extension installation guide. The extension version is independent of the Python package. This is experimental software; a clean diagnostic result is not a security guarantee.
