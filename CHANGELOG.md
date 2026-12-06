@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a verified portable Claude-to-Codex migration preview and exclusive-copy export with exact approval binding, full TOML preservation checks, reference comparison, and static validation. Share the existing staged publication helper with Self-Healing. Add 15 regression tests and replay the unchanged first pilot migration grader on a deterministic candidate; no claim of improved live-agent speed.
+
 - Add a read-only cross-client MCP comparator prompted by the first paired maintenance pilot: detect missing/extra servers and differences in supported literal fields, preserve incomplete coverage for unsupported options, and report only server names and field categories. Expose both unified and standalone commands with regression and installed-package checks.
 
 - Add a cross-platform installer for the core CLI. It creates a dedicated Python environment from the checkout or an offline local wheel, supports optional SHA-256 verification, and checks the installed CLI before printing its path.

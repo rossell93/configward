@@ -36,7 +36,7 @@ Version [0.4.0](https://pypi.org/project/rossellforge-configward/0.4.0/) was upl
 
 Or clone the repository and install locally with `python -m pip install .`. See [the publishing guide](PUBLISHING.md) for release instructions. No installation is needed to run `python configward.py .` from a checkout.
 
-## One entry point, twelve tools in the development checkout
+## One entry point, thirteen tools in the development checkout
 
 From a reviewed 0.4.0 checkout:
 
@@ -49,7 +49,7 @@ configward --tool dashboard . --skills > configward-report.html
 configward --tool benchmark run --require-exact
 ~~~
 
-Existing standalone entry points remain compatible. The original `configward .` scanner syntax is unchanged; `--tool NAME` is an explicit opt-in prefix, not automatic interpretation of project paths. See the [tool reference](docs/tools.md) for names and their limitations. The compare command is new in source and is not included in the published 0.4.0 package.
+Existing standalone entry points remain compatible. The original `configward .` scanner syntax is unchanged; `--tool NAME` is an explicit opt-in prefix, not automatic interpretation of project paths. See the [tool reference](docs/tools.md) for names and their limitations. The compare and migrate commands are new in source and are not included in the published 0.4.0 package.
 
 ## Coding-agent integration (new source preview)
 
@@ -124,6 +124,10 @@ configward-convert --from claude --to codex .mcp.json
 ## Cross-client MCP comparison (new source preview)
 
 The first paired pilot showed that valid syntax can still hide an obsolete server URL. Use `configward --tool compare --from claude --to codex .mcp.json .codex/config.toml` to compare supported literal server settings, including ordered arguments, environment maps and HTTP headers. VS Code JSONC is also supported. Reports expose field categories, not values; unsupported selected entries remain unassessed. Target-only servers may be excluded explicitly. No file is changed and no server is launched. See the [comparison guide](docs/compare.md).
+
+## Verified portable MCP migration (new source preview)
+
+Use `configward --tool migrate preview .mcp.json .codex/config.toml review/config.toml` to prepare a separate portable Codex candidate from Claude JSON. The migration preserves unrelated TOML values and target-only servers, verifies the full resulting document and comparison, and requires a reviewed digest before publishing a new copy. No original is overwritten. Complex layouts and unsupported settings require manual review. See the [migration guide](docs/migration.md).
 
 ## Additional validation in 0.3.0
 

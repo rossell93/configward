@@ -193,9 +193,8 @@ def _verify_bytes(target, candidate):
         raise RepairError("Selected copy differs from the approved candidate.")
 
 
-def export(source, destination, *, approval):
-    """Create only a new, exclusive output file after revalidating the approval."""
-    report, candidate, target = _approved(source, destination, approval)
+def _publish_copy(target, candidate):
+    """Stage, verify and publish exact bytes without replacing an existing file."""
     fd, name = tempfile.mkstemp(prefix=".configward-heal-", dir=target.parent)
     staged = Path(name)
     try:
@@ -218,6 +217,12 @@ def export(source, destination, *, approval):
         # single-link reader verifies the published file. Windows moved it.
         staged.unlink(missing_ok=True)
     _verify_bytes(target, candidate)
+
+
+def export(source, destination, *, approval):
+    """Create only a new, exclusive output file after revalidating the approval."""
+    report, candidate, target = _approved(source, destination, approval)
+    _publish_copy(target, candidate)
     return _result(report, "export")
 
 

@@ -22,6 +22,9 @@ jobs:
       - name: Replay the published paired pilot evidence
         if: matrix.python == '3.12'
         run: python bench/pilot-01/verify.py
+      - name: Verify the new migration with the frozen pilot grader
+        if: matrix.python == '3.12'
+        run: python scripts/verify_migration_pilot.py
       - name: Install ConfigWard from source and a local wheel in fresh environments
         if: matrix.python == '3.12'
         shell: python
@@ -55,6 +58,7 @@ jobs:
       - run: configward --help
       - run: configward-convert --help
       - run: configward-compare --help
+      - run: configward-migrate --help
       - run: configward-doctor --help
       - run: configward-risk --help
       - run: configward-skills --list-rules --json

@@ -12,6 +12,7 @@ unified launcher.
 | doctor | configward-doctor | Guidance and review-only repair coordinates |
 | convert | configward-convert | Conservative Claude Code/Codex MCP conversion |
 | compare (source preview) | configward-compare | Read-only literal MCP comparison for Claude, Codex and VS Code |
+| migrate (source preview) | configward-migrate | Approved verified portable Claude-to-Codex copy |
 | risk | configward-risk | Heuristic static risk review |
 | skills | configward-skills | Optional bounded YAML and reference validation |
 | optimize | configward-optimize | Context inventory and exact duplicate review |
