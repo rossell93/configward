@@ -15,7 +15,7 @@ import tomllib
 
 
 TOOLS = ("scan", "doctor", "convert", "compare", "migrate", "risk", "skills", "optimize",
-         "memory", "workflow", "agents", "orchestrate", "dashboard", "benchmark")
+         "memory", "workflow", "agents", "orchestrate", "assist", "dashboard", "benchmark")
 
 
 def verify(version):
@@ -84,6 +84,12 @@ def verify(version):
         assert json.loads(command("configward-migrate", "verify", config, target, candidate, "--approve", digest))["status"] == "verified-copy"
         assert tomllib.loads(candidate.read_text(encoding="utf-8"))["mcp_servers"]["demo"]["command"] == "demo-server"
         assert not report("risk", project, "--fail-on", "medium", "--json")["findings"]
+        request = root / "assist.json"
+        request.write_text(json.dumps({"format": "configward-assist-request-v1", "goal": "review",
+                                       "file": str(config.resolve()), "checks": "both"}), encoding="utf-8")
+        assisted = report("assist", request)
+        assert assisted["status"] == "clear-within-scope" and assisted["tools"] == ["doctor", "risk"]
+        assert assisted == json.loads(command("configward-assist", request))
         skill_report = report("skills", project, "--strict", "--json")
         assert skill_report["skills_checked"] == 1 and skill_report["coverage_complete"]
         assert report("optimize", project, "--strict", "--json")["summary"]["files_reviewed"] == 2
@@ -109,7 +115,7 @@ def verify(version):
         assert sorted(p.relative_to(project).as_posix() for p in project.rglob("*") if p.is_file()) == [
             ".mcp.json", "AGENTS.md", "skills/demo/SKILL.md"
         ]
-    print(f"Installed ConfigWard {version}: all 14 tools passed synthetic smoke tests.")
+    print(f"Installed ConfigWard {version}: all 15 tools passed synthetic smoke tests.")
 
 
 if __name__ == "__main__":

@@ -210,6 +210,11 @@ def _server_map(inspection):
 
 def review(path):
     """Assess supported files without revealing source values or server names."""
+    return _review_inspections(_inspect_files(path))
+
+
+def _review_inspections(inspections):
+    """Build the same report from explicitly supplied fresh snapshots."""
     findings, incomplete = [], []
     coverage = {"files_checked": 0, "mcp_files": 0, "mcp_files_analyzed": 0,
                 "servers_analyzed": 0, "invalid_entries": 0}
@@ -219,7 +224,7 @@ def review(path):
         findings.append({"path": inspection.path, "code": code, "server_ordinal": server,
                          "line": line, **asdict(rule)})
 
-    for inspection in _inspect_files(path):
+    for inspection in inspections:
         coverage["files_checked"] += 1
         for finding in inspection.findings:
             if finding.code == "SECRET":

@@ -36,7 +36,7 @@ Version [0.4.0](https://pypi.org/project/rossellforge-configward/0.4.0/) was upl
 
 Or clone the repository and install locally with `python -m pip install .`. See [the publishing guide](PUBLISHING.md) for release instructions. No installation is needed to run `python configward.py .` from a checkout.
 
-## One entry point, fourteen tools in the development checkout
+## One entry point, fifteen tools in the development checkout
 
 From a reviewed 0.4.0 checkout:
 
@@ -49,7 +49,7 @@ configward --tool dashboard . --skills > configward-report.html
 configward --tool benchmark run --require-exact
 ~~~
 
-Existing standalone entry points remain compatible. The original `configward .` scanner syntax is unchanged; `--tool NAME` is an explicit opt-in prefix, not automatic interpretation of project paths. See the [tool reference](docs/tools.md) for names and their limitations. The compare, migrate and orchestrate commands are new in source and are not included in the published 0.4.0 package.
+Existing standalone entry points remain compatible. The original `configward .` scanner syntax is unchanged; `--tool NAME` is an explicit opt-in prefix, not automatic interpretation of project paths. See the [tool reference](docs/tools.md) for names and their limitations. The compare, migrate, orchestrate and assist commands are new in source and are not included in the published 0.4.0 package.
 
 ## Coding-agent integration (new source preview)
 
@@ -248,6 +248,10 @@ The dependency-free `python -m configward_quality_gate` command checks explicit 
 ## Adaptive Agent Router (new source preview)
 
 The dependency-free `python -m configward_router` command recommends advisory providers for up to four explicitly selected workflow tasks. It filters caller-declared capability, risk and context constraints, maximizes the number of viable assignments, and optimizes the declared cost or latency under a shared budget. Recommendations never execute agents or replace Runtime approval. See the [Router guide](docs/router.md).
+
+## Unified task intelligence (new source preview)
+
+The `configward --tool assist request.json` command selects the applicable local review or supervised preview from explicit structured goals: review, reconcile, repair, advisory or quality. Combined Doctor/Risk review shares one selected file snapshot, migration does not add redundant comparison calls, and blocked/unsupported goals never fall back to an agent. The original tools retain their approval boundaries. See the [unified task guide](docs/assist.md).
 
 ## Intelligent Orchestrator (new source preview)
 
