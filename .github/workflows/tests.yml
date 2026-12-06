@@ -67,6 +67,7 @@ jobs:
       - run: configward-memory --help
       - run: configward-workflow --help
       - run: configward-agents --help
+      - run: configward-orchestrate --help
       - run: configward-dashboard --help
       - run: configward-benchmark run --require-exact
   browser-checker:
@@ -137,6 +138,9 @@ jobs:
       - name: Verify installed task context with the actual local tokenizer
         working-directory: ${{ runner.temp }}
         run: python -I "${{ github.workspace }}/test_configward_context.py" -v
+      - name: Verify installed intelligent orchestrator with local tokenizer and synthetic Runtime
+        working-directory: ${{ runner.temp }}
+        run: python -I "${{ github.workspace }}/test_configward_orchestrator.py" -v
       - name: Verify installed paired agent scoring outside checkout (synthetic observations only)
         working-directory: ${{ runner.temp }}
         run: python -I "${{ github.workspace }}/test_configward_agent_benchmark.py" -v

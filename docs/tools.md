@@ -19,6 +19,7 @@ unified launcher.
 | memory | configward-memory | Explicit per-project local SQLite notebook |
 | workflow | configward-workflow | Dependency-aware plans and evidence recording |
 | agents | configward-agents | Proposed role assignments and result intake |
+| orchestrate (source preview) | configward-orchestrate | All-or-nothing advisory routing, context and Runtime approval |
 | dashboard | configward-dashboard | Static local HTML and JSON reports |
 | benchmark | configward-benchmark | Labeled synthetic evaluation |
 

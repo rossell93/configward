@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an explicit Intelligent Orchestrator that links Workflow, Router, optional verified task context and sequential/parallel Runtime preview and approval. Measure actual context bytes, block incomplete routes without execution, bind exact prompts and reuse the existing Runtime approval. Add 15 regression tests including an actual locally trained tokenizer; no live provider calls or autonomous implementation.
+
 - Add a verified portable Claude-to-Codex migration preview and exclusive-copy export with exact approval binding, full TOML preservation checks, reference comparison, and static validation. Share the existing staged publication helper with Self-Healing. Add 15 regression tests and replay the unchanged first pilot migration grader on a deterministic candidate; no claim of improved live-agent speed.
 
 - Add a read-only cross-client MCP comparator prompted by the first paired maintenance pilot: detect missing/extra servers and differences in supported literal fields, preserve incomplete coverage for unsupported options, and report only server names and field categories. Expose both unified and standalone commands with regression and installed-package checks.
