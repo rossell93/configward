@@ -20,6 +20,7 @@ import configward_workflow as workflow
 
 FORMAT = "configward-runtime-preview-v1"
 RESULT_FORMAT = "configward-runtime-result-v1"
+TASK_CONTEXT_FORMAT = "configward-task-context-v1"
 PHASES = {"plan", "review", "verify"}
 MAX_CONTEXT = 16000
 MAX_OUTPUT = 512000
@@ -87,8 +88,28 @@ def _executable(path):
     return resolved, [info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns]
 
 
+def _check_task_context(packet, selected_context):
+    """Reject stale recognized task-context JSON; other context remains plain text."""
+    if not selected_context.lstrip().startswith("{"):
+        return
+    try:
+        _check_json_depth(selected_context)
+        value = json.loads(selected_context, object_pairs_hook=_unique_json_object,
+                           parse_constant=_reject_json_constant)
+    except (ValueError, RecursionError):
+        # The canonical prepared format is reserved. Other arbitrary text is
+        # deliberately still accepted by the existing advisory interface.
+        if selected_context.lstrip().startswith('{"format":"' + TASK_CONTEXT_FORMAT + '"'):
+            raise RuntimeError("Invalid prepared task context.") from None
+        return
+    if isinstance(value, dict) and value.get("format") == TASK_CONTEXT_FORMAT:
+        if any(value.get(key) != packet[key] for key in ("task", "phase", "snapshot", "ticket")):
+            raise RuntimeError("Prepared task context is stale or belongs to another task.")
+
+
 def _build_prompt(packet, selected_context):
     """Single source of truth for the exact advisory prompt text."""
+    _check_task_context(packet, selected_context)
     data = {"task": packet["task"], "phase": packet["phase"], "title": packet["title"],
             "acceptance": packet["acceptance"], "phase_guidance": packet["phase_guidance"],
             "role_guidance": packet["role_guidance"], "selected_context": selected_context}
