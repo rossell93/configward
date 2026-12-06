@@ -181,7 +181,12 @@ class OrchestratorTests(unittest.TestCase):
                 if field == "policy":
                     policy["max_estimated_cost_usd_micros"] += 1
                 elif field == "plan":
+                    # Start a new valid definition, with fresh attestations
+                    # tied to it. Stale attestations are rejected separately.
                     plan["tasks"][0]["acceptance"].append("Changed.")
+                    plan["events"] = []
+                    for phase in ("plan", "implement", "check"):
+                        plan = workflow.record(plan, "task-2", phase, "Fresh synthetic evidence.")
                 elif field == "context":
                     path.write_bytes(b"changed")
                 else:
