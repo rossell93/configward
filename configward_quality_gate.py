@@ -68,8 +68,26 @@ def _regular(info):
 
 
 def _identity(info):
-    return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns,
+    return info.st_dev, info.st_ino
+
+
+def _snapshot(info):
+    return (*_identity(info), info.st_size, info.st_mtime_ns,
             info.st_ctime_ns)
+
+
+def _same_leaf(before, opened, *, windows):
+    # Windows path metadata can lag the information obtained from an
+    # opened handle, especially after a write. Compare object identities
+    # across those APIs, then compare full snapshots on the same handle.
+    # An absent inode cannot establish object identity.
+    if not before.st_ino or not opened.st_ino:
+        return False
+    if not _regular(before) or not _regular(opened):
+        return False
+    if windows:
+        return _identity(before) == _identity(opened)
+    return _snapshot(before) == _snapshot(opened)
 
 
 def _read(path, maximum):
@@ -84,12 +102,16 @@ def _read(path, maximum):
     try:
         with os.fdopen(fd, "rb", closefd=False) as stream:
             opened = os.fstat(fd)
-            if not _regular(opened) or _identity(opened) != _identity(before):
+            windows = os.name == "nt"
+            if (not _same_leaf(before, opened, windows=windows)
+                    or opened.st_size > maximum
+                    or not _same_leaf(selected.lstat(), opened, windows=windows)):
                 raise GateError("Selected artifact changed before reading.")
             raw = stream.read(maximum + 1)
             after = os.fstat(fd)
             if (len(raw) > maximum or len(raw) != opened.st_size
-                    or not _regular(after) or _identity(after) != _identity(opened)):
+                    or not _regular(after) or _snapshot(after) != _snapshot(opened)
+                    or not _same_leaf(selected.lstat(), after, windows=windows)):
                 raise GateError("Selected artifact changed or exceeded its limit.")
     finally:
         os.close(fd)
