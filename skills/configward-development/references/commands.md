@@ -60,7 +60,73 @@ Review the proposal and obtain the required explicit approval before export. Use
 
 ## Unified task selection (0.5.0)
 
-If `assist` is listed and an explicit request JSON has been prepared with the intended paths and goal, run `configward --tool assist request.json`. For combined diagnosis and risk review, the same file snapshot is used. Reconcile selects comparison or a portable migration preview based on the requested copy; repair, advisory and quality require explicit inputs. Never infer permission from a successful preview. See the source checkout's `docs/assist.md` for the request schema. No automatic memory reads, agent runs, exports or evidence sealing occur.
+If `assist` is listed, use a strict JSON request for the user's selected goal
+and files. The following two requests work with the installed skill alone.
+Replace the example paths with the actual selected absolute local paths.
+On Windows, use paths such as `C:/project/.mcp.json`; forward slashes avoid
+JSON backslash escaping. Paths inside the request must be absolute on the
+current operating system. The request filename on the CLI may be relative.
+Keep every field shown for that goal; unknown fields are rejected.
+
+For diagnosis and static risk review of one supported configuration file:
+
+~~~json
+{
+  "format": "configward-assist-request-v1",
+  "goal": "review",
+  "file": "/absolute/project/.mcp.json",
+  "checks": "both"
+}
+~~~
+
+`checks` accepts `diagnosis`, `risk` or `both`. Select one configuration file,
+not a directory or an arbitrary source file. Supported inputs include Claude
+`.mcp.json`, VS Code `.vscode/mcp.json`, Codex `.codex/config.toml` and Gemini
+`.gemini/settings.json`. Combined review uses the same captured file for
+Doctor and Risk; it does not execute configured commands or contact endpoints.
+
+For comparison only, with target-only servers intentionally outside scope:
+
+~~~json
+{
+  "format": "configward-assist-request-v1",
+  "goal": "reconcile",
+  "reference": "/absolute/project/.mcp.json",
+  "target": "/absolute/project/.codex/config.toml",
+  "from": "claude",
+  "to": "codex",
+  "allow_target_extra": true,
+  "copy": null
+}
+~~~
+
+`from` and `to` accept `claude`, `codex` or `vscode`. Set
+`allow_target_extra` to `true` only when the user intends to exclude additional
+target servers from comparison; otherwise use `false`. Keep `copy: null`
+for comparison without migration preparation. Comparison checks supported
+MCP definitions, not preservation of unrelated settings, and changes no file.
+A non-null absolute `copy` path selects a migration preview instead; that
+route supports only Claude to Codex with `allow_target_extra: true`.
+
+Save the selected request as `request.json`, then run:
+
+~~~sh
+configward --tool assist request.json
+~~~
+
+Read `tools`, `status` and the nested `result`, as well as the exit code:
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Clear within the requested checks, or a preview ready for review |
+| 1 | Findings or a blocked operation |
+| 2 | Incomplete review or invalid input |
+
+A ready preview does not authorize an export or model call. No automatic
+memory reads, agent runs, exports or evidence sealing occur. For the other
+goals (`repair`, `advisory`, `quality`), consult the reviewed
+[full request reference](https://github.com/rossell93/configward/blob/main/docs/assist.md)
+before preparing their additional inputs.
 
 ## Workflow and role coordination
 

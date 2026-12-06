@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Make the installed development skill's `assist` review and comparison routes self-contained with complete request examples, absolute-path rules and result semantics. Bump the skill to 0.2.1; the CLI remains 0.5.0.
+
 - Avoid repeatedly serializing already selected memory records during exact-byte context export. Preserve whole-record selection, ordering, fresh reads and identical ASCII JSON/LF output; add budget and work regressions plus a reproducible [local measurement](bench/memory-context-01/README.md).
 
 - Preserve literal Unicode line separators in Codex JSONL agent messages, including streams with LF or CRLF record endings. Add regression coverage without provider calls.
