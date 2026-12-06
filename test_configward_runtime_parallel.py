@@ -11,6 +11,7 @@ import threading
 import unittest
 from unittest.mock import patch
 
+import configward_dashboard as dashboard
 import configward_runtime as runtime
 import configward_runtime_batch as sequential
 import configward_runtime_parallel as parallel
@@ -233,6 +234,50 @@ else:
         self.assertEqual([r["status"] for r in result["results"]],
                          ["failed", "failed", "not-started", "not-started"])
         self.assertEqual(result["results"][0]["reason"], "result-binding-mismatch")
+
+    def test_dashboard_summarizes_stopped_parallel_wave_without_private_results(self):
+        def capture(argv, prompt, cwd, timeout):
+            if provider_of(argv) == "codex":
+                raise OSError("PRIVATE_LOCAL_PATH")
+            return response("claude", "PRIVATE_MODEL_OUTPUT")
+
+        with patch.object(runtime, "_capture", side_effect=capture):
+            result = self.run_batch()
+        path = self.root / "result.json"
+        path.write_text(json.dumps(result), encoding="utf-8")
+        (self.root / "AGENTS.md").write_text("Run checks.", encoding="utf-8")
+        report = dashboard.build_report(self.root, runtime_path=path)
+        panel = next(s for s in report["sections"] if s["title"] == "Agent Runtime results")
+        self.assertEqual(panel["state"], "incomplete")
+        self.assertEqual(panel["metrics"]["Concurrent workers"], 2)
+        self.assertEqual(panel["metrics"]["Waves"], 2)
+        self.assertEqual(panel["metrics"]["Awaiting human review"], 1)
+        self.assertEqual(panel["metrics"]["Failed"], 1)
+        self.assertEqual(panel["metrics"]["Not started"], 2)
+        self.assertNotIn("PRIVATE_", json.dumps(report))
+        self.assertNotIn("PRIVATE_", dashboard.render_html(report))
+
+    def test_dashboard_rejects_inconsistent_parallel_artifact(self):
+        def capture(argv, prompt, cwd, timeout):
+            return response(provider_of(argv))
+
+        with patch.object(runtime, "_capture", side_effect=capture):
+            original = self.run_batch()
+        path = self.root / "result.json"
+        path.write_text(json.dumps(original), encoding="utf-8")
+        self.assertEqual(dashboard._runtime_result(path)["state"], "reviewed")
+        for change in (
+            lambda r: r["waves"][0].__setitem__(0, True),
+            lambda r: r["results"][0].update(wave=2),
+            lambda r: r.update(status="stopped"),
+            lambda r: r["results"][0].update(status="not-started"),
+            lambda r: r["results"][1]["result"].update(ticket="f" * 64),
+        ):
+            result = copy.deepcopy(original)
+            change(result)
+            path.write_text(json.dumps(result), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                dashboard._runtime_result(path)
 
     def test_cli_preview_and_invalid_approval_leave_input_files_unchanged(self):
         plan = self.root / "plan.json"
