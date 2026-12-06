@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a dependency-free, revision-bound Quality Gate for explicit JUnit test evidence, with SHA-256 consistency, per-check pass and skip thresholds, optional workflow completion, and fail-closed exit codes. Include 13 regression tests and an installed-package check using real pytest JUnit output; evidence authenticity and CI enforcement remain external.
+
 - Add dependency-free scoring for frozen, paired development-agent studies, including explicit trial coverage, quality outcomes, measured resource differences and missing-data handling. Include synthetic regression tests and an installed-package CI check; independent execution remains external.
 
 - Extend the local dashboard with native expandable detail tables and explicit redacted summaries of Runtime, Memory retrieval and token-pack results. Validate imported counts, statuses and payload integrity without executing agents or loading models.
