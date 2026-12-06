@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add dependency-free scoring for frozen, paired development-agent studies, including explicit trial coverage, quality outcomes, measured resource differences and missing-data handling. Include synthetic regression tests and an installed-package CI check; independent execution remains external.
+
 - Extend the local dashboard with native expandable detail tables and explicit redacted summaries of Runtime, Memory retrieval and token-pack results. Validate imported counts, statuses and payload integrity without executing agents or loading models.
 
 - Add optional local tokenizer-based packing of explicit literal and semantic Memory context, with mandatory records, whole-record selection in source order, exact serialized payload token counts and SHA-256 digests, without rewriting stored content.
