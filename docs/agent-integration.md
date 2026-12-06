@@ -1,8 +1,8 @@
 # First-party ConfigWard development skill
 
 The bundled [configward-development](../skills/configward-development/SKILL.md)
-skill teaches a compatible coding agent when to use the published ConfigWard
-0.4.0 commands. It uses the open Agent Skills format and includes a focused
+skill teaches a compatible coding agent when to use the prepared ConfigWard
+0.5.0 commands. It uses the open Agent Skills format and includes a focused
 command reference and the MIT license. It is an initial instruction-based
 integration, not an autonomous agent runtime, official provider plugin or
 proof of improved model performance.
@@ -10,10 +10,10 @@ proof of improved model performance.
 ## Install
 
 Review the complete skill folder and installer first. Install the CLI
-separately in an appropriate Python environment if needed:
+separately in an appropriate Python environment from a reviewed 0.5.0 source checkout. The previous PyPI version is 0.4.0 until publication succeeds:
 
 ~~~sh
-python -m pip install "rossellforge-configward[skills]==0.4.0"
+python -m pip install ".[skills]"
 configward --version
 ~~~
 
@@ -33,8 +33,8 @@ Use `--client claude` for Claude Code. The installer targets exactly:
 | Claude Code | .claude/skills/configward-development/ |
 
 These paths follow the clients' documented local skill discovery. The
-installer is provided by the source checkout, not the previously uploaded
-0.4.0 wheel. It copies only the three known resources, never installs
+installer and skill resources are provided by the source checkout or source
+archive, not the wheel. It copies only the three known resources, never installs
 packages, sets up hooks, modifies agent permissions, writes global skills,
 or overwrites an existing skill. Preview includes resource hashes.
 Alternatively copy the complete skill directory manually to the desired path.

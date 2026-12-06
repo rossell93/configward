@@ -34,11 +34,13 @@ configward .
 
 Version [0.4.0](https://pypi.org/project/rossellforge-configward/0.4.0/) was uploaded successfully ([publication run](https://github.com/rossell93/configward/actions/runs/47582668535)). Install it reproducibly with `python -m pip install rossellforge-configward==0.4.0`, or install the optional skills extra with `python -m pip install "rossellforge-configward[skills]==0.4.0"`. The project remains experimental.
 
+This checkout prepares **0.5.0 (alpha)**; the existing PyPI release described above remains 0.4.0 until the separate publishing workflow succeeds. To try the prepared code now, install from a reviewed checkout or its validated CI wheel. The 0.5.0 package includes the fifteen unified commands and advanced `python -m` modules documented below. See the [tool reference](docs/tools.md) for optional dependencies and the [changelog](CHANGELOG.md) for changes. Experimental agent features remain supervised; the competitive study has no live results.
+
 Or clone the repository and install locally with `python -m pip install .`. See [the publishing guide](PUBLISHING.md) for release instructions. No installation is needed to run `python configward.py .` from a checkout.
 
 ## One entry point, fifteen tools in the development checkout
 
-From a reviewed 0.4.0 checkout:
+From a reviewed 0.5.0 checkout:
 
 ~~~sh
 python -m pip install ".[skills]"
@@ -49,20 +51,20 @@ configward --tool dashboard . --skills > configward-report.html
 configward --tool benchmark run --require-exact
 ~~~
 
-Existing standalone entry points remain compatible. The original `configward .` scanner syntax is unchanged; `--tool NAME` is an explicit opt-in prefix, not automatic interpretation of project paths. See the [tool reference](docs/tools.md) for names and their limitations. The compare, migrate, orchestrate and assist commands are new in source and are not included in the published 0.4.0 package.
+Existing standalone entry points remain compatible. The original `configward .` scanner syntax is unchanged; `--tool NAME` is an explicit opt-in prefix, not automatic interpretation of project paths. See the [tool reference](docs/tools.md) for names and their limitations. The compare, migrate, orchestrate and assist commands are included in the prepared 0.5.0 distribution and are not included in 0.4.0.
 
-## Coding-agent integration (new source preview)
+## Coding-agent integration (0.5.0 alpha preview)
 
-The first-party `configward-development` skill teaches Codex and Claude Code to use the released 0.4.0 CLI. Preview and explicitly install it into one project with the reviewed source installer; no global installation, package download, permission change or overwrite. See the [integration guide](docs/agent-integration.md).
+The first-party `configward-development` skill teaches Codex and Claude Code to use the reviewed 0.5.0 CLI. Preview and explicitly install it into one project with the reviewed source installer; no global installation, package download, permission change or overwrite. See the [integration guide](docs/agent-integration.md).
 
 ~~~sh
 python scripts/install_skill.py --project /path/to/project --client codex
 python scripts/install_skill.py --project /path/to/project --client codex --apply
 ~~~
 
-## Native MCP integration (new source preview)
+## Native MCP integration (0.5.0 alpha preview)
 
-The optional ConfigWard stdio server exposes five read-only file review and rule-guidance tools to MCP clients, scoped to one explicitly selected trusted project. It uses the official Python SDK v2; install from a reviewed source checkout with `python -m pip install ".[mcp]"`. See the [MCP server guide](docs/mcp-server.md) for client configuration, limits and trust boundaries. This server is not part of the published 0.4.0 wheel.
+The optional ConfigWard stdio server exposes five read-only file review and rule-guidance tools to MCP clients, scoped to one explicitly selected trusted project. It uses the official Python SDK v2; install from a reviewed source checkout with `python -m pip install ".[mcp]"`. See the [MCP server guide](docs/mcp-server.md) for client configuration, limits and trust boundaries. This optional server is packaged in 0.5.0, not in 0.4.0.
 
 ~~~sh
 python -m configward_mcp --project /absolute/path/to/project
@@ -70,9 +72,9 @@ python -m configward_mcp --project /absolute/path/to/project
 
 The client launches this stdio process; no HTTP server is started.
 
-## Supervised agent runtime (new source preview)
+## Supervised agent runtime (0.5.0 alpha preview)
 
-The optional-use `python -m configward_runtime` adapter previews a single ready Workflow advisory task and invokes a separately installed Codex or Claude Code CLI only after an exact reviewed preview digest is provided. It uses a temporary working directory, requests provider-specific restrictions (Codex read-only sandboxing or Claude bare mode with tools disabled), and returns unverified model output for human review, never automatic workflow advancement. The companion `python -m configward_runtime_batch` supports up to four explicitly reviewed sequential calls, with stop-on-error and no automatic result sharing. The separate `python -m configward_runtime_parallel` module supports two to four approved concurrent advisory jobs in bounded waves, stops later waves on failure, and exposes redacted result summaries through the Dashboard. No live model call is made in public CI. See the [runtime guide](docs/runtime.md) for costs, configuration and security boundaries. Not included in published 0.4.0.
+The optional-use `python -m configward_runtime` adapter previews a single ready Workflow advisory task and invokes a separately installed Codex or Claude Code CLI only after an exact reviewed preview digest is provided. It uses a temporary working directory, requests provider-specific restrictions (Codex read-only sandboxing or Claude bare mode with tools disabled), and returns unverified model output for human review, never automatic workflow advancement. The companion `python -m configward_runtime_batch` supports up to four explicitly reviewed sequential calls, with stop-on-error and no automatic result sharing. The separate `python -m configward_runtime_parallel` module supports two to four approved concurrent advisory jobs in bounded waves, stops later waves on failure, and exposes redacted result summaries through the Dashboard. No live model call is made in public CI. See the [runtime guide](docs/runtime.md) for costs, configuration and security boundaries. These adapters are packaged in 0.5.0, not in 0.4.0.
 
 ## Quick start
 
@@ -121,11 +123,11 @@ Install version 0.3.0 or newer from PyPI, or use a reviewed source checkout.
 configward-convert --from claude --to codex .mcp.json
 ~~~
 
-## Cross-client MCP comparison (new source preview)
+## Cross-client MCP comparison (0.5.0 alpha preview)
 
 The first paired pilot showed that valid syntax can still hide an obsolete server URL. Use `configward --tool compare --from claude --to codex .mcp.json .codex/config.toml` to compare supported literal server settings, including ordered arguments, environment maps and HTTP headers. VS Code JSONC is also supported. Reports expose field categories, not values; unsupported selected entries remain unassessed. Target-only servers may be excluded explicitly. No file is changed and no server is launched. See the [comparison guide](docs/compare.md).
 
-## Verified portable MCP migration (new source preview)
+## Verified portable MCP migration (0.5.0 alpha preview)
 
 Use `configward --tool migrate preview .mcp.json .codex/config.toml review/config.toml` to prepare a separate portable Codex candidate from Claude JSON. The migration preserves unrelated TOML values and target-only servers, verifies the full resulting document and comparison, and requires a reviewed digest before publishing a new copy. No original is overwritten. Complex layouts and unsupported settings require manual review. See the [migration guide](docs/migration.md).
 
@@ -168,7 +170,7 @@ The dependency-free command `configward-optimize` measures instruction-file size
 configward-optimize . --file-budget 16000 --corpus-budget 64000 --json
 ~~~
 
-### Measured token packing (new source preview)
+### Measured token packing (0.5.0 alpha preview)
 
 The optional `python -m configward_token_pack` module selects complete
 reviewed memory records against a real local tokenizer budget. It
@@ -187,7 +189,7 @@ configward-memory list
 configward-memory context --kind decision --budget 12000
 ~~~
 
-### Semantic memory (new source preview)
+### Semantic memory (0.5.0 alpha preview)
 
 The optional `python -m configward_semantic` module ranks existing local
 memory records by embedding similarity using an explicitly selected,
@@ -217,12 +219,12 @@ configward-agents handoff workflow.json task-1
 
 ## Dashboard: unified local review
 
-The `configward-dashboard` command creates a self-contained HTML or JSON report combining diagnostics, MCP risk review, context inventory, optional advanced skill validation, and an explicitly selected workflow plan. The new source preview adds expandable detail tables and optional redacted summaries of explicitly selected Runtime, Memory retrieval and token-pack result JSON files. It does not start a server, open the Memory database, execute agents, load models or upload data. See the [Dashboard guide](docs/dashboard.md).
+The `configward-dashboard` command creates a self-contained HTML or JSON report combining diagnostics, MCP risk review, context inventory, optional advanced skill validation, and an explicitly selected workflow plan. Version 0.5.0 adds expandable detail tables and optional redacted summaries of explicitly selected Runtime, Memory retrieval and token-pack result JSON files. It does not start a server, open the Memory database, execute agents, load models or upload data. See the [Dashboard guide](docs/dashboard.md).
 
 ~~~sh
 configward-dashboard . > configward-report.html
 configward-dashboard . --skills --workflow workflow.json --json
-# New source preview: summarize explicitly generated results
+# 0.5.0: summarize explicitly generated results
 configward-dashboard . --runtime-result runtime-result.json --memory-result memory-context.json --token-report token-report.json > dashboard.html
 ~~~
 
@@ -235,37 +237,37 @@ configward-benchmark run --repeat 3
 configward-benchmark run --require-exact
 ~~~
 
-### Paired agent comparison (new source preview)
+### Paired agent comparison (0.5.0 alpha preview)
 
 The dependency-free `python -m configward_agent_benchmark` module freezes a shared evaluation protocol and scores imported, paired trials for 2–4 tool configurations. It reports task pass rates, coverage, elapsed time, token use and actual recorded costs with explicit missing-data counts. It does not execute competing agents or establish independent superiority. See the [paired study protocol](docs/benchmark.md#paired-development-agent-comparison-source-preview).
 
 The [hosted MCP maintenance pilot](https://github.com/rossell93/configward/tree/main/bench/pilot-01) compares a coding agent working with standard local tools against the same agent profile using ConfigWard. The report links the frozen tasks, all submissions and the results of automated grading.
 
-## Quality Gate: revision-bound test evidence (new source preview)
+## Quality Gate: revision-bound test evidence (0.5.0 alpha preview)
 
 The dependency-free `python -m configward_quality_gate` command checks explicit JUnit reports against a separately controlled policy, requires consistent artifact digests and an expected revision, and optionally checks recorded workflow completion. It fails closed on missing or inconsistent evidence, test failures and insufficient coverage of the specified minimum test counts. It does not execute tests, authenticate evidence or merge changes. See the [Quality Gate guide](docs/quality-gate.md).
 
-## Adaptive Agent Router (new source preview)
+## Adaptive Agent Router (0.5.0 alpha preview)
 
 The dependency-free `python -m configward_router` command recommends advisory providers for up to four explicitly selected workflow tasks. It filters caller-declared capability, risk and context constraints, maximizes the number of viable assignments, and optimizes the declared cost or latency under a shared budget. Recommendations never execute agents or replace Runtime approval. See the [Router guide](docs/router.md).
 
-## Unified task intelligence (new source preview)
+## Unified task intelligence (0.5.0 alpha preview)
 
 The `configward --tool assist request.json` command selects the applicable local review or supervised preview from explicit structured goals: review, reconcile, repair, advisory or quality. Combined Doctor/Risk review shares one selected file snapshot, migration does not add redundant comparison calls, and blocked/unsupported goals never fall back to an agent. The original tools retain their approval boundaries. See the [unified task guide](docs/assist.md).
 
-## Intelligent Orchestrator (new source preview)
+## Intelligent Orchestrator (0.5.0 alpha preview)
 
 The `configward-orchestrate` / `configward --tool orchestrate` command connects explicit Workflow tasks, Router profiles, measured context and the existing sequential/parallel advisory Runtime. It blocks the entire proposal if any task cannot be routed, shows exact requests for review, and requires a fresh combined approval before delegating to Runtime. Optional prepared Context Intelligence reports can be revalidated using their local tokenizer. No automatic memory reads, implementation, test execution or workflow advancement. See the [orchestrator guide](docs/orchestrator.md).
 
-## Context Intelligence (new source preview)
+## Context Intelligence (0.5.0 alpha preview)
 
 The `python -m configward_context` module combines explicit project-memory retrieval, optional local embedding ranks, mandatory records and exact byte/token budgets for the complete advisory Runtime prompt. Review the generated report, then extract a task-bound context for a separate Runtime preview. No automatic external model invocation or source modification occurs. See the [Context Intelligence guide](docs/context.md).
 
-## Supervised Self-Healing (new source preview)
+## Supervised Self-Healing (0.5.0 alpha preview)
 
 The dependency-free `python -m configward_heal` command previews trailing-comma repairs in strict JSON configurations, requires a finding-free candidate under the supported static checks, and exports only a separately approved new copy. Verification binds the current original and candidate to the reviewed digest. It never overwrites the original or executes configured commands. See the [Self-Healing guide](docs/self-healing.md).
 
-## Continuous learning from verified repairs (source preview)
+## Continuous learning from verified repairs (0.5.0 alpha preview)
 
 `python -m configward_learning` records a repair in local project history after verifying the approved copy against its source. When you review a new trailing-comma repair, the command shows how many distinct inputs of the same configuration kind have a verified example in that project. [Guide and worked example](docs/learning.md).
 

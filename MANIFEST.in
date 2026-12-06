@@ -8,3 +8,4 @@ include examples/README.md examples/portable/.mcp.json examples/portable/.codex/
 recursive-include configward_benchmark_data *.json
 recursive-include scripts *.py
 recursive-include skills *.md *.txt
+recursive-include bench *.py *.md *.json
