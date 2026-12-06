@@ -261,7 +261,8 @@ def parse_events(raw):
     completed = 0
     message = None
     try:
-        for line in raw.decode("utf-8").splitlines():
+        # JSONL records end at LF; Unicode line separators may occur in strings.
+        for line in raw.decode("utf-8").split("\n"):
             if not line.strip():
                 continue
             _check_json_depth(line)

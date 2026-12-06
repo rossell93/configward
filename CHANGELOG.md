@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Preserve literal Unicode line separators in Codex JSONL agent messages, including streams with LF or CRLF record endings. Add regression coverage without provider calls.
+
+- Allow portable MCP migration when unrelated TOML values contain `nan`, `+nan` or `-nan`, while retaining full-document value checks and preserving those settings.
+
 ## 0.5.0 — alpha
 
 - Prepare the 0.5.0 distribution with all fifteen unified CLI tools and the advanced Python modules. Keep PyPI publication manual and explicitly gated. Align the release dry run with installed MCP, runtime, tokenizer, orchestration, repair and benchmark validation; include reproducible benchmark fixtures in the source archive. No live competitive benchmark results or general superiority claims.
