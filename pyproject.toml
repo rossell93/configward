@@ -44,7 +44,7 @@ Homepage = "https://github.com/rossell93/configward"
 Issues = "https://github.com/rossell93/configward/issues"
 
 [tool.setuptools]
-py-modules = ["configward", "configward_convert", "configward_doctor", "configward_risk", "configward_skills", "configward_optimize", "configward_memory", "configward_workflow", "configward_agents", "configward_dashboard", "configward_benchmark", "configward_mcp", "configward_runtime", "configward_runtime_batch", "configward_semantic", "configward_token_pack", "configward_agent_benchmark", "configward_quality_gate", "configward_router", "configward_context", "configward_runtime_parallel", "configward_heal"]
+py-modules = ["configward", "configward_convert", "configward_doctor", "configward_risk", "configward_skills", "configward_optimize", "configward_memory", "configward_workflow", "configward_agents", "configward_dashboard", "configward_benchmark", "configward_mcp", "configward_runtime", "configward_runtime_batch", "configward_semantic", "configward_token_pack", "configward_agent_benchmark", "configward_quality_gate", "configward_router", "configward_context", "configward_runtime_parallel", "configward_heal", "configward_learning"]
 packages = ["configward_benchmark_data"]
 
 [tool.setuptools.package-data]

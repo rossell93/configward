@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add project-scoped history for verified strict JSON repairs. The learning command combines a fresh repair preview with counts of distinct verified inputs of the same configuration kind.
+
 - Add dependency-free supervised Self-Healing for strict JSON trailing commas with exact-byte candidate checks, complete finding-free static risk review, source/destination-bound approval, atomic publication of a verified new copy and independent byte verification. Add 17 regression tests and installed-package CI validation; no original overwrite, arbitrary code repair, command execution or external model calls.
 
 - Add dependency-free parallel advisory Runtime batches with two to four explicitly approved workers, preflight revalidation of each wave, per-job approval, stop-between-waves failure handling, ordered results and redacted Dashboard integration. Add 11 regression tests including real concurrent synthetic subprocesses in separate working directories; no provider calls or OS sandbox claims.

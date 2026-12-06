@@ -110,6 +110,9 @@ jobs:
       - name: Verify installed supervised configuration repair outside checkout
         working-directory: ${{ runner.temp }}
         run: python -I "${{ github.workspace }}/test_configward_heal.py" -v
+      - name: Verify installed project repair history outside checkout
+        working-directory: ${{ runner.temp }}
+        run: python -I "${{ github.workspace }}/test_configward_learning.py" -v
       - name: Verify installed adaptive router outside checkout (no model calls)
         working-directory: ${{ runner.temp }}
         run: python -I "${{ github.workspace }}/test_configward_router.py" -v
