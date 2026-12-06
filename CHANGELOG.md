@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add a bounded sequential runtime batch for up to four explicit Codex or Claude advisory jobs, with one digest binding the ordered requests, preflight validation, per-job approval rechecks and stop-on-error without automatic retries or workflow changes.
+- Add synthetic regression tests for provider ordering, distinct ready tasks, invalid approval, changed context, partial results and installed package coverage.
+
 - Add an explicit Claude Code advisory adapter with bare mode, disabled tools, strict empty MCP configuration, single-turn result validation and provider-bound approval; retain the existing Codex invocation syntax.
 - Reject known credential patterns in the complete task prompt before invoking either provider, and add synthetic regression tests for provider isolation and Claude result handling.
 
