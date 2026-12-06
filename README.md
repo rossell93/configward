@@ -235,6 +235,10 @@ The dependency-free `python -m configward_router` command recommends advisory pr
 
 The `python -m configward_context` module combines explicit project-memory retrieval, optional local embedding ranks, mandatory records and exact byte/token budgets for the complete advisory Runtime prompt. Review the generated report, then extract a task-bound context for a separate Runtime preview. No automatic external model invocation or source modification occurs. See the [Context Intelligence guide](docs/context.md).
 
+## Supervised Self-Healing (new source preview)
+
+The dependency-free `python -m configward_heal` command previews trailing-comma repairs in strict JSON configurations, requires a finding-free candidate under the supported static checks, and exports only a separately approved new copy. Verification binds the current original and candidate to the reviewed digest. It never overwrites the original or executes configured commands. See the [Self-Healing guide](docs/self-healing.md).
+
 ## VS Code extension (preview)
 
 The [VS Code extension](vscode/README.md) provides local diagnostics for supported open instruction and MCP JSON files, with no Python installation or server execution. [Download VSIX 0.1.1](https://github.com/rossell93/configward/releases/download/v0.4.0/configward-vscode-0.1.1.vsix) from GitHub Releases, or build from a reviewed checkout using the extension installation guide. The extension version is independent of the Python package. This is experimental software; a clean diagnostic result is not a security guarantee.
