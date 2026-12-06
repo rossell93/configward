@@ -79,6 +79,9 @@ jobs:
       - name: Verify installed MCP server outside the checkout
         working-directory: ${{ runner.temp }}
         run: python -I "${{ github.workspace }}/test_configward_mcp.py" -v
+      - name: Verify installed runtime adapter outside checkout (synthetic subprocesses only)
+        working-directory: ${{ runner.temp }}
+        run: python -I "${{ github.workspace }}/test_configward_runtime.py" -v
       - name: Smoke test installed advanced skill validator
         working-directory: ${{ runner.temp }}
         shell: bash

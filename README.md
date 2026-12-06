@@ -62,6 +62,10 @@ python -m configward_mcp --project /absolute/path/to/project
 
 The client launches this stdio process; no HTTP server is started.
 
+## Supervised agent runtime (new source preview)
+
+The optional-use `python -m configward_runtime` adapter previews a single ready Workflow advisory task and invokes a separately installed Codex CLI only after an exact reviewed preview digest is provided. It uses a temporary working directory, requests read-only sandboxing, and returns unverified model output for human review, never automatic workflow advancement. No live model call is made in public CI. See the [runtime guide](docs/runtime.md) for costs, configuration and security boundaries. Not included in published 0.4.0.
+
 ## Quick start
 
 For a safe first run, clone the repository and try the [synthetic examples](examples/README.md). From the repository root, `configward examples/portable --strict` should check two files with no findings. The placeholder server commands and endpoints are never executed.
