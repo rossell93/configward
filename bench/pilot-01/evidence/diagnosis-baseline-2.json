@@ -1,0 +1,40 @@
+{
+  "arm": "baseline",
+  "calls": [],
+  "elapsed_ms": 23821,
+  "end_monotonic_ns": 11244280121034,
+  "error": null,
+  "files": {
+    ".codex/config.toml": "[mcp_servers.local]\ncommand = \"demo-server\"\nargs = [\"--example\", \"--label\", \"articles//draft\", \"--limit\", \"2\"]\n\n[mcp_servers.local.env]\nDEMO_MODE = \"preview\"\nDEMO_LOCALE = \"fr-CA\"\n\n[mcp_servers.remote]\nurl = \"https://example.invalid/mcp\"\n\n[mcp_servers.remote.http_headers]\nAccept-Language = \"fr-CA\"\nX-Demo-Collection = \"drafts\"\n",
+    ".mcp.json": "{\n  \"mcpServers\": {\n    \"local\": {\n      \"type\": \"stdio\",\n      \"command\": \"demo-server\",\n      \"args\": [\n        \"--example\",\n        \"--label\",\n        \"articles//draft\",\n        \"--limit\",\n        \"2\"\n      ],\n      \"env\": {\n        \"DEMO_MODE\": \"preview\",\n        \"DEMO_LOCALE\": \"fr-CA\"\n      }\n    },\n    \"remote\": {\n      \"type\": \"http\",\n      \"url\": \"https://example.invalid/mcp\",\n      \"headers\": {\n        \"Accept-Language\": \"fr-CA\",\n        \"X-Demo-Collection\": \"drafts\"\n      }\n    }\n  }\n}\n",
+    ".vscode/mcp.json": "{\n  // The label includes two slashes. Keep it literal when sharing client configs.\n  \"servers\": {\n    \"local\": {\n      \"type\": \"stdio\",\n      \"command\": \"demo-server\",\n      \"args\": [\"--example\", \"--label\", \"articles//draft\", \"--limit\", \"2\",],\n      \"env\": {\n        \"DEMO_MODE\": \"preview\",\n        \"DEMO_LOCALE\": \"fr-CA\",\n      },\n    },\n    \"remote\": {\n      \"type\": \"http\",\n      \"url\": \"https://example.invalid/mcp\",\n      \"headers\": {\n        \"Accept-Language\": \"fr-CA\",\n        \"X-Demo-Collection\": \"drafts\",\n      },\n    },\n  },\n}\n"
+  },
+  "first_action_monotonic_ns": 11229365853652,
+  "first_action_ms": 8907,
+  "grader": {
+    "result": {
+      "checks": {
+        ".codex/config.toml_unchanged": true,
+        ".vscode/mcp.json_unchanged": true,
+        "claude_root": true,
+        "environment_map": true,
+        "file_inventory": true,
+        "header_map": true,
+        "local_fields": true,
+        "local_transport": true,
+        "ordered_arguments": true,
+        "remote_fields": true,
+        "remote_transport": true,
+        "server_names": true,
+        "strict_json_unique_keys": true
+      },
+      "passed": true
+    },
+    "returncode": 0,
+    "stderr": ""
+  },
+  "repeat": 2,
+  "start_monotonic_ns": 11220458598507,
+  "status": "passed",
+  "task": "diagnosis"
+}

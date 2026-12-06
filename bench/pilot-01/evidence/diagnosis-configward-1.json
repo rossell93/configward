@@ -1,0 +1,70 @@
+{
+  "arm": "configward",
+  "calls": [
+    {
+      "argv": [
+        "--help"
+      ],
+      "error": null,
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "usage: configward.py [-h] [--json | --sarif] [--strict] [--version] [path]\n\nConfigWard: local, read-only checks for AI agent configuration files.\n\npositional arguments:\n  path        Supported configuration file or directory\n\noptions:\n  -h, --help  show this help message and exit\n  --json      Machine-readable findings\n  --sarif     SARIF 2.1.0 report\n  --strict    Fail on warnings too\n  --version   show program's version number and exit\n\nList all modules with --tools; use --tool NAME before module arguments.\n"
+    },
+    {
+      "argv": [
+        "--json",
+        ".mcp.json"
+      ],
+      "error": null,
+      "returncode": 1,
+      "stderr": "",
+      "stdout": "{\n  \"version\": \"0.4.0\",\n  \"files_checked\": 1,\n  \"findings\": [\n    {\n      \"path\": \".mcp.json\",\n      \"code\": \"SYNTAX\",\n      \"severity\": \"error\",\n      \"message\": \"Invalid JSON configuration.\",\n      \"line\": 2\n    }\n  ]\n}\n"
+    },
+    {
+      "argv": [
+        "--json",
+        ".mcp.json"
+      ],
+      "error": null,
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "{\n  \"version\": \"0.4.0\",\n  \"files_checked\": 1,\n  \"findings\": []\n}\n"
+    }
+  ],
+  "elapsed_ms": 33285,
+  "end_monotonic_ns": 11184490318324,
+  "error": null,
+  "files": {
+    ".codex/config.toml": "[mcp_servers.local]\ncommand = \"demo-server\"\nargs = [\"--example\", \"--label\", \"articles//draft\", \"--limit\", \"2\"]\n\n[mcp_servers.local.env]\nDEMO_MODE = \"preview\"\nDEMO_LOCALE = \"fr-CA\"\n\n[mcp_servers.remote]\nurl = \"https://example.invalid/mcp\"\n\n[mcp_servers.remote.http_headers]\nAccept-Language = \"fr-CA\"\nX-Demo-Collection = \"drafts\"\n",
+    ".mcp.json": "{\n  \"mcpServers\": {\n    \"local\": {\n      \"type\": \"stdio\",\n      \"command\": \"demo-server\",\n      \"args\": [\"--example\", \"--label\", \"articles//draft\", \"--limit\", \"2\"],\n      \"env\": {\n        \"DEMO_MODE\": \"preview\",\n        \"DEMO_LOCALE\": \"fr-CA\"\n      }\n    },\n    \"remote\": {\n      \"type\": \"http\",\n      \"url\": \"https://example.invalid/mcp\",\n      \"headers\": {\n        \"Accept-Language\": \"fr-CA\",\n        \"X-Demo-Collection\": \"drafts\"\n      }\n    }\n  }\n}\n",
+    ".vscode/mcp.json": "{\n  // The label includes two slashes. Keep it literal when sharing client configs.\n  \"servers\": {\n    \"local\": {\n      \"type\": \"stdio\",\n      \"command\": \"demo-server\",\n      \"args\": [\"--example\", \"--label\", \"articles//draft\", \"--limit\", \"2\",],\n      \"env\": {\n        \"DEMO_MODE\": \"preview\",\n        \"DEMO_LOCALE\": \"fr-CA\",\n      },\n    },\n    \"remote\": {\n      \"type\": \"http\",\n      \"url\": \"https://example.invalid/mcp\",\n      \"headers\": {\n        \"Accept-Language\": \"fr-CA\",\n        \"X-Demo-Collection\": \"drafts\",\n      },\n    },\n  },\n}\n"
+  },
+  "first_action_monotonic_ns": 11161114117962,
+  "first_action_ms": 9909,
+  "grader": {
+    "result": {
+      "checks": {
+        ".codex/config.toml_unchanged": true,
+        ".vscode/mcp.json_unchanged": true,
+        "claude_root": true,
+        "environment_map": true,
+        "file_inventory": true,
+        "header_map": true,
+        "local_fields": true,
+        "local_transport": true,
+        "ordered_arguments": true,
+        "remote_fields": true,
+        "remote_transport": true,
+        "server_names": true,
+        "strict_json_unique_keys": true
+      },
+      "passed": true
+    },
+    "returncode": 0,
+    "stderr": ""
+  },
+  "repeat": 1,
+  "start_monotonic_ns": 11151204526926,
+  "status": "passed",
+  "task": "diagnosis"
+}

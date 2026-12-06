@@ -1,0 +1,147 @@
+{
+  "format": "configward-agent-comparison-v1",
+  "study_sha256": "67984ba1234f0ad7280c05a68193dab632abe54f24f304227ca784ac9a4334af",
+  "study_name": "MCP maintenance with a hosted coding agent: first paired pilot",
+  "provenance": "First-party portable examples adapted into two previously unrun maintainer exercises. Separate design and participant sessions; project-authored automated acceptance checks. Not an independent external benchmark.",
+  "model": "ChatGPT hosted coding worker, same parent-default GPT-6 Astra Pro model/profile in fresh sessions. Immutable deployment revision, sampling settings and provider usage not exposed.",
+  "environment": "Shared Linux x86_64 host, Python 3.12.16; independent temporary work directories, sequential dispatch; same host shell/editor permissions and 240-second deadline. Tool use and access boundaries set by instruction.",
+  "protocol_sha256": "9057e4b924705746bdfd8f8182d5cc14fa842609d8c13fc853eab71403542f31",
+  "trials_per_task": 2,
+  "tasks": 2,
+  "tools": [
+    {
+      "id": "configward",
+      "revision": "ConfigWard f76eaa8c95f4cf675376acd1b74e5a24615b8795",
+      "configuration_sha256": "59606e9866ee4222453f7b530491154e6292f27cdb2e54dc5432e5ed3d5c743c",
+      "scheduled_trials": 4,
+      "attempted_trials": 4,
+      "status_counts": {
+        "passed": 4,
+        "failed": 0,
+        "timeout": 0,
+        "error": 0,
+        "not-run": 0
+      },
+      "coverage": 1.0,
+      "pass_rate_all_scheduled": 1.0,
+      "pass_rate_attempted": 1.0,
+      "resources": {
+        "elapsed_ms": {
+          "measured_trials": 4,
+          "attempted_trials": 4,
+          "total": 123204,
+          "median": 30144.0
+        },
+        "total_tokens": {
+          "measured_trials": 0,
+          "attempted_trials": 4,
+          "total": null,
+          "median": null
+        },
+        "cost_usd_micros": {
+          "measured_trials": 0,
+          "attempted_trials": 4,
+          "total": null,
+          "median": null
+        }
+      }
+    },
+    {
+      "id": "baseline",
+      "revision": "Hosted worker with standard shell and Python 3.12.16",
+      "configuration_sha256": "44bdff992b2990a518c16c4b4d877e30637fdf9f2dbbdc6a3d61c4b6cb16cb80",
+      "scheduled_trials": 4,
+      "attempted_trials": 4,
+      "status_counts": {
+        "passed": 4,
+        "failed": 0,
+        "timeout": 0,
+        "error": 0,
+        "not-run": 0
+      },
+      "coverage": 1.0,
+      "pass_rate_all_scheduled": 1.0,
+      "pass_rate_attempted": 1.0,
+      "resources": {
+        "elapsed_ms": {
+          "measured_trials": 4,
+          "attempted_trials": 4,
+          "total": 91612,
+          "median": 22999.0
+        },
+        "total_tokens": {
+          "measured_trials": 0,
+          "attempted_trials": 4,
+          "total": null,
+          "median": null
+        },
+        "cost_usd_micros": {
+          "measured_trials": 0,
+          "attempted_trials": 4,
+          "total": null,
+          "median": null
+        }
+      }
+    }
+  ],
+  "pairwise": [
+    {
+      "left": "configward",
+      "right": "baseline",
+      "scheduled_pairs": 4,
+      "both_attempted": 4,
+      "unpaired_due_to_not_run": 0,
+      "both_passed": 4,
+      "left_only_passed": 0,
+      "right_only_passed": 0,
+      "neither_passed": 0,
+      "resources_both_attempted": {
+        "elapsed_ms": {
+          "eligible_pairs": 4,
+          "measured_pairs": 4,
+          "left_total": 123204,
+          "right_total": 91612,
+          "median_left_minus_right": 7602.5
+        },
+        "total_tokens": {
+          "eligible_pairs": 4,
+          "measured_pairs": 0,
+          "left_total": null,
+          "right_total": null,
+          "median_left_minus_right": null
+        },
+        "cost_usd_micros": {
+          "eligible_pairs": 4,
+          "measured_pairs": 0,
+          "left_total": null,
+          "right_total": null,
+          "median_left_minus_right": null
+        }
+      },
+      "resources_both_passed": {
+        "elapsed_ms": {
+          "eligible_pairs": 4,
+          "measured_pairs": 4,
+          "left_total": 123204,
+          "right_total": 91612,
+          "median_left_minus_right": 7602.5
+        },
+        "total_tokens": {
+          "eligible_pairs": 4,
+          "measured_pairs": 0,
+          "left_total": null,
+          "right_total": null,
+          "median_left_minus_right": null
+        },
+        "cost_usd_micros": {
+          "eligible_pairs": 4,
+          "measured_pairs": 0,
+          "left_total": null,
+          "right_total": null,
+          "median_left_minus_right": null
+        }
+      }
+    }
+  ],
+  "notice": "Descriptive comparison of caller-supplied observations only. Study and evidence digests bind declared inputs, not authenticity or execution. No independent evaluator, provider call or external tool is run. Missing observations are not successes; missing resource metrics are not zero. Paired resource differences are not global speed, quality or cost claims."
+}
