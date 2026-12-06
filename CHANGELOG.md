@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add task-bound Context Intelligence with lexical and optional local semantic rank fusion, mandatory records, opt-in exact deduplication, and exact context byte and complete advisory prompt token budgets. Revalidate reviewed artifacts on extraction and reject stale recognized context bindings in Runtime. Add 15 regression tests and installed local-tokenizer validation without provider calls.
+
 - Add dependency-free adaptive advisory routing with explicit provider profiles, phase/risk/complexity/context constraints, shared estimated cost and requested timeout budgets, deterministic maximum-coverage allocation, and explainable rejection reasons. Include 14 regression tests and installed-package verification without model calls.
 
 - Add a dependency-free, revision-bound Quality Gate for explicit JUnit test evidence, with SHA-256 consistency, per-check pass and skip thresholds, optional workflow completion, and fail-closed exit codes. Include 15 regression tests and an installed-package check using real pytest JUnit output; evidence authenticity and CI enforcement remain external.
