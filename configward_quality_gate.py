@@ -199,6 +199,15 @@ def _totals(element, actual):
         raise GateError("Disabled JUnit tests are not supported; report them as skipped.")
 
 
+def _metadata(element):
+    # These are data-only JUnit elements, not alternative test containers.
+    if element.tag == "properties":
+        if any(child.tag != "property" or len(child) for child in element):
+            raise GateError("Unsupported JUnit properties structure.")
+    elif len(element):
+        raise GateError("Nested JUnit log elements are not supported.")
+
+
 def junit_counts(raw):
     """Inspect a bounded, deliberately strict subset of JUnit XML."""
     if len(raw) > MAX_REPORT_BYTES:
@@ -219,6 +228,9 @@ def junit_counts(raw):
     elif root.tag == "testsuites":
         if any(child.tag not in metadata | {"testsuite"} for child in root):
             raise GateError("Unsupported JUnit suite structure.")
+        for child in root:
+            if child.tag in metadata:
+                _metadata(child)
         suites = [child for child in root if child.tag == "testsuite"]
     else:
         raise GateError("Expected JUnit testsuite or testsuites.")
@@ -230,9 +242,13 @@ def junit_counts(raw):
         counts = _counts()
         for case in suite:
             if case.tag in metadata:
+                _metadata(case)
                 continue
             if case.tag != "testcase":
                 raise GateError("Unsupported nested or non-testcase JUnit element.")
+            if set(case.attrib) - {"name", "classname", "time", "file", "line",
+                                   "url", "assertions"}:
+                raise GateError("Unsupported JUnit testcase attributes.")
             name = case.attrib.get("name")
             classname = case.attrib.get("classname", "")
             identity = (suite.attrib.get("name", ""), classname, name)
@@ -240,6 +256,11 @@ def junit_counts(raw):
                     or len(seen) >= MAX_TESTS):
                 raise GateError("Unnamed, repeated or excessive JUnit testcases.")
             seen.add(identity)
+            for child in case:
+                if child.tag in metadata:
+                    _metadata(child)
+                elif len(child):
+                    raise GateError("Nested JUnit outcome elements are not supported.")
             outcomes = [child.tag for child in case if child.tag not in metadata]
             if (len(outcomes) > 1
                     or any(tag not in ("failure", "error", "skipped") for tag in outcomes)):
