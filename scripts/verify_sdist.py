@@ -13,6 +13,8 @@ REQUIRED = {
     "tests/risk-cases.json", "examples/portable/.mcp.json",
     "examples/portable/.codex/config.toml", "test_configward_dispatch.py",
     "scripts/verify_installed.py", "scripts/install_skill.py", "scripts/install.py",
+    "plugin.json", "docs/logo.svg", "docs/plugin-distribution.md",
+    "scripts/package_plugin.py", "test_plugin_package.py",
     "test_installer.py", "docs/installation.md",
     "scripts/verify_advanced_installed.py", "scripts/verify_migration_pilot.py",
     "bench/pilot-01/verify.py", "bench/pilot-01/study.json",

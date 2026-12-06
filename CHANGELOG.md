@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a portable ConfigWard plugin manifest and a deterministic, offline seven-file ZIP packager with preview, hashes and refusal to overwrite. Reuse the standalone skill and existing SVG without bundling the CLI, an MCP server or hooks. Verify the archive in CI and document the separate public-directory submission process; this does not establish a public plugin listing.
+
 - Introduce the standalone `configward` skill 0.3.0 with a bundled development guide, optional 0.5.0 CLI reference and Codex interface metadata. Document GitHub and project-local installation, explicit invocation and migration from `configward-development`. Refuse an existing canonical or legacy installation for the selected client instead of creating duplicate skills or updating user files. The skill requires neither Superpowers nor the CLI.
 
 - Reduce local workflow text-validation work with compiled C0/DEL checks while preserving multiline exceptions, exact text, UTF-8 limits, error precedence and preview approvals. Add six contract regressions and a reproducible [paired local measurement](bench/workflow-text-01/README.md).

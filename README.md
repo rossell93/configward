@@ -27,6 +27,10 @@ python scripts/install_skill.py --project /path/to/project --client codex --appl
 
 Use `$configward` in Codex or `/configward` in Claude Code; select `--client claude` for its project installation. The installer copies five bundled resources without downloading packages or changing agent permissions. It refuses to overwrite an existing `configward` or `configward-development` skill for the selected client. Existing legacy installations keep working; see the [integration guide](docs/agent-integration.md) for migration, optional CLI checks and platform support.
 
+For plugin hosts, the repository also provides a portable manifest and an
+offline ZIP packager. See the [plugin distribution guide](docs/plugin-distribution.md).
+Preparing that package does not publish ConfigWard in the ChatGPT directory.
+
 ## Interactive demo
 
 The browser playground is available in [`docs/`](docs/). To run it locally, use `python -m http.server 8000 --directory docs` and visit `http://localhost:8000`. It checks a subset of strict MCP JSON rules without sending input to a server. Use synthetic examples, never real credentials. [Try the public browser playground](https://rossell93.github.io/configward/).
