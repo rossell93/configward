@@ -1,0 +1,29 @@
+{
+  "theme": "midnight",
+  "futureSettings": {
+    "label": "Café / Cafe\u0301 / 東京 🌱",
+    "enabled": false,
+    "owner": null,
+    "retries": 0,
+    "nested": [{"key": "留める", "values": ["", "α", "β"]}]
+  },
+  "mcpServers": {
+    "catalog": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["./services/catalog.mjs", "--region", "eu-west"],
+      "env": {"CATALOG_MODE": "legacy", "OLD_CACHE": "on"}
+    },
+    "telemetry": {
+      "type": "http",
+      "url": "https://telemetry.example.invalid/mcp/v2",
+      "headers": {"X-Workspace": "atelier", "X-Mode": "legacy"}
+    },
+    "local_notes": {
+      "type": "stdio",
+      "command": "notes-reader",
+      "args": ["D:/Notes/週報", ""],
+      "futurePolicy": {"mode": "manual", "allow": []}
+    }
+  }
+}

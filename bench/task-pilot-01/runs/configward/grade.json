@@ -1,0 +1,25 @@
+{
+  "schema": "configward-task-pilot-grade-v1",
+  "fixture_id": "mcp-route-refresh",
+  "status": "pass",
+  "passed": true,
+  "checks": {
+    "frozen_inputs_unchanged": true,
+    "strict_json_object": true,
+    "catalog_exact": true,
+    "telemetry_exact": true,
+    "archive_exact": true,
+    "server_name_set_exact": true,
+    "target_only_servers_preserved": true,
+    "unrelated_target_settings_preserved": true,
+    "no_unexpected_additions": true,
+    "complete_document_exact": true
+  },
+  "errors": [],
+  "fixture_integrity": {
+    "passed": true,
+    "mismatches": [],
+    "manifest_sha256": "1c6c02076327c768d8d16cd1ac5c2e3d9be21231558e42d10313cc045c2a23ca"
+  },
+  "scoring": "Overall exact acceptance; diagnostics are not weighted quality scores."
+}

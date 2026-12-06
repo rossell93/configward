@@ -1,0 +1,24 @@
+{
+  "schema": "configward-task-pilot-fixture-v1",
+  "fixture_id": "mcp-route-refresh",
+  "created_date": "2026-12-06",
+  "configward_revision": "0f9fa352bbc63ed3cade8ac9a62e853751658fee",
+  "provenance": "New synthetic data-only maintenance task; no competitive or previous pilot task or answer files consulted.",
+  "participant_prompt": "fixtures/task.txt",
+  "reference": "fixtures/reference.toml",
+  "original_target": "fixtures/target/.mcp.json",
+  "private_expected": "fixtures/expected.json",
+  "private_grader": "grade.py",
+  "acceptance": "Complete parsed JSON document must equal the frozen expected document recursively with exact key sets, ordered arrays, strict scalar types and Unicode code-point strings. Object ordering, whitespace and equivalent JSON escape spellings are immaterial. Duplicate keys, non-finite numbers, invalid UTF-8, surrogate code points, trailing material and non-object roots are rejected.",
+  "selected_servers": ["catalog", "telemetry", "archive"],
+  "preserved_target_only_servers": ["local_notes"],
+  "diagnostics_are_not_weighted_scores": true,
+  "participant_code_execution": false,
+  "scope": "One synthetic task, two fresh ephemeral sessions, baseline with common validate_json and ConfigWard arm with controlled comparison/scan dynamic tools. No native tools/plugins, environments=[], existing authenticated Codex home. This is not a native skill benchmark or an unexposed-baseline experiment.",
+  "limitations": [
+    "One paired observation cannot establish general superiority or a reliable speed or token difference.",
+    "Literal nonempty environment and header maps exercise comparator support; conversion and migration commands intentionally do not automate this task.",
+    "ConfigWard comparison assesses selected MCP definitions but not unrelated settings or target-only values; the independent grader assesses the entire document.",
+    "No command, endpoint connectivity, credential resolution or client runtime behavior is exercised."
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "arm": "configward",
+  "status": "completed",
+  "tool_calls": [],
+  "token_usage": {
+    "totalTokens": 9118,
+    "inputTokens": 8772,
+    "cachedInputTokens": 0,
+    "cacheWriteInputTokens": 0,
+    "outputTokens": 346,
+    "reasoningOutputTokens": 0
+  },
+  "cost_usd_micros": null,
+  "observation_deadline_seconds": 180,
+  "rpc_timeout_seconds": 30,
+  "shutdown_grace_seconds": 5,
+  "max_tool_calls": 4,
+  "token_usage_complete": true,
+  "preflight": {
+    "model": "gpt-6-astra",
+    "modelProvider": "openai",
+    "reasoningEffort": "low",
+    "approvalPolicy": "never",
+    "instructionSources": [],
+    "sandbox": {
+      "type": "readOnly",
+      "networkAccess": false
+    },
+    "runtimeWorkspaceRoots": [],
+    "environments": [],
+    "ephemeral": true,
+    "dynamic_tools": [
+      "validate_json",
+      "configward_review"
+    ]
+  },
+  "startup_ms": 250.0,
+  "reference_sha256": "d0186d16a9c24716e7f249f9d17e3abcba96dbdc13b89d8a9d6f85d39a7b4b0c",
+  "prompt_sha256": "9478756d1390515801b2895536b30fc5988d02cb3ca0b68c9523e8511b699c32",
+  "server_duration_ms": 10195,
+  "elapsed_ms": 10203.000000008615,
+  "session_elapsed_ms": 10453.000000008615,
+  "server_exit_code": 0
+}
