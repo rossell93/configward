@@ -60,18 +60,28 @@ python -m configward_heal export project/.mcp.json review/.mcp.json --approve CO
 
 The digest binds the source and candidate bytes, check results, and
 canonical source/destination paths. The export recomputes the preview
-and refuses a stale or mismatched approval. It creates a new file
-exclusively and refuses an existing destination, including a linked
-destination; there is no overwrite or replacement operation.
+and refuses a stale or mismatched approval. ConfigWard writes a private
+temporary file in the review directory, flushes it to disk, and compares
+its bytes with the approved candidate before publishing the destination.
+If another writer has claimed the destination, that entry is preserved.
 On POSIX, the copy is created with private permissions (0600, subject
 to umask). On other platforms, use a private review directory with
 appropriate access controls.
 
-The new copy is reread and compared byte for byte with the approved
-candidate before success is reported. An interrupted or failed write
-may leave an incomplete new copy. Treat any unsuccessful command as
-an unverified copy and inspect it manually; use a new destination for
-another attempt. The original remains unchanged.
+On Windows, publication uses a same-directory rename that requires an
+unused destination name. On POSIX, the review filesystem must support
+hard links. ConfigWard links the completed file into place and removes
+its temporary name. It rereads the published copy before reporting
+success.
+
+A write or check that fails before publication leaves the destination
+available for retry, provided another writer has not claimed it. If the
+process is killed, a temporary file with the prefix `.configward-heal-`
+can remain in the review directory. On POSIX, if both names refer to the
+same file, the single-link check will refuse verification until the
+temporary name is removed. After an interruption, confirm the export has
+stopped and identify its temporary file before removing it. If the
+destination exists, run the verification command below.
 
 ## 3. Verify independently before manual installation
 

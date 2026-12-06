@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Add dependency-free supervised Self-Healing for strict JSON trailing commas with exact-byte candidate checks, complete finding-free static risk review, source/destination-bound approval, exclusive copy export and independent byte verification. Add 13 regression tests and installed-package CI validation; no original overwrite, arbitrary code repair, command execution or external model calls.
+- Add dependency-free supervised Self-Healing for strict JSON trailing commas with exact-byte candidate checks, complete finding-free static risk review, source/destination-bound approval, atomic publication of a verified new copy and independent byte verification. Add 17 regression tests and installed-package CI validation; no original overwrite, arbitrary code repair, command execution or external model calls.
 
 - Add dependency-free parallel advisory Runtime batches with two to four explicitly approved workers, preflight revalidation of each wave, per-job approval, stop-between-waves failure handling, ordered results and redacted Dashboard integration. Add 11 regression tests including real concurrent synthetic subprocesses in separate working directories; no provider calls or OS sandbox claims.
 

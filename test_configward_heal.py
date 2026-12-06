@@ -104,6 +104,55 @@ class SelfHealingTests(unittest.TestCase):
             heal.preview(self.source, self.source)
         self.assertEqual(self.source.read_bytes(), RAW.encode("utf-8"))
 
+    def test_interrupted_staging_leaves_destination_available_for_retry(self):
+        digest = self.preview()["approval_sha256"]
+
+        def fail_sync(fd):
+            os.ftruncate(fd, 1)
+            self.assertFalse(os.path.lexists(self.target))
+            raise OSError("simulated staging failure")
+
+        with patch.object(heal.os, "fsync", side_effect=fail_sync):
+            with self.assertRaises(OSError):
+                heal.export(self.source, self.target, approval=digest)
+        self.assertEqual(list(self.review.iterdir()), [])
+        heal.export(self.source, self.target, approval=digest)
+        self.assertEqual(self.target.read_bytes(), FIXED.encode("utf-8"))
+
+    def test_incomplete_staged_bytes_cannot_be_published(self):
+        digest = self.preview()["approval_sha256"]
+        with patch.object(heal.os, "fsync", side_effect=lambda fd: os.ftruncate(fd, 1)):
+            with self.assertRaises(heal.RepairError):
+                heal.export(self.source, self.target, approval=digest)
+        self.assertEqual(list(self.review.iterdir()), [])
+
+    def test_destination_created_during_export_wins_publication(self):
+        digest = self.preview()["approval_sha256"]
+        fsync = os.fsync
+
+        def create_competing_copy(fd):
+            fsync(fd)
+            with self.target.open("xb") as new_file:
+                new_file.write(b"competing writer")
+
+        with patch.object(heal.os, "fsync", side_effect=create_competing_copy):
+            with self.assertRaises(heal.RepairError):
+                heal.export(self.source, self.target, approval=digest)
+        self.assertEqual(list(self.review.iterdir()), [self.target])
+        self.assertEqual(self.target.read_bytes(), b"competing writer")
+
+    def test_refuse_dangling_symlink_destination(self):
+        digest = self.preview()["approval_sha256"]
+        missing = self.review / "missing"
+        try:
+            self.target.symlink_to(missing)
+        except (NotImplementedError, OSError):
+            self.skipTest("Cannot create symbolic links on this system.")
+        with self.assertRaises(heal.RepairError):
+            heal.export(self.source, self.target, approval=digest)
+        self.assertTrue(self.target.is_symlink())
+        self.assertFalse(missing.exists())
+
     def test_tampered_copy_and_stale_original_cannot_verify(self):
         digest = self.preview()["approval_sha256"]
         heal.export(self.source, self.target, approval=digest)

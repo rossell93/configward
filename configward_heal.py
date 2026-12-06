@@ -5,8 +5,8 @@ from bisect import bisect_right
 import hashlib
 import os
 from pathlib import Path
-import stat
 import sys
+import tempfile
 
 import configward as core
 import configward_doctor as doctor
@@ -196,19 +196,27 @@ def _verify_bytes(target, candidate):
 def export(source, destination, *, approval):
     """Create only a new, exclusive output file after revalidating the approval."""
     report, candidate, target = _approved(source, destination, approval)
-    flags = (os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
-             | getattr(os, "O_NOFOLLOW", 0))
-    # No replacement, rename, chmod, or cleanup of any existing file.
-    # A failed write may leave an incomplete new copy: never report success
-    # until its exact bytes have been reread and checked.
+    fd, name = tempfile.mkstemp(prefix=".configward-heal-", dir=target.parent)
+    staged = Path(name)
     try:
-        fd = os.open(target, flags, 0o600)
-    except FileExistsError:
-        raise RepairError("Destination already exists; choose a new copy path.") from None
-    with os.fdopen(fd, "wb") as stream:
-        stream.write(candidate)
-        stream.flush()
-        os.fsync(stream.fileno())
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(candidate)
+            stream.flush()
+            os.fsync(stream.fileno())
+        _verify_bytes(staged, candidate)
+        try:
+            if os.name == "nt":
+                # Windows rename refuses an existing destination.
+                os.rename(staged, target)
+            else:
+                # The new directory entry becomes visible only if its name is free.
+                os.link(staged, target)
+        except FileExistsError:
+            raise RepairError("Destination already exists; choose a new copy path.") from None
+    finally:
+        # After POSIX publication, remove the staging link before the
+        # single-link reader verifies the published file. Windows moved it.
+        staged.unlink(missing_ok=True)
     _verify_bytes(target, candidate)
     return _result(report, "export")
 
