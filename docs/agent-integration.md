@@ -99,6 +99,8 @@ in a chat alone does not establish a persistent installation.
 
 Publishing ConfigWard in the OpenAI plugin directory is a separate step with
 [packaging, validation and review requirements](https://developers.openai.com/plugins/deploy/submission).
+The [plugin distribution guide](plugin-distribution.md) describes the portable
+manifest and reproducible ZIP build provided by this repository.
 This repository's skill bundle does not establish that such a public listing
 exists. Installation, discovery and the ability to execute the optional CLI
 are separate checks on every platform.

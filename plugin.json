@@ -1,0 +1,37 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "configward",
+  "version": "0.1.0",
+  "description": "A standalone development workflow for coding assistants, with optional ConfigWard configuration diagnostics.",
+  "author": {
+    "name": "RossellForge",
+    "url": "https://github.com/rossell93"
+  },
+  "homepage": "https://rossell93.github.io/configward/",
+  "repository": "https://github.com/rossell93/configward",
+  "license": "MIT",
+  "keywords": ["coding-agents", "skills", "development", "testing", "code-review", "mcp"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "ConfigWard",
+        "shortDescription": "Plan, build and verify code",
+        "longDescription": "ConfigWard helps coding assistants scope software changes, investigate failures, implement fixes and report observed verification. It includes a standalone development workflow and an optional command reference for reviewing agent instructions, skills and MCP configuration with the ConfigWard CLI. The workflow uses the host's available tools and permissions. This package does not install the optional CLI, provide an MCP service or establish improved model performance.",
+        "developerName": "RossellForge",
+        "category": "Developer Tools",
+        "capabilities": [],
+        "websiteURL": "https://rossell93.github.io/configward/",
+        "supportURL": "https://github.com/rossell93/configward/issues",
+        "defaultPrompt": [
+          "Plan and implement this software change, then run the checks relevant to it.",
+          "Investigate this failing test and fix the underlying behavior.",
+          "Review my agent configuration and explain which checks were actually run."
+        ],
+        "brandColor": "#0B1220",
+        "brandColorDark": "#5EEAD4",
+        "composerIcon": "./docs/logo.svg",
+        "logo": "./docs/logo.svg"
+      }
+    }
+  }
+}

@@ -71,6 +71,8 @@ jobs:
       - run: configward-risk --help
       - run: configward-skills --list-rules --json
       - run: configward --tool skills skills/configward --strict --json
+      - name: Build the ConfigWard plugin archive without network access
+        run: python scripts/package_plugin.py --output configward-plugin-0.1.0.zip --apply
       - run: configward-optimize --help
       - run: configward-memory --help
       - run: configward-workflow --help
@@ -179,6 +181,16 @@ jobs:
             dist/*.whl
             dist/*.tar.gz
             release-checksums.txt
+          if-no-files-found: error
+          retention-days: 30
+      - name: Build the standalone ConfigWard plugin package
+        run: python scripts/package_plugin.py --output configward-plugin-0.1.0.zip --apply > configward-plugin-package.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: configward-plugin-package
+          path: |
+            configward-plugin-0.1.0.zip
+            configward-plugin-package.json
           if-no-files-found: error
           retention-days: 30
   action-smoke:
