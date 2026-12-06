@@ -239,6 +239,10 @@ The `python -m configward_context` module combines explicit project-memory retri
 
 The dependency-free `python -m configward_heal` command previews trailing-comma repairs in strict JSON configurations, requires a finding-free candidate under the supported static checks, and exports only a separately approved new copy. Verification binds the current original and candidate to the reviewed digest. It never overwrites the original or executes configured commands. See the [Self-Healing guide](docs/self-healing.md).
 
+## Continuous learning from verified repairs (source preview)
+
+`python -m configward_learning` records a repair in local project history after verifying the approved copy against its source. When you review a new trailing-comma repair, the command shows how many distinct inputs of the same configuration kind have a verified example in that project. [Guide and worked example](docs/learning.md).
+
 ## VS Code extension (preview)
 
 The [VS Code extension](vscode/README.md) provides local diagnostics for supported open instruction and MCP JSON files, with no Python installation or server execution. [Download VSIX 0.1.1](https://github.com/rossell93/configward/releases/download/v0.4.0/configward-vscode-0.1.1.vsix) from GitHub Releases, or build from a reviewed checkout using the extension installation guide. The extension version is independent of the Python package. This is experimental software; a clean diagnostic result is not a security guarantee.
