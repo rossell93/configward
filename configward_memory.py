@@ -319,16 +319,23 @@ def context(project, *, query=None, kind=None, limit=20, budget=DEFAULT_CONTEXT_
     }
     # Count exactly the ASCII JSON wire representation, including CLI LF.
     # Whole-record selection; never truncate or rewrite stored notes.
+    selected_bytes = 0
     for record in matches:
         if report["included"] >= limit:
             break
-        report["records"].append(record)
+        record_bytes = len(_encode(record))
         report["included"] += 1
         report["omitted"] -= 1
-        if len(_encode(report)) + 1 > budget:
-            report["records"].pop()
+        # Measure changing counter widths without reencoding selected records.
+        envelope = {**report, "records": []}
+        commas = report["included"] - 1
+        trial_bytes = len(_encode(envelope)) + selected_bytes + record_bytes + commas + 1
+        if trial_bytes > budget:
             report["included"] -= 1
             report["omitted"] += 1
+        else:
+            report["records"].append(record)
+            selected_bytes += record_bytes
     return report
 
 
