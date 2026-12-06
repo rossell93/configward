@@ -70,7 +70,12 @@ failure, error, or skipped outcome, plus standard data-only properties and
 log elements. It deliberately refuses unsupported dialects, nested suites,
 ambiguous test identities, unknown testcase attributes, DTD/entity
 declarations, and conflicting counters or outcomes. A report containing
-zero passing tests cannot meet a positive threshold. Each report is limited
+zero passing tests cannot meet a positive threshold.
+Some pytest 9 reports include successful unittest subtests in aggregate
+counts without emitting separate testcase elements. The gate refuses that
+inconsistency rather than inflating the passing count. Use an unambiguous
+JUnit producer or separately collected testcases; never edit totals to
+conceal failed, skipped or unreported checks. Each report is limited
 to 1,000,000 bytes and 10,000 testcases; metadata files are bounded.
 
 ## Trust boundaries
@@ -84,7 +89,10 @@ to 1,000,000 bytes and 10,000 testcases; metadata files are bounded.
   or code correctness. It does not prove that the declared tests were
   executed, enforce reviewer independence, or prevent untested changes.
 - Use explicit paths to trusted local directories. The bounded reader
-  checks leaf identity and rejects linked or nonregular artifacts; it is
+  checks leaf identity and rejects linked or nonregular artifacts. On Windows,
+  compare object identities across pathname and opened-handle APIs and full
+  metadata snapshots on the same handle, rather than relying on potentially
+  stale pathname timestamps. It is
   not a filesystem sandbox or a guarantee against concurrent malicious
   modifications or linked ancestor directories.
 - Reports do not expose raw test names, source text, log content, or workflow
