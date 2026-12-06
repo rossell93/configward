@@ -16,8 +16,8 @@ configward-benchmark run --predictions-only > configward-predictions.json
 configward-benchmark corpus > benchmark-corpus.json
 ~~~
 
-The installed package includes the versioned corpus. Existing v0.3.0
-distributions do not yet include Benchmark.
+The installed v0.4.0 package includes the versioned rule-code corpus.
+The paired agent comparison described below is a new source preview.
 
 ## Metrics
 
@@ -95,3 +95,116 @@ Exit 0: a report or export was generated; 1: the explicit
 `--require-exact` regression gate failed; 2: invalid input or evaluation
 error. A successful regression gate demonstrates agreement with these
 labels only. Never substitute this gate for independent security review.
+
+## Paired development-agent comparison (source preview)
+
+Rule-code regression is not an end-to-end comparison of coding agents.
+The separate dependency-free module `configward_agent_benchmark` scores a
+predeclared study of 2–4 tool configurations, 1–64 tasks and 1–5 repeated
+trials per task. It does not execute external tools, evaluate source
+changes, collect provider usage or authenticate evidence. It imports
+explicit observations produced by a separately controlled evaluation.
+
+### Freeze the study before running
+
+Include the unassisted base agent as a control, plus the candidates
+being evaluated (for example ConfigWard, Superpowers and ECC). Use the
+same underlying model revision, reasoning and sampling settings, task
+instructions, starting project snapshots, independent evaluators, sandbox
+permissions, network policy and resource budgets wherever feasible.
+If conditions cannot be matched, document the differences and do not
+interpret the comparison as isolating the tool's causal effect.
+
+Use tasks that reflect actual developer work, such as a bug fix with
+regression tests, a feature with acceptance tests, a refactor, and an
+MCP/configuration diagnosis. Select independent held-out tasks and
+evaluators before seeing any results. Keep their tests/rubrics separate
+from the agent's inputs, and freeze the evaluator and fixture hashes.
+A third party should review task selection, grading and resource logs.
+Use fresh isolated workspaces and sessions for each trial, and randomize
+or counterbalance tool execution order under the shared protocol.
+Do not quietly exclude timeouts, failures or unfavorable outcomes.
+
+Record exact tool revisions, hashes of nonsecret configuration snapshots,
+task fixture and evaluator SHA-256 digests, a digest of the complete
+written protocol, a model identifier and environment description.
+Include timeout, token and cost budgets, wall-clock measurement scope,
+usage accounting (including cache and reasoning tokens where available),
+randomization, review criteria and treatment of retries in that protocol.
+The scorer does not enforce these external conditions or read the files
+referenced by digests. Never include API keys, private source or credentials
+in the metadata.
+
+Example study schema (the repeated-character hashes and revisions below
+are placeholders only; replace them with actual hashes and revisions):
+
+~~~json
+{
+  "format": "configward-agent-study-v1",
+  "name": "Development-agent comparison",
+  "provenance": "Describe independent task selection and evaluator review",
+  "model": "Exact shared model identifier and revision",
+  "environment": "Identical isolated environment and client revision",
+  "protocol_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "trials_per_task": 3,
+  "tools": [
+    {"id": "configward", "revision": "Exact revision",
+     "configuration_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+    {"id": "baseline", "revision": "Exact revision",
+     "configuration_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}
+  ],
+  "tasks": [
+    {"id": "bugfix-01",
+     "fixture_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+     "evaluator_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}
+  ]
+}
+~~~
+
+Create a digest and a complete unrun trial template:
+
+~~~sh
+python -m configward_agent_benchmark digest study.json
+python -m configward_agent_benchmark template study.json > observations.json
+~~~
+
+The template contains one row for every tool/task/trial combination and
+no fabricated results. For an attempted trial, fill the appropriate row's
+`status` with `passed`, `failed`, `timeout` or `error` according to
+the frozen evaluator and protocol. A pass should require all predefined
+acceptance checks, not a model's self-assessment. Record elapsed
+milliseconds and a SHA-256 digest of the retained evidence bundle.
+Use provider-observed integer input/output token counts together, or
+leave both null; report actual USD cost as integer millionths of a dollar
+(`cost_usd_micros`), or null when unavailable. Zero means measured zero,
+not unavailable. Leave unattempted trials as `not-run` with all
+measurements and evidence null. Do not mix local tokenizer estimates with
+provider usage or incomparable pricing/accounting scopes.
+
+~~~sh
+python -m configward_agent_benchmark score study.json observations.json > comparison.json
+~~~
+
+### Interpret the comparison
+
+The scorer rejects missing/duplicate rows, mismatched study digests,
+ambiguous JSON and inconsistent measurement fields. It reports scheduled
+and attempted trials, status counts, coverage and pass rates against
+both denominators. Each resource total and median is accompanied by its
+measurement coverage. Pairwise outcomes use the same task and repeat
+index, and exclude unrun pairs with their count shown explicitly.
+Resource deltas are reported for both-attempted pairs and separately
+for pairs where both configurations passed. For each metric only pairs
+with measurements on both sides are compared; null is not imputed as
+zero. Negative median left-minus-right denotes lower resource use by the
+left configuration on that measured subset.
+
+These are descriptive statistics, not confidence intervals or a global
+ranking. Repeated trials may be correlated. The both-passed subset can
+be affected by selection bias, so inspect it alongside quality outcomes
+and the both-attempted subset. No automatic overall winner is declared.
+A hash binds a declared input or evidence reference; it does not certify
+that the evaluation actually happened, was independent, or was fair.
+Publish the frozen protocol, actual tool revisions, complete observations
+and independently reviewable nonsecret evidence before making superiority
+claims. The included automated tests use synthetic observations only.
