@@ -95,6 +95,9 @@ jobs:
         run: |
           python -I -c "import tokenizers"
           python -I "${{ github.workspace }}/test_configward_token_pack.py" -v
+      - name: Verify installed paired agent scoring outside checkout (synthetic observations only)
+        working-directory: ${{ runner.temp }}
+        run: python -I "${{ github.workspace }}/test_configward_agent_benchmark.py" -v
       - name: Smoke test installed advanced skill validator
         working-directory: ${{ runner.temp }}
         shell: bash
