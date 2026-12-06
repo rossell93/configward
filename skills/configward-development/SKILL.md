@@ -2,10 +2,10 @@
 name: configward-development
 description: Review AI coding-agent configurations, MCP servers, skills and instruction context; use ConfigWard when planning, implementing, testing or reviewing changes to agent tooling, migrating MCP configuration, or investigating configuration errors.
 license: MIT
-compatibility: Requires a reviewed ConfigWard 0.4.0 installation on Python 3.11 or later and access to a trusted local project. Advanced Skills validation requires the optional skills extra.
+compatibility: Requires a reviewed ConfigWard 0.5.0 installation on Python 3.11 or later and access to a trusted local project. Advanced Skills validation requires the optional skills extra.
 metadata:
   author: RossellForge
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # ConfigWard development
@@ -15,7 +15,7 @@ Use the smallest relevant review for the user's task. Preserve the user's scope 
 ## Start
 
 1. Confirm the intended project or configuration file. Do not search the user's home directory or unrelated repositories.
-2. If the reviewed CLI has not already been identified in this session, check `configward --version` and `configward --tools` once. This skill targets the 0.4.0 CLI; newer source-preview commands are optional and must be listed before use. If unavailable, explain the missing dependency; do not install packages or fetch scripts automatically.
+2. If the reviewed CLI has not already been identified in this session, check `configward --version` and `configward --tools` once. This skill targets the 0.5.0 CLI; commands must be listed before use, and optional extras or external CLIs must already be reviewed and available. If unavailable, explain the missing dependency; do not install packages or fetch scripts automatically.
 3. Choose the appropriate route below. Read [command reference](references/commands.md) for precise commands, output semantics and safe handoffs.
 
 ## Configuration review

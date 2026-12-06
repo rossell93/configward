@@ -1,4 +1,4 @@
-# ConfigWard 0.4.0 command reference
+# ConfigWard 0.5.0 command reference
 
 Run commands in the intended trusted project, with paths replaced by the
 actual user-selected paths. The CLI must already be installed. Quote paths
@@ -38,7 +38,7 @@ This prints a portable subset to standard output. Review unsupported
 fields and compare the candidate against the intended client schema.
 Do not overwrite the source or silently discard authentication or policy.
 
-## Compare MCP settings (optional source preview)
+## Compare MCP settings (0.5.0)
 
 If `compare` appears in the reviewed CLI's tool listing, use the reference first and the current target second:
 
@@ -46,9 +46,9 @@ If `compare` appears in the reviewed CLI's tool listing, use the reference first
 configward --tool compare --from claude --to codex .mcp.json .codex/config.toml
 ~~~
 
-Use `--allow-target-extra` only when additional target servers are intentionally out of scope. Exit 0 means matching supported literal fields within scope, 1 means drift, and 2 means invalid or incomplete comparison. Do not copy private values, guess unsupported settings or interpret a match as proof of safety. The command is absent from the published 0.4.0 package.
+Use `--allow-target-extra` only when additional target servers are intentionally out of scope. Exit 0 means matching supported literal fields within scope, 1 means drift, and 2 means invalid or incomplete comparison. Do not copy private values, guess unsupported settings or interpret a match as proof of safety. The command is included in 0.5.0, not in 0.4.0.
 
-## Prepare a verified portable migration (optional source preview)
+## Prepare a verified portable migration (0.5.0)
 
 If `migrate` is listed, use it when the task requires a portable Claude-to-Codex migration into an existing target. Select a separate review directory and preview first:
 
@@ -58,7 +58,7 @@ configward --tool migrate preview .mcp.json .codex/config.toml review/config.tom
 
 Review the proposal and obtain the required explicit approval before export. Use the reviewed digest with `export` and `verify`, as documented in the migration guide. Do not use it to bypass authorization or overwrite the original. Unsupported fields and ambiguous layouts need manual review. This command is absent from the published 0.4.0 package.
 
-## Unified task selection (optional source preview)
+## Unified task selection (0.5.0)
 
 If `assist` is listed and an explicit request JSON has been prepared with the intended paths and goal, run `configward --tool assist request.json`. For combined diagnosis and risk review, the same file snapshot is used. Reconcile selects comparison or a portable migration preview based on the requested copy; repair, advisory and quality require explicit inputs. Never infer permission from a successful preview. See the source checkout's `docs/assist.md` for the request schema. No automatic memory reads, agent runs, exports or evidence sealing occur.
 

@@ -14,6 +14,13 @@ REQUIRED = {
     "examples/portable/.codex/config.toml", "test_configward_dispatch.py",
     "scripts/verify_installed.py", "scripts/install_skill.py", "scripts/install.py",
     "test_installer.py", "docs/installation.md",
+    "scripts/verify_advanced_installed.py", "scripts/verify_migration_pilot.py",
+    "bench/pilot-01/verify.py", "bench/pilot-01/study.json",
+    "bench/pilot-01/observations.json", "bench/pilot-01/comparison.json",
+    "bench/competitive-01/study.py", "bench/competitive-01/tasks.json",
+    "bench/competitive-01/profiles.json", "bench/competitive-01/protocol.md",
+    "bench/competitive-01/grader.py", "bench/competitive-01/code_grade.py",
+    "bench/competitive-01/self_check.py",
     "skills/configward-development/SKILL.md",
     "skills/configward-development/references/commands.md",
     "skills/configward-development/LICENSE.txt",
@@ -32,7 +39,9 @@ def verify(archive):
         root = Path(directory) / roots.pop()
         subprocess.run([sys.executable, "-m", "unittest", "discover", "-v"],
                        cwd=root, timeout=120, check=True)
-    print("Source archive includes regression fixtures and passes its tests.")
+        for script in ("bench/pilot-01/verify.py", "bench/competitive-01/self_check.py"):
+            subprocess.run([sys.executable, script], cwd=root, timeout=120, check=True)
+    print("Source archive includes regression fixtures and benchmark evidence; all checks passed.")
 
 
 if __name__ == "__main__":
