@@ -145,7 +145,7 @@ def route(plan, policy, request):
     validate_policy(policy)
     validate_request(request)
     report = workflow.status(plan)
-    schedule = agents.schedule(plan)  # Match the current Runtime's default handoff rules.
+    schedule = agents._schedule_from_status(plan, report)  # Same fresh validated plan.
     state = {item["task"]: item for item in report["tasks"]}
     available = {item["task"]: item for item in schedule["proposals"]}
     profiles = sorted(policy["profiles"], key=lambda item: item["provider"])

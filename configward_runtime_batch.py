@@ -59,10 +59,19 @@ def _options(job):
             "context_path": job["context"], "timeout": job["timeout"]}
 
 
+def _requests(plan, jobs):
+    # The validated plan and role assignments are shared only within this
+    # preview. Each request still checks its own executable and context.
+    # Run/preflight deliberately rebuild individual previews before launch.
+    packets = agents._handoffs(plan, [job["task"] for job in jobs])
+    return [runtime._preview_packet(packet, **_options(job))
+            for job, packet in zip(jobs, packets)]
+
+
 def preview(plan, spec):
     """Validate all jobs and show the exact ordered requests, without launching."""
     jobs, total = _jobs(spec)
-    requests = [runtime.preview(plan, job["task"], **_options(job)) for job in jobs]
+    requests = _requests(plan, jobs)
     result = {"format": PREVIEW_FORMAT, "execution": "sequential-stop-on-error",
               "requested_timeout_seconds": total, "job_count": len(jobs),
               "requests": requests, "notice": NOTICE}

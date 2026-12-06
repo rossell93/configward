@@ -33,8 +33,7 @@ def preview(plan, spec, *, workers=2):
     """Reuse sequential batch validation, bind wave membership and concurrency."""
     jobs, total = sequential._jobs(spec)
     _workers(workers, len(jobs))
-    requests = [runtime.preview(plan, job["task"], **sequential._options(job))
-                for job in jobs]
+    requests = sequential._requests(plan, jobs)
     waves = [list(range(start + 1, min(start + workers, len(jobs)) + 1))
              for start in range(0, len(jobs), workers)]
     result = {

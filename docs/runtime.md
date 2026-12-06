@@ -222,3 +222,9 @@ References: [Codex non-interactive mode](https://developers.openai.com/codex/non
 [Codex CLI reference](https://developers.openai.com/codex/cli/reference),
 [Claude Code programmatic mode](https://code.claude.com/docs/en/headless),
 and [Claude Code CLI reference](https://code.claude.com/docs/en/cli-reference).
+
+Batch previews share one fresh workflow schedule across their requests.
+Every job still independently reads its selected context and checks its
+executable. The existing per-job (and parallel-wave) fresh preflight checks
+remain in place at execution. No cross-operation cache or stored approval
+shortcut is used.

@@ -121,3 +121,14 @@ remain subject to client and environment configuration. A live call
 may transmit the task/context and incur costs. CI uses synthetic
 responses and an actual locally trained tokenizer; it makes no live
 provider calls or independent performance claims.
+
+## Planning efficiency
+
+The Router reuses the freshly computed workflow status in its schedule.
+The orchestrator builds the selected task packets from one fresh schedule
+per measurement pass, and the Runtime batch uses one schedule for all its
+preview requests. These are operation-local calculations, not a persistent
+cache. Each new route, preview, approval and invocation still validates the
+current inputs; context and executable checks remain per request. Prepared
+context extraction retains its own independent validation. The performance
+regressions measure validation call counts, not real provider latency.

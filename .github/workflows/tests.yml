@@ -141,6 +141,9 @@ jobs:
       - name: Verify installed intelligent orchestrator with local tokenizer and synthetic Runtime
         working-directory: ${{ runner.temp }}
         run: python -I "${{ github.workspace }}/test_configward_orchestrator.py" -v
+      - name: Verify installed advisory planning efficiency and approval equivalence
+        working-directory: ${{ runner.temp }}
+        run: python -I "${{ github.workspace }}/test_configward_planning_performance.py" -v
       - name: Verify installed paired agent scoring outside checkout (synthetic observations only)
         working-directory: ${{ runner.temp }}
         run: python -I "${{ github.workspace }}/test_configward_agent_benchmark.py" -v

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reduce redundant workflow validation in Router and advisory batch/orchestrator previews by sharing freshly computed planning state only within each operation. Preserve exact Runtime requests and approval digests, per-job file/executable checks, and fresh execution preflight. Add deterministic work-count and output-equivalence regressions.
+
 - Add an explicit Intelligent Orchestrator that links Workflow, Router, optional verified task context and sequential/parallel Runtime preview and approval. Measure actual context bytes, block incomplete routes without execution, bind exact prompts and reuse the existing Runtime approval. Add 15 regression tests including an actual locally trained tokenizer; no live provider calls or autonomous implementation.
 
 - Add a verified portable Claude-to-Codex migration preview and exclusive-copy export with exact approval binding, full TOML preservation checks, reference comparison, and static validation. Share the existing staged publication helper with Self-Healing. Add 15 regression tests and replay the unchanged first pilot migration grader on a deterministic candidate; no claim of improved live-agent speed.
