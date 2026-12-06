@@ -201,11 +201,13 @@ configward-agents handoff workflow.json task-1
 
 ## Dashboard: unified local review
 
-The `configward-dashboard` command creates a static HTML or JSON report combining diagnostics, MCP risk review, context inventory, optional advanced skill validation, and an explicitly selected workflow plan. It does not start a server, load memory, execute agents or upload data. See the [Dashboard guide](docs/dashboard.md).
+The `configward-dashboard` command creates a self-contained HTML or JSON report combining diagnostics, MCP risk review, context inventory, optional advanced skill validation, and an explicitly selected workflow plan. The new source preview adds expandable detail tables and optional redacted summaries of explicitly selected Runtime, Memory retrieval and token-pack result JSON files. It does not start a server, open the Memory database, execute agents, load models or upload data. See the [Dashboard guide](docs/dashboard.md).
 
 ~~~sh
 configward-dashboard . > configward-report.html
 configward-dashboard . --skills --workflow workflow.json --json
+# New source preview: summarize explicitly generated results
+configward-dashboard . --runtime-result runtime-result.json --memory-result memory-context.json --token-report token-report.json > dashboard.html
 ~~~
 
 ## Benchmark: reproducible rule-code evaluation
