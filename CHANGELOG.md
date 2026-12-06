@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add optional local embedding retrieval over explicit Memory records, using a reviewed Sentence Transformers model, bounded overlapping chunks, cosine ranking, metadata-only search and whole-record context export with an exact byte budget.
+- Preserve the local store schema and core dependency-free commands. Add synthetic encoder regression tests for privacy, fresh retrieval, filtering, score validation and installed packaging; no model downloads in public CI.
+
 - Add a bounded sequential runtime batch for up to four explicit Codex or Claude advisory jobs, with one digest binding the ordered requests, preflight validation, per-job approval rechecks and stop-on-error without automatic retries or workflow changes.
 - Add synthetic regression tests for provider ordering, distinct ready tasks, invalid approval, changed context, partial results and installed package coverage.
 

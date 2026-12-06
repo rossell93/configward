@@ -161,6 +161,16 @@ configward-memory list
 configward-memory context --kind decision --budget 12000
 ~~~
 
+### Semantic memory (new source preview)
+
+The optional `python -m configward_semantic` module ranks existing local
+memory records by embedding similarity using an explicitly selected,
+reviewed local Sentence Transformers model. Install `.[semantic]` separately;
+no automatic model download or cloud embedding API is used by ConfigWard.
+The core literal-memory CLI remains dependency-free. See the [Memory guide](docs/memory.md#optional-semantic-retrieval-development-preview).
+Synthetic encoder tests validate the retrieval contracts; real model
+quality and compatibility remain to be validated.
+
 ## Workflow: dependency-aware development plans
 
 The dependency-free `configward-workflow` command validates structured tasks, acceptance criteria, dependency order and evidence phases. It supports test-first and standard profiles, next-step guidance, explicit recording and reopening a task with its dependents. It emits revised plans without modifying the input. Recorded completeness is not independently verified test success. See the [Workflow guide](docs/workflow.md).

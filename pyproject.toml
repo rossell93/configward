@@ -23,6 +23,7 @@ classifiers = [
 [project.optional-dependencies]
 skills = ["PyYAML>=6.0.2,<7"]
 mcp = ["mcp>=2.2,<3"]
+semantic = ["sentence-transformers>=6.3,<7"]
 
 [project.scripts]
 configward = "configward:main"
@@ -42,7 +43,7 @@ Homepage = "https://github.com/rossell93/configward"
 Issues = "https://github.com/rossell93/configward/issues"
 
 [tool.setuptools]
-py-modules = ["configward", "configward_convert", "configward_doctor", "configward_risk", "configward_skills", "configward_optimize", "configward_memory", "configward_workflow", "configward_agents", "configward_dashboard", "configward_benchmark", "configward_mcp", "configward_runtime", "configward_runtime_batch"]
+py-modules = ["configward", "configward_convert", "configward_doctor", "configward_risk", "configward_skills", "configward_optimize", "configward_memory", "configward_workflow", "configward_agents", "configward_dashboard", "configward_benchmark", "configward_mcp", "configward_runtime", "configward_runtime_batch", "configward_semantic"]
 packages = ["configward_benchmark_data"]
 
 [tool.setuptools.package-data]
