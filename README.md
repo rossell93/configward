@@ -16,7 +16,15 @@ The browser also offers a [local MCP converter](https://rossell93.github.io/conf
 
 ## Install
 
-Requires Python 3.11 or newer. Install from [PyPI](https://pypi.org/project/rossellforge-configward/):
+To install the current checkout on Windows, macOS or Linux, run the following command from its root with Python 3.11 or newer. It creates a fresh `.venv` and prints the path to the verified `configward` executable.
+
+~~~sh
+python scripts/install.py
+~~~
+
+On Windows you can use `py -3.12 scripts/install.py`. On macOS and Linux you can use `python3 scripts/install.py`. Pass `--dest` to select another environment or `--wheel` to install an existing local wheel offline. [Installation guide](docs/installation.md)
+
+For the published release, install the package from [PyPI](https://pypi.org/project/rossellforge-configward/).
 
 ~~~sh
 python -m pip install rossellforge-configward
