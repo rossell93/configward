@@ -68,6 +68,7 @@ jobs:
       - run: configward-workflow --help
       - run: configward-agents --help
       - run: configward-orchestrate --help
+      - run: configward-assist --help
       - run: configward-dashboard --help
       - run: configward-benchmark run --require-exact
   browser-checker:
@@ -144,6 +145,9 @@ jobs:
       - name: Verify installed advisory planning efficiency and approval equivalence
         working-directory: ${{ runner.temp }}
         run: python -I "${{ github.workspace }}/test_configward_planning_performance.py" -v
+      - name: Verify installed goal-based task intelligence and shared inspection
+        working-directory: ${{ runner.temp }}
+        run: python -I "${{ github.workspace }}/test_configward_assist.py" -v
       - name: Verify installed paired agent scoring outside checkout (synthetic observations only)
         working-directory: ${{ runner.temp }}
         run: python -I "${{ github.workspace }}/test_configward_agent_benchmark.py" -v

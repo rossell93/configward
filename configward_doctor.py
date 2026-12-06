@@ -136,10 +136,15 @@ def _repair_plan(inspection):
 
 def diagnose(path):
     """Inspect one snapshot per file; never expose or modify source content."""
+    return _diagnose_inspections(_inspect_files(path))
+
+
+def _diagnose_inspections(inspections):
+    """Build the same report from explicitly supplied fresh snapshots."""
     diagnostics = []
     plans = []
     checked = 0
-    for inspection in _inspect_files(path):
+    for inspection in inspections:
         checked += 1
         for finding in inspection.findings:
             item = asdict(finding)

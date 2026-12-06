@@ -20,6 +20,7 @@ unified launcher.
 | workflow | configward-workflow | Dependency-aware plans and evidence recording |
 | agents | configward-agents | Proposed role assignments and result intake |
 | orchestrate (source preview) | configward-orchestrate | All-or-nothing advisory routing, context and Runtime approval |
+| assist (source preview) | configward-assist | Explicit goal-based local checks and supervised previews |
 | dashboard | configward-dashboard | Static local HTML and JSON reports |
 | benchmark | configward-benchmark | Labeled synthetic evaluation |
 

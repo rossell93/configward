@@ -20,6 +20,8 @@ Use the smallest relevant review for the user's task. Preserve the user's scope 
 
 ## Configuration review
 
+- If `assist` is listed and the task already has an explicit supported goal and selected files, use a single structured request when it replaces multiple separate checks. Do not invent paths, consent, provider budgets or reference settings. Combined local review shares one file snapshot; a blocked preview does not authorize an external model or file edit.
+
 - If the task specifies a reference and target MCP file and `compare` is listed, start with the targeted comparison rather than running a generic scan of each file. A clean scan does not prove that values match. Use the converter for a portable standalone fragment. When a Claude-to-Codex migration must preserve an existing target and `migrate` is listed, prefer its preview and reviewed new-copy workflow; do not silently overwrite the original or replace user approval with an agent assertion.
 - Run the scanner and Doctor when syntax, structure, explanations or proposed comma repairs are needed.
 - Run Risk for static review indicators. Do not execute discovered MCP commands, resolve credentials or contact endpoints to check them.

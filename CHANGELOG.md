@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a deterministic unified task entry point for review, reconcile, repair, advisory and quality goals. Share one initial file snapshot for combined Doctor/Risk review, select comparison or migration preview by explicit scope, and never invoke agents, export copies or reseal evidence. Preserve native reports and approvals; add 16 regression tests and installed-package checks.
+
 - Reduce redundant workflow validation in Router and advisory batch/orchestrator previews by sharing freshly computed planning state only within each operation. Preserve exact Runtime requests and approval digests, per-job file/executable checks, and fresh execution preflight. Add deterministic work-count and output-equivalence regressions.
 
 - Add an explicit Intelligent Orchestrator that links Workflow, Router, optional verified task context and sequential/parallel Runtime preview and approval. Measure actual context bytes, block incomplete routes without execution, bind exact prompts and reuse the existing Runtime approval. Add 15 regression tests including an actual locally trained tokenizer; no live provider calls or autonomous implementation.

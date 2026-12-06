@@ -58,6 +58,10 @@ configward --tool migrate preview .mcp.json .codex/config.toml review/config.tom
 
 Review the proposal and obtain the required explicit approval before export. Use the reviewed digest with `export` and `verify`, as documented in the migration guide. Do not use it to bypass authorization or overwrite the original. Unsupported fields and ambiguous layouts need manual review. This command is absent from the published 0.4.0 package.
 
+## Unified task selection (optional source preview)
+
+If `assist` is listed and an explicit request JSON has been prepared with the intended paths and goal, run `configward --tool assist request.json`. For combined diagnosis and risk review, the same file snapshot is used. Reconcile selects comparison or a portable migration preview based on the requested copy; repair, advisory and quality require explicit inputs. Never infer permission from a successful preview. See the source checkout's `docs/assist.md` for the request schema. No automatic memory reads, agent runs, exports or evidence sealing occur.
+
 ## Workflow and role coordination
 
 The following is a synthetic POSIX shell example. Replace the title and

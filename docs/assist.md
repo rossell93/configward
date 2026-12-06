@@ -1,0 +1,117 @@
+# Unified task intelligence (source preview)
+
+Use a single explicit task request to select the applicable local check or
+supervised preview. This is deterministic goal selection, not a language
+model, general command runner, automatic intent detection or autonomous
+development. It does not retrieve memory, invoke agents, seal evidence,
+write configuration copies, execute tests or advance workflows.
+
+Install from a reviewed development checkout. The command is absent from
+the already published 0.4.0 package.
+
+~~~sh
+configward --tool assist request.json
+# Equivalent standalone entry point:
+configward-assist request.json
+~~~
+
+Every request is strict JSON with format configward-assist-request-v1,
+a goal, and exactly that goal's fields. All selected input/output paths
+inside the document must be explicit absolute local paths. Select trusted
+stable directories and files. Relative paths, unknown fields, ambiguous
+JSON and oversized request files are rejected. The request itself may be
+specified with a relative path on the command line.
+
+## Goals
+
+| Goal | Required fields besides format and goal | Tool selection |
+| --- | --- | --- |
+| review | file, checks | Doctor, Risk or both |
+| reconcile | reference, target, from, to, allow_target_extra, copy | Compare, or verified migration preview |
+| repair | file, copy | Self-Healing preview |
+| advisory | plan, policy, spec | Intelligent Orchestrator preview |
+| quality | policy, evidence, revision, reports, workflow | Quality Gate check |
+
+### Review one configuration
+
+~~~json
+{
+  "format": "configward-assist-request-v1",
+  "goal": "review",
+  "file": "/absolute/project/.mcp.json",
+  "checks": "both"
+}
+~~~
+
+Choose diagnosis, risk or both. Review is restricted to a supported
+configuration filename (strict JSON, editor JSONC, Codex TOML or Gemini
+JSON), not a directory or arbitrary source file. Both checks use one
+bounded file snapshot and one initial configuration inspection. Doctor
+can inspect a proposed repaired candidate; Risk separately parses the
+same captured text. This saves an initial file read and scan relative to
+running Doctor and Risk separately. It is not a measured wall-clock
+speedup. Risk-only reports include prerequisite diagnostic codes.
+Incomplete risk coverage is never treated as clear.
+
+### Compare or prepare migration
+
+~~~json
+{
+  "format": "configward-assist-request-v1",
+  "goal": "reconcile",
+  "reference": "/absolute/project/.mcp.json",
+  "target": "/absolute/project/.codex/config.toml",
+  "from": "claude",
+  "to": "codex",
+  "allow_target_extra": true,
+  "copy": null
+}
+~~~
+
+Use null copy for comparison only (Claude, Codex or VS Code). The tool
+does not run an additional generic scan. To request preparation of a
+separate verified portable migration, supply an absolute copy path.
+Only Claude-to-Codex migration is supported, and allow_target_extra
+must be true because the migration always preserves target-only
+definitions. Unsupported direction/scope blocks without opening the
+configuration files. No comparison fallback or server deletion occurs.
+The migrator already compares the original and candidate when changes
+are required; the unified command does not add another comparison.
+See [comparison](compare.md) and [migration](migration.md).
+
+For repair use goal repair with file and copy paths. Only the supported
+strict JSON trailing-comma repair is attempted. A ready report contains
+the original module's preview and approval digest, not permission to
+export. Use the existing [Self-Healing](self-healing.md) or migration
+export and verification commands only after explicit human approval.
+
+### Advisory and quality
+
+For advisory, provide absolute paths plan, policy and spec to the
+existing [orchestrator](orchestrator.md) inputs. The result is its exact
+preview, including private task text and context if ready. No implicit
+advisory fallback or run command is available here.
+
+For quality, provide the existing [Quality Gate](quality-gate.md)
+policy and evidence JSON paths, the expected full Git revision, a
+reports object mapping check IDs to report paths, and workflow (a
+selected plan path or null). The gate checks the existing manifest and
+current evidence. It does not reseal artifacts, run tests or authenticate
+their origin.
+
+## Results and limits
+
+The report lists the selected tool(s), reason for selection, status
+and the native result(s). The wrapper does not approve any operation.
+An invalid input or failed native tool does not silently select a
+different tool. Exit 0 means clear-within-scope or ready-for-review;
+1 means findings or blocked; 2 means incomplete or invalid input.
+A clear report is not a security or runtime compatibility verdict,
+nor proof of test provenance. Reports may contain private identifiers
+and advisory prompts; keep them local and review before sharing.
+The old standalone commands remain unchanged.
+
+Tests check one-read shared inspection, exact native report equivalence,
+scope selection, unchanged input files, refusal of unsupported copy
+requests, stale evidence and the absence of agent/network invocations.
+They do not measure provider usage, independent task success or cost.
