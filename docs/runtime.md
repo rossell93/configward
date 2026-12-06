@@ -57,6 +57,66 @@ input requires a new preview. It is not a signature, executable content
 attestation, or single-use authorization token. Review again before every
 invocation. The run can incur model usage costs.
 
+## Supervised sequential batches (development preview)
+
+Use `python -m configward_runtime_batch` to prepare up to four explicitly
+selected advisory calls in one reviewed batch. They execute in the listed
+order, not concurrently. Each job specifies a ready assigned task, a
+provider, its reviewed native executable, optional selected context, and
+timeout. The existing default Workflow/Agents role assignment limits
+apply: not every ready task necessarily has an assignment in the same
+snapshot. A task may be reviewed by both providers, but the same
+task/provider pair may appear only once.
+
+Example batch.json (substitute real reviewed absolute executable paths):
+
+~~~json
+{
+  "format": "configward-runtime-batch-v1",
+  "jobs": [
+    {
+      "task": "task-1",
+      "provider": "codex",
+      "executable": "/absolute/path/to/codex",
+      "context": null,
+      "timeout": 60
+    },
+    {
+      "task": "task-1",
+      "provider": "claude",
+      "executable": "/absolute/path/to/claude",
+      "context": null,
+      "timeout": 60
+    }
+  ]
+}
+~~~
+
+Use `null` for no context, or a path to one explicitly selected nonsecret
+UTF-8 file. Relative context paths resolve against the invoking directory.
+The batch refuses more than four jobs and more than 600 seconds in summed
+requested timeouts. Neither limit guarantees elapsed time or billing.
+
+~~~sh
+python -m configward_runtime_batch preview workflow.json batch.json
+python -m configward_runtime_batch run workflow.json batch.json --approve COPY_BATCH_DIGEST
+~~~
+
+Review all prompts, executable paths, settings, provider identities and
+cost implications before authorizing. The digest binds the complete spec,
+ordered previews, plan snapshot and selected content. It is not a
+single-use token or a signature. The command validates all jobs before
+launching any and revalidates each against its approved request
+immediately before invocation. On the first failure it stops, retains
+successful earlier results in its output, and labels later jobs
+`not-started`; inspect the local environment before retrying. Exit codes:
+0 for a completed batch requiring human review, 1 for a stopped batch,
+2 for invalid input or approval. No automatically forwarded model output,
+retries, permission escalation or workflow writes occur. Two provider
+answers are useful for comparison but do not establish reviewer
+independence or verified implementation. The batch is not an OS sandbox.
+Use trusted, separately authenticated installations.
+
 ## Boundaries
 
 The adapter runs one foreground invocation with fixed arguments, no shell
