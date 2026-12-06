@@ -12,7 +12,7 @@ python -m pip install .
 configward-memory --help
 ~~~
 
-The published 0.3.0 distribution does not yet include this command.
+The published 0.4.0 distribution includes the original literal-memory command, but not the semantic retrieval preview described below.
 
 ## Store and retrieve
 
@@ -52,6 +52,63 @@ the byte budget, reports omitted records, and includes a notice that
 stored notes are data rather than trusted instructions. The limit is for
 serialized ASCII JSON including its final newline, not model tokens.
 
+## Optional semantic retrieval (development preview)
+
+The separate `configward_semantic` module adds approximate embedding
+retrieval to the existing local store, without changing its schema or
+requiring an index migration. The original Memory CLI remains unchanged.
+Install the optional dependency from a reviewed development checkout:
+
+~~~sh
+python -m pip install ".[semantic]"
+~~~
+
+Select a separately obtained, reviewed, compatible Sentence Transformers
+6.3+ model directory containing its complete local files (including
+`modules.json`). Prefer a model suitable for the language and domain of
+your notes, with safetensors weights. ConfigWard does not choose, install,
+or download a model. Review the dependency and model files independently,
+and use an appropriately isolated environment. The loader requests CPU,
+`local_files_only=True`, `trust_remote_code=False`, no Hub authentication,
+and safetensors for the underlying transformer. These flags are not a
+network or OS security boundary; third-party libraries, model configs
+and caches remain within the trusted local environment.
+
+~~~sh
+python -m configward_semantic --project /path/to/project --model-dir /absolute/path/to/model search "reduce token usage" --limit 5
+python -m configward_semantic --project /path/to/project --model-dir /absolute/path/to/model context "reduce token usage" --kind decision --budget 12000
+~~~
+
+Search returns record metadata, without note bodies, sorted by decreasing
+maximum cosine similarity over the record's chunks (ties by record ID).
+Context explicitly returns whole ranked records, with a score, subject
+to the exact ASCII JSON byte budget including the final LF. It skips
+oversized records and reports matched, included and omitted counts.
+The `--min-score` threshold defaults to 0.25 (range 0–1); scores are
+model-dependent, not probabilities or calibrated evidence. Ranking uses
+unrounded values, displayed scores are rounded to six decimal places.
+
+The engine reads a snapshot of one project's current records, splits
+bodies into overlapping 600-character chunks (100-character overlap,
+repeating each title), and computes query/document embeddings in batches
+of 16. The model may truncate chunks further to its own token limit.
+There is no persistent vector index, cache of embeddings, automatic
+ingestion, cross-project search, or automatic injection into agents.
+Each retrieval recomputes embeddings, so large stores may be slow on
+CPU; no inference-time or memory-usage guarantee is offered. Subsequent
+retrievals reflect edits and deletions in the active store. The existing
+512-record cap remains; vectors are limited to 4,096 dimensions.
+
+Only a human-reviewed context should be explicitly supplied to the
+Runtime. A useful-looking result can be misleading or contain prompt
+injection. No model is downloaded or used in public CI; synthetic
+encoder tests exercise ranking, filtering, validation, privacy and
+budget contracts, not actual language quality or model compatibility.
+Before relying on this preview, install a reviewed local model and
+evaluate retrieval on your own synthetic or nonsecret examples.
+
+See the [Sentence Transformers API reference](https://www.sbert.net/docs/package_reference/sentence_transformer/model.html).
+
 ## Privacy and trust boundary
 
 Memory stores records in a separate SQLite database per project, under
@@ -77,7 +134,7 @@ terminal logs. Never feed unreviewed output to an agent as instructions.
 Deleting a record removes it from the active store, with SQLite secure-delete
 requested, but does not guarantee erasure from backups, filesystem snapshots,
 journal history or other forensic copies. There is no automatic cloud sync,
-cross-project sharing, full-text semantic retrieval, or secure erase guarantee.
+cross-project sharing, or secure erase guarantee. Semantic retrieval is an explicit optional preview, not automatic ingestion or synchronization.
 
 ## Limits
 
