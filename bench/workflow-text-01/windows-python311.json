@@ -1,0 +1,1616 @@
+{
+  "format": "configward-workflow-text-measurement-v1",
+  "baseline_commit": "0daf3f9dc8fb696acac49c972d2e9cffb195cd26",
+  "baseline_workflow_module_sha256_lf": "3f50a9c9e534f9ed2e4247ebc2fd649c742e510e2f78e66854eb5eea0b2eab7c",
+  "text_function_sha256_lf": {
+    "baseline": "2b0b2850caf77da1df8f91c964e888fd4701e4059b63d69992728ae124520178",
+    "current": "6b626a7b2c13b1dc5d3083e817ca1806a99da4147088f6e3c647fcf4cfd92a29"
+  },
+  "current_source_sha256_lf": {
+    "bench/workflow-text-01/measure.py": "f92bd9bfca77f488960389e7529c2b042a4ca0eeb665e61af0cd3b3f7466deb2",
+    "configward.py": "1d4c776e748cf62d81e423a43f5495957e226588a75aabe64b90e42161e950ea",
+    "configward_agents.py": "77fb0f2fd9625984ffd21016685792fecb1479f975f89440f1bfe059bd648112",
+    "configward_context.py": "2d17a872940dceae369d538afde16428017c4c733123982ce40fbc556f66c259",
+    "configward_memory.py": "e9c1bcaaa178ae897a474eaaca0db4d4f41f342842e533444d9f5a8e34af1a8b",
+    "configward_orchestrator.py": "5fef4b03dfc780b79e6d52c8317fea6a35e1f8642c2b02bd8ac7b6b58015c16c",
+    "configward_quality_gate.py": "62eef4a9dabcc630dd3fa778efbbcfa554bad8356e7f0d98677d87a10f0a9015",
+    "configward_router.py": "9adc506eb34bf1d7af90941e00f140ed9c19f9acc5f4a95a60fa0539d0f7130e",
+    "configward_runtime.py": "52c8e2ec21276b41dbfcb043c533741993b823a549441452c6f06bae7f4546ac",
+    "configward_runtime_batch.py": "fcf8bce1db27685ffc2412ff771d1e9292d071c6278b67eb0266e610c8ad1db2",
+    "configward_runtime_parallel.py": "ffb0dc50b6a7ef200cd16b829e016e17478c10454ff6f80adb73a44106671a6a",
+    "configward_semantic.py": "bb5b140d53d5609da1f7adf778b8b08ed4eec56b377265ef51b6d4aeebc75945",
+    "configward_token_pack.py": "26278ed15b5557ac112b11733719045a8c127462c73ad347ef7f5a8105868d28",
+    "configward_workflow.py": "c678396565ba0cde46bbd3bde04995ab81cca0a72dfeb6ca3a598474bdccbed2"
+  },
+  "environment": {
+    "python": "3.11.5",
+    "implementation": "cpython",
+    "system": "win32",
+    "release": "10.0.19044",
+    "machine": "AMD64"
+  },
+  "method": {
+    "samples_per_implementation": 15,
+    "warmup_paired_rounds": 3,
+    "order": "baseline first in round zero, then alternate including warmups",
+    "clock": "time.perf_counter_ns",
+    "unit": "milliseconds",
+    "timed_scope": "one public function call with normal validation and context reads",
+    "excluded": [
+      "startup",
+      "fixture setup",
+      "instrumented audits",
+      "patch setup",
+      "output comparisons",
+      "unchanged-input checks",
+      "final CLI serialization"
+    ],
+    "isolation": "Only workflow._text is swapped; both arms use the current helpers.",
+    "executable": "sys.executable is a regular-file placeholder for preview only; never launched",
+    "guarded_operations": [
+      "subprocess.Popen",
+      "socket.getaddrinfo"
+    ],
+    "full_outputs_published": false,
+    "output_hash_scope": "canonical complete actual output; local paths and executable identity remain hashed"
+  },
+  "scenarios": [
+    {
+      "name": "small-ascii",
+      "tasks": 4,
+      "criteria_per_task": 2,
+      "criterion_utf8_bytes": 80,
+      "evidence_utf8_bytes": 80,
+      "evidence_entries": 3,
+      "serialized_plan_bytes": 2344,
+      "context_bytes": [
+        3360,
+        3360
+      ],
+      "context_sha256": [
+        "398dbe82c4cc6e43ca7fd57d1f02f7b88b6ed47f2ac31b99dff111ae11175ab5",
+        "398dbe82c4cc6e43ca7fd57d1f02f7b88b6ed47f2ac31b99dff111ae11175ab5"
+      ],
+      "plan_sha256": "189d74a619378c920b1d5afb888114bb636d907f31c92cd68308ae041ad5f503",
+      "policy_sha256": "9eeb375e0ab39334ddd8637a7ebd9c7063687f7f81290ff98d37c686bffaf515",
+      "spec_sha256": "d376e1c804c792130b530a258d8e66c0b50687ac548353c6eb0d27b9e186be9b",
+      "operations": [
+        {
+          "operation": "workflow.status",
+          "raw_samples": [
+            {
+              "round": 1,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 0.171,
+              "baseline_ms": 0.2616
+            },
+            {
+              "round": 2,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 0.3931,
+              "current_ms": 0.2026
+            },
+            {
+              "round": 3,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 0.22,
+              "baseline_ms": 0.2888
+            },
+            {
+              "round": 4,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 0.341,
+              "current_ms": 0.1803
+            },
+            {
+              "round": 5,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 0.1741,
+              "baseline_ms": 0.2743
+            },
+            {
+              "round": 6,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 0.2658,
+              "current_ms": 0.1706
+            },
+            {
+              "round": 7,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 0.1715,
+              "baseline_ms": 0.2624
+            },
+            {
+              "round": 8,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 0.2702,
+              "current_ms": 0.1719
+            },
+            {
+              "round": 9,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 0.172,
+              "baseline_ms": 0.2633
+            },
+            {
+              "round": 10,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 0.2653,
+              "current_ms": 0.1738
+            },
+            {
+              "round": 11,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 0.1723,
+              "baseline_ms": 0.2716
+            },
+            {
+              "round": 12,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 0.2638,
+              "current_ms": 0.1732
+            },
+            {
+              "round": 13,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 0.2292,
+              "baseline_ms": 0.3296
+            },
+            {
+              "round": 14,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 0.2907,
+              "current_ms": 0.1853
+            },
+            {
+              "round": 15,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 0.1725,
+              "baseline_ms": 0.2652
+            }
+          ],
+          "timings": {
+            "baseline": {
+              "median_ms": 0.2702,
+              "min_ms": 0.2616,
+              "max_ms": 0.3931
+            },
+            "current": {
+              "median_ms": 0.1732,
+              "min_ms": 0.1706,
+              "max_ms": 0.2292
+            }
+          },
+          "baseline_over_current_median_ratio": 1.5600461893764435,
+          "median_reduction_percent": 35.899333826794965,
+          "output_sha256": "11172b3ddc292abbcbaa676faf313fcad32880440dd4056298dca5cc4ef25ae8",
+          "approval_sha256": null,
+          "validation_counts_per_untimed_audit": {
+            "baseline": {
+              "workflow_validate_calls": 1,
+              "workflow_text_calls": 16
+            },
+            "current": {
+              "workflow_validate_calls": 1,
+              "workflow_text_calls": 16
+            }
+          },
+          "verified_invocations_per_implementation": {
+            "baseline": 19,
+            "current": 19
+          },
+          "all_outputs_and_approvals_equal": true,
+          "inputs_unchanged": true,
+          "bounded_result": {
+            "tasks": 4,
+            "recorded_complete": 0,
+            "ready": 2,
+            "blocked": 2,
+            "recorded_phases": 3,
+            "required_phases": 20
+          }
+        },
+        {
+          "operation": "orchestrator.preview",
+          "raw_samples": [
+            {
+              "round": 1,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 5.5993,
+              "baseline_ms": 4.5513
+            },
+            {
+              "round": 2,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 4.6565,
+              "current_ms": 3.8008
+            },
+            {
+              "round": 3,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 6.2276,
+              "baseline_ms": 6.2406
+            },
+            {
+              "round": 4,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 6.5118,
+              "current_ms": 3.7698
+            },
+            {
+              "round": 5,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 3.6677,
+              "baseline_ms": 3.9277
+            },
+            {
+              "round": 6,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 3.871,
+              "current_ms": 3.5492
+            },
+            {
+              "round": 7,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 3.6962,
+              "baseline_ms": 3.9338
+            },
+            {
+              "round": 8,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 3.8757,
+              "current_ms": 3.7655
+            },
+            {
+              "round": 9,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 3.7143,
+              "baseline_ms": 4.7293
+            },
+            {
+              "round": 10,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 4.0971,
+              "current_ms": 4.6757
+            },
+            {
+              "round": 11,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 4.0654,
+              "baseline_ms": 4.787
+            },
+            {
+              "round": 12,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 4.5909,
+              "current_ms": 3.7791
+            },
+            {
+              "round": 13,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 3.6102,
+              "baseline_ms": 3.8905
+            },
+            {
+              "round": 14,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 4.1814,
+              "current_ms": 3.6196
+            },
+            {
+              "round": 15,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 3.5315,
+              "baseline_ms": 4.1249
+            }
+          ],
+          "timings": {
+            "baseline": {
+              "median_ms": 4.1814,
+              "min_ms": 3.871,
+              "max_ms": 6.5118
+            },
+            "current": {
+              "median_ms": 3.7655,
+              "min_ms": 3.5315,
+              "max_ms": 6.2276
+            }
+          },
+          "baseline_over_current_median_ratio": 1.1104501394237154,
+          "median_reduction_percent": 9.946429425551255,
+          "output_sha256": "7d6713b4592d59a41d418f0ae763bdd6435caa9c3f8d792074642c3a6723b388",
+          "approval_sha256": {
+            "orchestrator": "24d1ec533a136fe6f2352c1e75f925125c7db6001bb0d5b611b77f4c5cf01024",
+            "runtime": "5bab57e2bb8f91b9a8429fc6b2492773a1fdd18fb609664002cfe0f58385201c",
+            "requests": [
+              "612b79f4c809908e1eaa3c2719c8a4d4f4562b428f7d73305881d113abcdd1aa",
+              "283322e1badcaae1aeb61a7d0b4892a4427a8b818e8309327e502fb101ce1ef1"
+            ]
+          },
+          "validation_counts_per_untimed_audit": {
+            "baseline": {
+              "workflow_validate_calls": 4,
+              "workflow_text_calls": 64
+            },
+            "current": {
+              "workflow_validate_calls": 4,
+              "workflow_text_calls": 64
+            }
+          },
+          "verified_invocations_per_implementation": {
+            "baseline": 19,
+            "current": 19
+          },
+          "all_outputs_and_approvals_equal": true,
+          "inputs_unchanged": true,
+          "bounded_result": {
+            "status": "ready-for-review",
+            "routing_status": "proposed",
+            "jobs": 2,
+            "workers": 2,
+            "contexts": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "medium-ascii",
+      "tasks": 16,
+      "criteria_per_task": 4,
+      "criterion_utf8_bytes": 200,
+      "evidence_utf8_bytes": 400,
+      "evidence_entries": 3,
+      "serialized_plan_bytes": 18440,
+      "context_bytes": [
+        3360,
+        3360
+      ],
+      "context_sha256": [
+        "398dbe82c4cc6e43ca7fd57d1f02f7b88b6ed47f2ac31b99dff111ae11175ab5",
+        "398dbe82c4cc6e43ca7fd57d1f02f7b88b6ed47f2ac31b99dff111ae11175ab5"
+      ],
+      "plan_sha256": "1e49a89f66ea02117981a0bccce14fb79fa0098709ac1cbe24ca2f0a20ab9845",
+      "policy_sha256": "9eeb375e0ab39334ddd8637a7ebd9c7063687f7f81290ff98d37c686bffaf515",
+      "spec_sha256": "3c80af5698beeca89322441fe165c0846ca9a3badaaef5ed1d35b2425382663c",
+      "operations": [
+        {
+          "operation": "workflow.status",
+          "raw_samples": [
+            {
+              "round": 1,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 0.8222,
+              "baseline_ms": 2.0886
+            },
+            {
+              "round": 2,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 2.1591,
+              "current_ms": 0.8293
+            },
+            {
+              "round": 3,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 0.8827,
+              "baseline_ms": 2.0894
+            },
+            {
+              "round": 4,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 2.1053,
+              "current_ms": 1.0591
+            },
+            {
+              "round": 5,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 0.8325,
+              "baseline_ms": 2.0976
+            },
+            {
+              "round": 6,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 2.0873,
+              "current_ms": 0.8522
+            },
+            {
+              "round": 7,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 0.8252,
+              "baseline_ms": 2.0899
+            },
+            {
+              "round": 8,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 2.1064,
+              "current_ms": 0.8254
+            },
+            {
+              "round": 9,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 0.8514,
+              "baseline_ms": 2.0948
+            },
+            {
+              "round": 10,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 2.0909,
+              "current_ms": 0.8223
+            },
+            {
+              "round": 11,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 0.8331,
+              "baseline_ms": 2.1303
+            },
+            {
+              "round": 12,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 2.1904,
+              "current_ms": 0.8241
+            },
+            {
+              "round": 13,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 0.824,
+              "baseline_ms": 3.0444
+            },
+            {
+              "round": 14,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 3.5187,
+              "current_ms": 1.2546
+            },
+            {
+              "round": 15,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 1.256,
+              "baseline_ms": 3.5471
+            }
+          ],
+          "timings": {
+            "baseline": {
+              "median_ms": 2.1053,
+              "min_ms": 2.0873,
+              "max_ms": 3.5471
+            },
+            "current": {
+              "median_ms": 0.8325,
+              "min_ms": 0.8222,
+              "max_ms": 1.256
+            }
+          },
+          "baseline_over_current_median_ratio": 2.528888888888889,
+          "median_reduction_percent": 60.456942003514946,
+          "output_sha256": "2d2f9b9bd91352110f763aaa4e93871448d3c689ab9c830cdffec695431ea39b",
+          "approval_sha256": null,
+          "validation_counts_per_untimed_audit": {
+            "baseline": {
+              "workflow_validate_calls": 1,
+              "workflow_text_calls": 84
+            },
+            "current": {
+              "workflow_validate_calls": 1,
+              "workflow_text_calls": 84
+            }
+          },
+          "verified_invocations_per_implementation": {
+            "baseline": 19,
+            "current": 19
+          },
+          "all_outputs_and_approvals_equal": true,
+          "inputs_unchanged": true,
+          "bounded_result": {
+            "tasks": 16,
+            "recorded_complete": 0,
+            "ready": 2,
+            "blocked": 14,
+            "recorded_phases": 3,
+            "required_phases": 80
+          }
+        },
+        {
+          "operation": "orchestrator.preview",
+          "raw_samples": [
+            {
+              "round": 1,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 6.8588,
+              "baseline_ms": 12.2167
+            },
+            {
+              "round": 2,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 12.0745,
+              "current_ms": 6.8617
+            },
+            {
+              "round": 3,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 8.4664,
+              "baseline_ms": 11.9446
+            },
+            {
+              "round": 4,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 12.0359,
+              "current_ms": 6.9323
+            },
+            {
+              "round": 5,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 6.7514,
+              "baseline_ms": 12.0557
+            },
+            {
+              "round": 6,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 12.1989,
+              "current_ms": 6.6745
+            },
+            {
+              "round": 7,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 7.0591,
+              "baseline_ms": 12.0399
+            },
+            {
+              "round": 8,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 11.8633,
+              "current_ms": 6.8845
+            },
+            {
+              "round": 9,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 6.7953,
+              "baseline_ms": 11.8067
+            },
+            {
+              "round": 10,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 13.3185,
+              "current_ms": 7.1338
+            },
+            {
+              "round": 11,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 6.6922,
+              "baseline_ms": 11.9135
+            },
+            {
+              "round": 12,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 11.8962,
+              "current_ms": 7.2086
+            },
+            {
+              "round": 13,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 6.9314,
+              "baseline_ms": 11.6958
+            },
+            {
+              "round": 14,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 11.9492,
+              "current_ms": 6.6521
+            },
+            {
+              "round": 15,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 7.1191,
+              "baseline_ms": 11.9516
+            }
+          ],
+          "timings": {
+            "baseline": {
+              "median_ms": 11.9516,
+              "min_ms": 11.6958,
+              "max_ms": 13.3185
+            },
+            "current": {
+              "median_ms": 6.8845,
+              "min_ms": 6.6521,
+              "max_ms": 8.4664
+            }
+          },
+          "baseline_over_current_median_ratio": 1.7360156874137553,
+          "median_reduction_percent": 42.39683389671675,
+          "output_sha256": "af37c762bca9bd962d07dec6ca864b8360c617da34d0d308877db694b5c94b39",
+          "approval_sha256": {
+            "orchestrator": "a17e0f3ef7df0a50b699845c82d0c2e0b39b32a37f6914c594ada11efb4265fa",
+            "runtime": "a36e433d98a3016edfef2de04afe32b9da39de86b291ee97b44b16300312bc89",
+            "requests": [
+              "b3aa8531902a00b14c62c9cd86a264f67510620f8995458a7937a63b38594936",
+              "47ef1985e044c08faa0c556c833db911fe96603752eb532095f96563990c3dab"
+            ]
+          },
+          "validation_counts_per_untimed_audit": {
+            "baseline": {
+              "workflow_validate_calls": 4,
+              "workflow_text_calls": 336
+            },
+            "current": {
+              "workflow_validate_calls": 4,
+              "workflow_text_calls": 336
+            }
+          },
+          "verified_invocations_per_implementation": {
+            "baseline": 19,
+            "current": 19
+          },
+          "all_outputs_and_approvals_equal": true,
+          "inputs_unchanged": true,
+          "bounded_result": {
+            "status": "ready-for-review",
+            "routing_status": "proposed",
+            "jobs": 2,
+            "workers": 2,
+            "contexts": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "large-ascii",
+      "tasks": 32,
+      "criteria_per_task": 8,
+      "criterion_utf8_bytes": 400,
+      "evidence_utf8_bytes": 800,
+      "evidence_entries": 3,
+      "serialized_plan_bytes": 114635,
+      "context_bytes": [
+        3360,
+        3360
+      ],
+      "context_sha256": [
+        "398dbe82c4cc6e43ca7fd57d1f02f7b88b6ed47f2ac31b99dff111ae11175ab5",
+        "398dbe82c4cc6e43ca7fd57d1f02f7b88b6ed47f2ac31b99dff111ae11175ab5"
+      ],
+      "plan_sha256": "6ded53261cb84c6703437c5de777ccacb98664d4e3d62d6571fc17028b6f299d",
+      "policy_sha256": "9eeb375e0ab39334ddd8637a7ebd9c7063687f7f81290ff98d37c686bffaf515",
+      "spec_sha256": "98436dbaa521992c1d22b901eadba668fd2c03f7776f54c4afdd8a8079725604",
+      "operations": [
+        {
+          "operation": "workflow.status",
+          "raw_samples": [
+            {
+              "round": 1,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 4.1771,
+              "baseline_ms": 14.0314
+            },
+            {
+              "round": 2,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 13.2425,
+              "current_ms": 4.0831
+            },
+            {
+              "round": 3,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 4.184,
+              "baseline_ms": 13.2193
+            },
+            {
+              "round": 4,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 13.7943,
+              "current_ms": 4.2623
+            },
+            {
+              "round": 5,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 4.0544,
+              "baseline_ms": 13.221
+            },
+            {
+              "round": 6,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 13.2959,
+              "current_ms": 4.0544
+            },
+            {
+              "round": 7,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 4.2156,
+              "baseline_ms": 13.3304
+            },
+            {
+              "round": 8,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 13.3297,
+              "current_ms": 4.2245
+            },
+            {
+              "round": 9,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 4.3817,
+              "baseline_ms": 13.3289
+            },
+            {
+              "round": 10,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 13.3548,
+              "current_ms": 4.1141
+            },
+            {
+              "round": 11,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 4.0746,
+              "baseline_ms": 13.307
+            },
+            {
+              "round": 12,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 13.3023,
+              "current_ms": 4.0978
+            },
+            {
+              "round": 13,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 4.0807,
+              "baseline_ms": 13.3352
+            },
+            {
+              "round": 14,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 13.4462,
+              "current_ms": 4.4376
+            },
+            {
+              "round": 15,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 4.302,
+              "baseline_ms": 13.1582
+            }
+          ],
+          "timings": {
+            "baseline": {
+              "median_ms": 13.3289,
+              "min_ms": 13.1582,
+              "max_ms": 14.0314
+            },
+            "current": {
+              "median_ms": 4.1771,
+              "min_ms": 4.0544,
+              "max_ms": 4.4376
+            }
+          },
+          "baseline_over_current_median_ratio": 3.1909458715376697,
+          "median_reduction_percent": 68.66132989218916,
+          "output_sha256": "986b59ec696e726f49910efe90308b0b7c86a9911dc8bcbdf829180146803e9b",
+          "approval_sha256": null,
+          "validation_counts_per_untimed_audit": {
+            "baseline": {
+              "workflow_validate_calls": 1,
+              "workflow_text_calls": 292
+            },
+            "current": {
+              "workflow_validate_calls": 1,
+              "workflow_text_calls": 292
+            }
+          },
+          "verified_invocations_per_implementation": {
+            "baseline": 19,
+            "current": 19
+          },
+          "all_outputs_and_approvals_equal": true,
+          "inputs_unchanged": true,
+          "bounded_result": {
+            "tasks": 32,
+            "recorded_complete": 0,
+            "ready": 2,
+            "blocked": 30,
+            "recorded_phases": 3,
+            "required_phases": 160
+          }
+        },
+        {
+          "operation": "orchestrator.preview",
+          "raw_samples": [
+            {
+              "round": 1,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 23.1776,
+              "baseline_ms": 60.1109
+            },
+            {
+              "round": 2,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 59.6829,
+              "current_ms": 23.1853
+            },
+            {
+              "round": 3,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 23.2349,
+              "baseline_ms": 61.0859
+            },
+            {
+              "round": 4,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 62.7184,
+              "current_ms": 23.2948
+            },
+            {
+              "round": 5,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 23.4729,
+              "baseline_ms": 62.0619
+            },
+            {
+              "round": 6,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 59.8453,
+              "current_ms": 23.4939
+            },
+            {
+              "round": 7,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 23.602,
+              "baseline_ms": 60.3689
+            },
+            {
+              "round": 8,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 59.9473,
+              "current_ms": 23.2329
+            },
+            {
+              "round": 9,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 23.1444,
+              "baseline_ms": 61.0084
+            },
+            {
+              "round": 10,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 60.7404,
+              "current_ms": 23.5828
+            },
+            {
+              "round": 11,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 23.3146,
+              "baseline_ms": 59.8217
+            },
+            {
+              "round": 12,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 59.865,
+              "current_ms": 25.1844
+            },
+            {
+              "round": 13,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 23.2885,
+              "baseline_ms": 60.4889
+            },
+            {
+              "round": 14,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 59.6913,
+              "current_ms": 23.5579
+            },
+            {
+              "round": 15,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 23.1062,
+              "baseline_ms": 62.2497
+            }
+          ],
+          "timings": {
+            "baseline": {
+              "median_ms": 60.3689,
+              "min_ms": 59.6829,
+              "max_ms": 62.7184
+            },
+            "current": {
+              "median_ms": 23.2948,
+              "min_ms": 23.1062,
+              "max_ms": 25.1844
+            }
+          },
+          "baseline_over_current_median_ratio": 2.591518278757491,
+          "median_reduction_percent": 61.412581643859674,
+          "output_sha256": "8ba3ac67505c24a002d50a10280a4c9c1a4276ba543036d505857285eb0f12cd",
+          "approval_sha256": {
+            "orchestrator": "87e4b4cba13c4c529209423874fdbbe30726c076b1544f6e46d3f7b68b41e806",
+            "runtime": "f72242cbfdcc07c5ae1f8bfbac5951184f01c0d2c1d11e9dfda1b875aee5eb22",
+            "requests": [
+              "4b5e677bdae50f0b7a56531c5faaafa48cfe1bd916546187e3984e15713abfae",
+              "5467bc7edb76cce674911cbb064c7bf53f61ac6c1c03b9d8eefe9812bd7d0a01"
+            ]
+          },
+          "validation_counts_per_untimed_audit": {
+            "baseline": {
+              "workflow_validate_calls": 4,
+              "workflow_text_calls": 1168
+            },
+            "current": {
+              "workflow_validate_calls": 4,
+              "workflow_text_calls": 1168
+            }
+          },
+          "verified_invocations_per_implementation": {
+            "baseline": 19,
+            "current": 19
+          },
+          "all_outputs_and_approvals_equal": true,
+          "inputs_unchanged": true,
+          "bounded_result": {
+            "status": "ready-for-review",
+            "routing_status": "proposed",
+            "jobs": 2,
+            "workers": 2,
+            "contexts": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "large-unicode",
+      "tasks": 32,
+      "criteria_per_task": 8,
+      "criterion_utf8_bytes": 400,
+      "evidence_utf8_bytes": 800,
+      "evidence_entries": 3,
+      "serialized_plan_bytes": 154779,
+      "context_bytes": [
+        3480,
+        3480
+      ],
+      "context_sha256": [
+        "049632e47cde2541ade2d7205c6707c0cab9aba2a3fee0434f144f588541dcfa",
+        "049632e47cde2541ade2d7205c6707c0cab9aba2a3fee0434f144f588541dcfa"
+      ],
+      "plan_sha256": "0465d807fd35b83b27e5aacc2b817b24bf76c3fb6d80eef6e56abd3007684232",
+      "policy_sha256": "9eeb375e0ab39334ddd8637a7ebd9c7063687f7f81290ff98d37c686bffaf515",
+      "spec_sha256": "83cdc5fcb443259db6045177371cfef0c0f8dc99abd6456f4ee515719ce1b772",
+      "operations": [
+        {
+          "operation": "workflow.status",
+          "raw_samples": [
+            {
+              "round": 1,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 4.8976,
+              "baseline_ms": 13.2937
+            },
+            {
+              "round": 2,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 13.3995,
+              "current_ms": 4.9141
+            },
+            {
+              "round": 3,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 4.9483,
+              "baseline_ms": 13.534
+            },
+            {
+              "round": 4,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 13.2696,
+              "current_ms": 5.0449
+            },
+            {
+              "round": 5,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 4.7092,
+              "baseline_ms": 13.6301
+            },
+            {
+              "round": 6,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 13.5421,
+              "current_ms": 4.7832
+            },
+            {
+              "round": 7,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 4.9932,
+              "baseline_ms": 13.2469
+            },
+            {
+              "round": 8,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 13.0967,
+              "current_ms": 5.0155
+            },
+            {
+              "round": 9,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 4.7425,
+              "baseline_ms": 13.6413
+            },
+            {
+              "round": 10,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 13.4752,
+              "current_ms": 4.7044
+            },
+            {
+              "round": 11,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 4.9869,
+              "baseline_ms": 13.0243
+            },
+            {
+              "round": 12,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 13.1478,
+              "current_ms": 4.9018
+            },
+            {
+              "round": 13,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 4.7212,
+              "baseline_ms": 13.1546
+            },
+            {
+              "round": 14,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 13.2118,
+              "current_ms": 5.2753
+            },
+            {
+              "round": 15,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 4.7717,
+              "baseline_ms": 13.3436
+            }
+          ],
+          "timings": {
+            "baseline": {
+              "median_ms": 13.2937,
+              "min_ms": 13.0243,
+              "max_ms": 13.6413
+            },
+            "current": {
+              "median_ms": 4.9018,
+              "min_ms": 4.7044,
+              "max_ms": 5.2753
+            }
+          },
+          "baseline_over_current_median_ratio": 2.7120037537231223,
+          "median_reduction_percent": 63.12689469447934,
+          "output_sha256": "986b59ec696e726f49910efe90308b0b7c86a9911dc8bcbdf829180146803e9b",
+          "approval_sha256": null,
+          "validation_counts_per_untimed_audit": {
+            "baseline": {
+              "workflow_validate_calls": 1,
+              "workflow_text_calls": 292
+            },
+            "current": {
+              "workflow_validate_calls": 1,
+              "workflow_text_calls": 292
+            }
+          },
+          "verified_invocations_per_implementation": {
+            "baseline": 19,
+            "current": 19
+          },
+          "all_outputs_and_approvals_equal": true,
+          "inputs_unchanged": true,
+          "bounded_result": {
+            "tasks": 32,
+            "recorded_complete": 0,
+            "ready": 2,
+            "blocked": 30,
+            "recorded_phases": 3,
+            "required_phases": 160
+          }
+        },
+        {
+          "operation": "orchestrator.preview",
+          "raw_samples": [
+            {
+              "round": 1,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 28.7535,
+              "baseline_ms": 62.2733
+            },
+            {
+              "round": 2,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 62.2704,
+              "current_ms": 28.9584
+            },
+            {
+              "round": 3,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 29.5027,
+              "baseline_ms": 63.8391
+            },
+            {
+              "round": 4,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 63.3344,
+              "current_ms": 29.4536
+            },
+            {
+              "round": 5,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 28.8606,
+              "baseline_ms": 63.8819
+            },
+            {
+              "round": 6,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 65.152,
+              "current_ms": 28.8533
+            },
+            {
+              "round": 7,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 29.8331,
+              "baseline_ms": 62.6474
+            },
+            {
+              "round": 8,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 63.4424,
+              "current_ms": 29.6268
+            },
+            {
+              "round": 9,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 29.5379,
+              "baseline_ms": 63.2545
+            },
+            {
+              "round": 10,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 62.3972,
+              "current_ms": 28.7671
+            },
+            {
+              "round": 11,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 28.332,
+              "baseline_ms": 62.5993
+            },
+            {
+              "round": 12,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 62.1687,
+              "current_ms": 28.7961
+            },
+            {
+              "round": 13,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 28.9412,
+              "baseline_ms": 61.7189
+            },
+            {
+              "round": 14,
+              "order": [
+                "baseline",
+                "current"
+              ],
+              "baseline_ms": 61.9376,
+              "current_ms": 28.5782
+            },
+            {
+              "round": 15,
+              "order": [
+                "current",
+                "baseline"
+              ],
+              "current_ms": 28.6114,
+              "baseline_ms": 63.7223
+            }
+          ],
+          "timings": {
+            "baseline": {
+              "median_ms": 62.6474,
+              "min_ms": 61.7189,
+              "max_ms": 65.152
+            },
+            "current": {
+              "median_ms": 28.8606,
+              "min_ms": 28.332,
+              "max_ms": 29.8331
+            }
+          },
+          "baseline_over_current_median_ratio": 2.170689452055744,
+          "median_reduction_percent": 53.9316875081807,
+          "output_sha256": "081566118bc6b455febdb1a49db6c5ba33b32dafd7c751bb20bf342f1978113b",
+          "approval_sha256": {
+            "orchestrator": "1e1a37caa2a0125e90857a4663312caaf4de4d696473c12cd418fb9fdb4a5de7",
+            "runtime": "c9d2bdbb8ffdda17025215dcdb7bf39e9e2b89c933d483a9e189f40a3f2a7853",
+            "requests": [
+              "a3a4cb375c75eb86d200ecf54f6edda719c13876bfb604b347c4468b78b27414",
+              "47d31714967d61e81a0e7dfd4b7a4c5d81f131ca5283fc7c52918ad454a575bc"
+            ]
+          },
+          "validation_counts_per_untimed_audit": {
+            "baseline": {
+              "workflow_validate_calls": 4,
+              "workflow_text_calls": 1168
+            },
+            "current": {
+              "workflow_validate_calls": 4,
+              "workflow_text_calls": 1168
+            }
+          },
+          "verified_invocations_per_implementation": {
+            "baseline": 19,
+            "current": 19
+          },
+          "all_outputs_and_approvals_equal": true,
+          "inputs_unchanged": true,
+          "bounded_result": {
+            "status": "ready-for-review",
+            "routing_status": "proposed",
+            "jobs": 2,
+            "workers": 2,
+            "contexts": 2
+          }
+        }
+      ]
+    }
+  ],
+  "guards": {
+    "provider_process_attempts": 0,
+    "network_lookup_attempts": 0,
+    "sources_unchanged": true
+  }
+}

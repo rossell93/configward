@@ -159,6 +159,22 @@ class AgentsTests(unittest.TestCase):
             agents.accept_results(self.plan, result, roster)
         self.assertEqual(self.plan["events"], [])
 
+    def test_batch_preserves_unicode_evidence_and_rejects_later_control(self):
+        self.task("second")
+        roster = self.roster(("a", ["planner"]), ("b", ["planner"]))
+        result = self.batch(agents.schedule(self.plan, roster))
+        evidence = "\tReviewed Caf\u00e9 / Cafe\u0301 \U0001f331.\r\nKeep \u0085\u2028\u2029.\n"
+        result["results"][0]["evidence"] = evidence
+        before = workflow._encode(self.plan)
+        revised = agents.accept_results(self.plan, result, roster)
+        self.assertEqual(revised["events"][0]["evidence"], evidence)
+        result["results"][1]["evidence"] = "Invalid\x7fobservation."
+        batch_before = workflow._encode(result)
+        with self.assertRaisesRegex(workflow.WorkflowError, "unsupported control characters"):
+            agents.accept_results(self.plan, result, roster)
+        self.assertEqual(workflow._encode(self.plan), before)
+        self.assertEqual(workflow._encode(result), batch_before)
+
     def test_schedule_is_redacted_handoff_is_explicit_and_scoped(self):
         self.plan["tasks"][0]["title"] = "Private synthetic task title."
         self.plan["tasks"][0]["acceptance"] = ["Private synthetic criterion."]

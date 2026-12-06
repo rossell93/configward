@@ -10,6 +10,73 @@ from unittest.mock import patch
 import configward_workflow as workflow
 
 
+class WorkflowTextTests(unittest.TestCase):
+    def assert_rejected(self, value, maximum, message, *, multiline=False):
+        with self.assertRaises(workflow.WorkflowError) as caught:
+            workflow._text(value, maximum, "Selected text", multiline=multiline)
+        self.assertEqual(str(caught.exception), message)
+
+    def test_control_character_contract_in_both_modes(self):
+        for multiline in (False, True):
+            allowed_controls = {9, 10, 13} if multiline else set()
+            for codepoint in range(256):
+                value = "before" + chr(codepoint) + "after"
+                with self.subTest(multiline=multiline, codepoint=codepoint):
+                    if codepoint in (set(range(32)) | {127}) - allowed_controls:
+                        self.assert_rejected(value, 1200,
+                            "Selected text contains unsupported control characters.",
+                            multiline=multiline)
+                    else:
+                        self.assertIs(workflow._text(value, 1200, "Selected text",
+                                                    multiline=multiline), value)
+
+    def test_empty_and_whitespace_rejection_precedes_other_checks(self):
+        for value in (None, False, 7, [], {}, "", " \t\r\n", "\v\f", "\u00a0\u2003"):
+            for multiline in (False, True):
+                with self.subTest(value=repr(value), multiline=multiline):
+                    self.assert_rejected(value, 0, "Selected text must be nonempty text.",
+                                         multiline=multiline)
+
+    def test_utf8_byte_boundaries_and_original_text_preserved(self):
+        for maximum in (240, 600, 1200):
+            value = "\u00e9" * (maximum // 2)
+            with self.subTest(maximum=maximum):
+                self.assertIs(workflow._text(value, maximum, "Selected text"), value)
+                self.assert_rejected(value + "x", maximum,
+                                     "Selected text exceeds its UTF-8 byte limit.")
+        value = "  Caf\u00e9 Cafe\u0301 \U0001f331 \u0085\u2028\u2029  "
+        for multiline in (False, True):
+            self.assertIs(workflow._text(value, 1200, "Selected text", multiline=multiline), value)
+        evidence = "\t" + value + "\r\nSecond line.\t\n"
+        self.assertIs(workflow._text(evidence, 1200, "Selected text", multiline=True), evidence)
+
+    def test_invalid_unicode_size_controls_and_credentials_keep_error_order(self):
+        credential = "ghp_" + "Z" * 30
+        cases = [
+            ("before\ud800\x00after", 1, "Selected text must be valid UTF-8."),
+            ("before\udfffafter", 1200, "Selected text must be valid UTF-8."),
+            ("\x00" + credential, 1, "Selected text exceeds its UTF-8 byte limit."),
+            ("\x00" + credential, 1200, "Selected text contains unsupported control characters."),
+            (credential, 1200, "Possible credential pattern rejected; do not include credentials."),
+        ]
+        for value, maximum, message in cases:
+            for multiline in (False, True):
+                with self.subTest(maximum=maximum, message=message, multiline=multiline):
+                    self.assert_rejected(value, maximum, message, multiline=multiline)
+
+    def test_public_workflow_preserves_multiline_unicode_evidence(self):
+        title = "  Revisi\u00f3n \U0001f331  "
+        criterion = "Keep Caf\u00e9 / Cafe\u0301 and \u0085\u2028\u2029."
+        evidence = "\tReviewed \U0001f331.\r\nKeep exact spacing.\t\n"
+        plan = workflow.new_plan(title, acceptance=[criterion])
+        actual = workflow.record(plan, "task-1", "plan", evidence)
+        self.assertEqual(actual["title"], title)
+        self.assertEqual(actual["tasks"][0]["acceptance"], [criterion])
+        self.assertEqual(actual["events"][0]["evidence"], evidence)
+        self.assertEqual(plan["events"], [])
+        self.assertEqual(workflow.status(actual)["tasks"][0]["next_phase"], "test-red")
+
+
 class WorkflowTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
