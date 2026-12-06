@@ -245,7 +245,11 @@ def _parallel_runtime_jobs(data):
         raise ValueError("Invalid parallel runtime configuration.")
     waves = [list(range(start + 1, min(start + workers, len(jobs)) + 1))
              for start in range(0, len(jobs), workers)]
-    if data.get("waves") != waves:
+    actual_waves = data.get("waves")
+    if (not isinstance(actual_waves, list)
+            or any(not isinstance(group, list) or any(type(pos) is not int for pos in group)
+                   for group in actual_waves)
+            or actual_waves != waves):
         raise ValueError("Unexpected parallel wave schedule.")
     seen = set()
     failed = False
