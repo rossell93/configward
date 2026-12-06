@@ -111,13 +111,22 @@ def preview(plan, task, codex, *, context_path=None, timeout=120):
 
 def _stop(process):
     # Best-effort cleanup, not a guarantee of terminating every descendant.
-    if os.name == "posix":
+    # Never signal a group by a PID that poll() has already reaped.
+    if process.poll() is None:
         try:
-            os.killpg(process.pid, signal.SIGKILL)
+            if os.name == "posix":
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError):
+                    if process.poll() is None:
+                        process.kill()
+            else:
+                process.kill()
         except ProcessLookupError:
             pass
-    elif process.poll() is None:
-        process.kill()
+        except OSError:
+            if process.poll() is None:
+                raise RuntimeError("Could not confirm process termination; inspect local processes.") from None
     try:
         process.wait(timeout=5)
     except subprocess.TimeoutExpired:
@@ -174,6 +183,12 @@ def _capture(argv, prompt, cwd, timeout):
                 finished.wait(0.05)
                 if finished.is_set() and process.poll() is None:
                     time.sleep(0.05)
+            # The reader can set a failure flag between the loop's first
+            # check and its completion check. Recheck after EOF.
+            if overflow.is_set():
+                raise RuntimeError("Agent output exceeded the capture limit.")
+            if failed.is_set():
+                raise RuntimeError("Could not read agent output.")
             if process.returncode:
                 raise RuntimeError("Codex exited unsuccessfully; no result was accepted.")
         except BaseException:
@@ -216,7 +231,11 @@ def parse_events(raw):
         raise RuntimeError("Invalid or unsupported Codex event stream.") from None
     if completed != 1 or not isinstance(message, str) or not message.strip():
         raise RuntimeError("Expected one completed turn with a final agent message.")
-    if len(message.encode("utf-8", errors="replace")) > MAX_MESSAGE:
+    try:
+        message_size = len(message.encode("utf-8"))
+    except UnicodeError:
+        raise RuntimeError("Final agent message must be valid UTF-8.") from None
+    if message_size > MAX_MESSAGE:
         raise RuntimeError("Final agent message exceeds its size limit.")
     if SECRET.search(message):
         raise RuntimeError("Possible credential pattern in agent output; result withheld.")

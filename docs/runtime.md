@@ -59,8 +59,7 @@ retries, writes to the workflow, or parallel agent execution are provided.
 
 The timeout defaults to 120 seconds (1–600 configurable), captured stdout
 is capped at 512,000 bytes, stderr is discarded, and the final agent text
-is capped at 12,000 bytes. Process termination is best effort; particularly
-on Windows, descendant cleanup is not guaranteed. These limits are not
+is capped at 12,000 bytes. Process termination is best effort. A live POSIX process group is signaled when permitted, with a direct-child fallback. An already exited child is not signaled. Descendant cleanup is not guaranteed on any platform. These limits are not
 a cap on billing or all resources consumed by the external executable.
 
 Only one completed JSONL turn with a final agent message is accepted.

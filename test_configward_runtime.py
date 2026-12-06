@@ -1,12 +1,13 @@
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import configward_runtime as runtime
 import configward_workflow as workflow
@@ -119,6 +120,28 @@ class RuntimeTests(unittest.TestCase):
                 runtime._capture([sys.executable, "-c", "print('x'*100000)"], "", self.root, 10)
         with self.assertRaisesRegex(runtime.RuntimeError, "unsuccessfully"):
             runtime._capture([sys.executable, "-c", "raise SystemExit(4)"], "", self.root, 10)
+
+    def test_stop_does_not_signal_an_already_exited_process(self):
+        process = Mock()
+        process.poll.return_value = 0
+        with patch.object(runtime.os, "killpg", create=True) as kill_group:
+            runtime._stop(process)
+        kill_group.assert_not_called()
+        process.kill.assert_not_called()
+        process.wait.assert_called_once_with(timeout=5)
+
+    @unittest.skipUnless(os.name == "posix", "POSIX process groups")
+    def test_group_signal_denial_falls_back_to_direct_child(self):
+        process = Mock()
+        process.poll.return_value = None
+        with patch.object(runtime.os, "killpg", side_effect=PermissionError):
+            runtime._stop(process)
+        process.kill.assert_called_once()
+        process.wait.assert_called_once_with(timeout=5)
+
+    def test_invalid_unicode_message_is_rejected(self):
+        with self.assertRaisesRegex(runtime.RuntimeError, "valid UTF-8"):
+            runtime.parse_events(events("\ud800"))
 
     def test_cli_preview_and_invalid_approval_leave_input_intact(self):
         plan = self.root / "plan.json"
