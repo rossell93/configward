@@ -5,6 +5,8 @@ import hashlib
 import io
 import json
 import os
+import stat
+from types import SimpleNamespace
 from pathlib import Path
 import tempfile
 import unittest
@@ -83,7 +85,10 @@ class QualityGateTests(unittest.TestCase):
             b'<!DOCTYPE testsuite [<!ENTITY x "x">]><testsuite><testcase name="&x;"/></testsuite>',
             b'<testsuites/>', b'<other/>', b'<testsuite>', b'\xff',
         ):
-            with self.subTest(raw=raw[:80]), self.assertRaises(gate.GateError):
+            # pytest 9 may count successful unittest subtests without emitting
+            # a separate JUnit testcase. Preserve each assertion without relying
+            # on ambiguous aggregate counts in the integration report.
+            with self.assertRaises(gate.GateError, msg=repr(raw[:80])):
                 gate.junit_counts(raw)
 
     def test_empty_suite_cannot_pass_minimum_threshold(self):
@@ -194,6 +199,32 @@ class QualityGateTests(unittest.TestCase):
                 self.check(candidate)
         with self.assertRaises(gate.GateError):
             gate.check(self.raw(), original, self.revision, {"unexpected": self.report})
+
+    def test_windows_path_metadata_can_lag_but_identity_must_match(self):
+        def info(**changes):
+            fields = {"st_mode": stat.S_IFREG | 0o600, "st_nlink": 1,
+                      "st_file_attributes": 0, "st_dev": 3, "st_ino": 10,
+                      "st_size": 30, "st_mtime_ns": 10, "st_ctime_ns": 20}
+            fields.update(changes)
+            return SimpleNamespace(**fields)
+
+        before = info(st_size=20, st_mtime_ns=8, st_ctime_ns=9)
+        opened = info()
+        self.assertTrue(gate._same_leaf(before, opened, windows=True))
+        self.assertFalse(gate._same_leaf(before, opened, windows=False))
+        self.assertNotEqual(gate._snapshot(before), gate._snapshot(opened))
+        for changed in (info(st_ino=0), info(st_ino=11), info(st_dev=4),
+                        info(st_nlink=2), info(st_mode=stat.S_IFDIR)):
+            self.assertFalse(gate._same_leaf(changed, opened, windows=True))
+
+    def test_pytest_subtest_counter_without_testcase_elements_is_refused(self):
+        raw = (b'<testsuites name="pytest tests"><testsuite name="pytest" '
+               b'errors="0" failures="0" skipped="0" tests="5">'
+               b'<testcase classname="sample.Test" name="test_one"/>'
+               b'<testcase classname="sample.Test" name="test_two"/>'
+               b'</testsuite></testsuites>')
+        with self.assertRaisesRegex(gate.GateError, "declared counts"):
+            gate.junit_counts(raw)
 
     def test_bounded_reader_and_nonregular_or_hardlinked_leaves(self):
         with self.assertRaises(gate.GateError):
