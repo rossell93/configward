@@ -44,9 +44,11 @@ class AssistTests(unittest.TestCase):
         return {"format": assist.SPEC_FORMAT, "goal": goal, **fields}
 
     def reconcile(self, **fields):
-        return self.request("reconcile", reference=str(self.reference), target=str(self.target),
-                            **{"from": "claude", "to": "codex", "allow_target_extra": True,
-                               "copy": None, **fields})
+        return self.request("reconcile", **{
+            "reference": str(self.reference), "target": str(self.target),
+            "from": "claude", "to": "codex", "allow_target_extra": True,
+            "copy": None, **fields,
+        })
 
     def test_combined_review_reads_once_and_matches_standalone_reports(self):
         self.reference.write_bytes(b'{"mcpServers":{"demo":{"command":"demo-server"}}}')
