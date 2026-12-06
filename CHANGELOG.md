@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a read-only cross-client MCP comparator prompted by the first paired maintenance pilot: detect missing/extra servers and differences in supported literal fields, preserve incomplete coverage for unsupported options, and report only server names and field categories. Expose both unified and standalone commands with regression and installed-package checks.
+
 - Add a cross-platform installer for the core CLI. It creates a dedicated Python environment from the checkout or an offline local wheel, supports optional SHA-256 verification, and checks the installed CLI before printing its path.
 
 - Add project-scoped history for verified strict JSON repairs. The learning command combines a fresh repair preview with counts of distinct verified inputs of the same configuration kind.

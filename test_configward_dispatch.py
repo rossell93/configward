@@ -20,7 +20,7 @@ class DispatchTests(unittest.TestCase):
         code, result = self.call(["--tools"])
         self.assertEqual(code, 0)
         self.assertIn(configward.__version__, result)
-        self.assertEqual(len(configward.TOOLS), 11)
+        self.assertEqual(len(configward.TOOLS), 12)
         for name in configward.TOOLS:
             self.assertIn(name, result)
 

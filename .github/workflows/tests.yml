@@ -54,6 +54,7 @@ jobs:
       - run: configward --tools
       - run: configward --help
       - run: configward-convert --help
+      - run: configward-compare --help
       - run: configward-doctor --help
       - run: configward-risk --help
       - run: configward-skills --list-rules --json

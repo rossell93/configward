@@ -38,6 +38,16 @@ This prints a portable subset to standard output. Review unsupported
 fields and compare the candidate against the intended client schema.
 Do not overwrite the source or silently discard authentication or policy.
 
+## Compare MCP settings (optional source preview)
+
+If `compare` appears in the reviewed CLI's tool listing, use the reference first and the current target second:
+
+~~~sh
+configward --tool compare --from claude --to codex .mcp.json .codex/config.toml
+~~~
+
+Use `--allow-target-extra` only when additional target servers are intentionally out of scope. Exit 0 means matching supported literal fields within scope, 1 means drift, and 2 means invalid or incomplete comparison. Do not copy private values, guess unsupported settings or interpret a match as proof of safety. The command is absent from the published 0.4.0 package.
+
 ## Workflow and role coordination
 
 The following is a synthetic POSIX shell example. Replace the title and
