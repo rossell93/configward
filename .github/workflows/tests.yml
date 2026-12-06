@@ -70,7 +70,7 @@ jobs:
       - run: configward-doctor --help
       - run: configward-risk --help
       - run: configward-skills --list-rules --json
-      - run: configward --tool skills skills/configward-development --strict --json
+      - run: configward --tool skills skills/configward --strict --json
       - run: configward-optimize --help
       - run: configward-memory --help
       - run: configward-workflow --help

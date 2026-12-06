@@ -1,76 +1,165 @@
-# First-party ConfigWard development skill
+# Install and use the ConfigWard skill
 
-The bundled [configward-development](../skills/configward-development/SKILL.md)
-skill teaches a compatible coding agent when to use the prepared ConfigWard
-0.5.0 commands. It uses the open Agent Skills format and includes a focused
-command reference and the MIT license. It is an initial instruction-based
-integration, not an autonomous agent runtime, official provider plugin or
-proof of improved model performance.
+The bundled [`configward`](../skills/configward/SKILL.md) skill, version
+**0.3.0**, provides a development workflow for a compatible coding agent:
+understand the task, define acceptance criteria, make scoped changes, run
+appropriate checks and report observed results. It requires neither
+Superpowers nor the ConfigWard CLI. The agent uses its existing file, shell
+and review tools under the user's scope and the host's permissions.
 
-Skill version 0.2.1 bundles complete `assist` requests for configuration review
-and comparison, including absolute-path requirements and exit meanings. These
-two routes do not require access to this source checkout's documentation.
+The optional ConfigWard 0.5.0 CLI adds configuration checks and structured
+reports. Skill and CLI versions are separate. Installing the skill does not
+install the CLI, start an agent, grant permissions or establish improved model
+performance.
 
-## Install
+## Install from GitHub
 
-Review the complete skill folder and installer first. Install the CLI
-separately in an appropriate Python environment from a reviewed 0.5.0 source checkout. The previous PyPI version is 0.4.0 until publication succeeds:
+For an agent with a GitHub skill installer, select the intended project and
+ask:
 
-~~~sh
-python -m pip install ".[skills]"
-configward --version
-~~~
+> Instala el skill ConfigWard desde https://github.com/rossell93/configward, carpeta skills/configward
 
-From a reviewed checkout of this repository, select an existing trusted
-project. Preview (no changes), then explicitly apply for the desired client:
+Use a reviewed revision containing `skills/configward`. Have the installer
+retain the complete directory, including its relative resources. The hosting
+agent's installation flow determines the destination and any required
+approval; the request alone does not prove installation or discovery.
+
+The bundle contains five files:
+
+- `SKILL.md`: entry point and skill metadata.
+- `references/development.md`: development workflow without CLI dependencies.
+- `references/commands.md`: optional CLI commands and their limits.
+- `agents/openai.yaml`: Codex interface metadata.
+- `LICENSE.txt`: MIT license.
+
+For a reproducible installation, record the reviewed repository commit and
+the installed destination. Do not copy only `SKILL.md`.
+
+## Install from a local checkout
+
+Review the skill folder and installer. With Python 3.11 or newer, run the
+following from a reviewed checkout, selecting an existing trusted project.
+The first command previews without writing; the second installs:
 
 ~~~sh
 python scripts/install_skill.py --project /path/to/project --client codex
 python scripts/install_skill.py --project /path/to/project --client codex --apply
 ~~~
 
-Use `--client claude` for Claude Code. The installer targets exactly:
+Use `--client claude` for Claude Code. Quote paths containing spaces using
+your shell's syntax. The installer targets exactly:
 
-| Client | Project path |
-| --- | --- |
-| Codex | .agents/skills/configward-development/ |
-| Claude Code | .claude/skills/configward-development/ |
+| Client | Project path | Explicit invocation |
+| --- | --- | --- |
+| Codex | `.agents/skills/configward/` | `$configward` |
+| Claude Code | `.claude/skills/configward/` | `/configward` |
 
-These paths follow the clients' documented local skill discovery. The
-installer and skill resources are provided by the source checkout or source
-archive, not the wheel. It copies only the three known resources, never installs
-packages, sets up hooks, modifies agent permissions, writes global skills,
-or overwrites an existing skill. Preview includes resource hashes.
-Alternatively copy the complete skill directory manually to the desired path.
+The installer and resources ship in the source checkout and source archive,
+not the Python wheel. It copies only the five known resources. It does not
+install packages, configure hooks, change permissions or write global skills.
+Preview includes the installed files' hashes. Alternatively, copy the complete
+skill directory manually to the selected client path.
 
-Start a local agent session in the project. Ask it to use
-`configward-development` to review the current MCP configuration.
-Claude Code also supports explicit slash invocation
-`/configward-development`. Codex offers skill selection; if discovery
-does not refresh, restart the session. Managed policies, client versions
-and host permissions can affect discovery.
+Start a session in the project and invoke the skill, for example:
 
-## Check and maintain
-
-~~~sh
-configward --tool skills .agents/skills/configward-development --strict --json
+~~~text
+$configward Review this change, identify the acceptance criteria and run the relevant checks.
 ~~~
 
-Use the corresponding path for Claude Code. Installing copies for both
-clients in one project can intentionally trigger duplicate-name review
-warnings when scanning the whole project. Do not delete one blindly.
-The installer refuses updates to an existing folder; review new source
-and back up or manually replace your own copy if appropriate.
+Use `/configward` for Claude Code. Confirm that the client discovers the skill
+from the expected path. If discovery does not refresh, restart the session.
+Client versions, managed policies and host permissions can affect discovery.
 
-Use trusted local workspaces only. The installer refuses linked destination
-components, and handles ordinary write failures without recursively deleting
-directories. It is not a sandbox against concurrent filesystem tampering.
-An interrupted install may require manual cleanup.
+## Other installation and discovery surfaces
 
-No actual Codex or Claude Code session is launched by the installer or CI.
-The tests validate metadata, paths, exact file copies, refusal of overwrites,
-and preview behavior. Manual discovery and agent-behavior evaluation remain
-necessary. Review agent prompts and outputs before sharing private data.
+The external [Skills CLI](https://github.com/vercel-labs/skills/blob/main/docs/commands.md)
+can list and install a named skill from a GitHub repository. Once the reviewed
+revision containing this bundle is available on GitHub, these are the relevant
+commands:
+
+~~~sh
+npx skills add rossell93/configward --list
+npx skills add rossell93/configward --skill configward --agent codex
+npx skills add rossell93/configward --skill configward --agent claude-code
+~~~
+
+Choose the command for your client. This is a separate third-party installer;
+review its package, destination and prompts. The preview and refusal guarantees
+of `scripts/install_skill.py` do not apply to it. GitHub availability does not
+guarantee listing or ranking on [skills.sh](https://www.skills.sh/docs/faq), or
+discovery in another client's catalog.
+
+Eligible ChatGPT accounts can install and manage skills through
+[Plugins → Skills](https://help.openai.com/en/articles/20001066-skills-in-chatgpt)
+and the [plugin directory](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt).
+Availability depends on the plan, workspace and permissions. ChatGPT does not
+automatically discover this local Codex or Claude Code installation. Use the
+installation or upload flow available in that account; providing instructions
+in a chat alone does not establish a persistent installation.
+
+Publishing ConfigWard in the OpenAI plugin directory is a separate step with
+[packaging, validation and review requirements](https://developers.openai.com/plugins/deploy/submission).
+This repository's skill bundle does not establish that such a public listing
+exists. Installation, discovery and the ability to execute the optional CLI
+are separate checks on every platform.
+
+## Migrate from configward-development
+
+Existing `configward-development` copies keep their original name and
+behavior. They are not updated automatically, and the new name is not an alias
+for them. The installer refuses both preview and installation when either
+`configward` or `configward-development` already exists in the selected
+client's project skills directory.
+
+To migrate, review and back up your existing copy, including local changes.
+Move the old skill outside all directories discovered by the client, then
+preview and install the new bundle. Renaming a backup inside the same skills
+directory can leave it discoverable; do not keep both versions there. Review
+other installation scopes through the client's own skill controls if an old
+copy still appears. The project installer does not inspect or alter global
+installations.
+
+Installing one copy for each client in the same project is supported. A
+whole-project skill scan can report duplicate names for these intentional
+client-specific copies; review their paths before removing anything.
+
+## Optional CLI checks
+
+Use the development workflow directly when the CLI is unavailable. When
+configuration analysis is useful, install the engine separately from a
+reviewed 0.5.0 checkout into an appropriate Python environment:
+
+~~~sh
+python -m pip install ".[skills]"
+configward --version
+configward --tools
+configward --tool skills .agents/skills/configward --strict --json
+~~~
+
+The `skills` extra is required for advanced skill validation. Use the Claude
+path for its installed copy. The published 0.4.0 package does not provide all
+commands in the 0.5.0 reference; check the actual version and tool listing
+before use. The skill's `assist` review and comparison examples include their
+complete request shapes, absolute-path rules and result semantics.
+
+CLI reports retain their individual limits: Risk uses static heuristics,
+Optimize estimates context size, Memory stores explicit records, Agents
+proposes assignments, and Workflow records supplied evidence. They do not
+establish security, token savings or independent test success.
+
+## Verification and maintenance
+
+Use trusted local workspaces. The installer refuses linked destination
+components and existing skill paths. It handles ordinary write failures
+without recursively deleting directories, but does not protect against
+concurrent filesystem tampering. An interrupted installation may require
+manual cleanup.
+
+Installer tests check bundle contents, paths, copies, hashes, preview behavior
+and refusal of existing canonical or legacy paths. They do not launch a live
+agent session. Confirm native discovery and behavior separately before making
+integration or performance claims. Review prompts and outputs before sharing
+private data.
 
 References: [Agent Skills specification](https://agentskills.io/specification),
 [Codex skills](https://developers.openai.com/codex/skills),

@@ -21,9 +21,11 @@ REQUIRED = {
     "bench/competitive-01/profiles.json", "bench/competitive-01/protocol.md",
     "bench/competitive-01/grader.py", "bench/competitive-01/code_grade.py",
     "bench/competitive-01/self_check.py",
-    "skills/configward-development/SKILL.md",
-    "skills/configward-development/references/commands.md",
-    "skills/configward-development/LICENSE.txt",
+    "skills/configward/SKILL.md",
+    "skills/configward/references/commands.md",
+    "skills/configward/references/development.md",
+    "skills/configward/agents/openai.yaml",
+    "skills/configward/LICENSE.txt",
 }
 
 

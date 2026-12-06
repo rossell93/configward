@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Introduce the standalone `configward` skill 0.3.0 with a bundled development guide, optional 0.5.0 CLI reference and Codex interface metadata. Document GitHub and project-local installation, explicit invocation and migration from `configward-development`. Refuse an existing canonical or legacy installation for the selected client instead of creating duplicate skills or updating user files. The skill requires neither Superpowers nor the CLI.
+
 - Reduce local workflow text-validation work with compiled C0/DEL checks while preserving multiline exceptions, exact text, UTF-8 limits, error precedence and preview approvals. Add six contract regressions and a reproducible [paired local measurement](bench/workflow-text-01/README.md).
 
 - Make the installed development skill's `assist` review and comparison routes self-contained with complete request examples, absolute-path rules and result semantics. Bump the skill to 0.2.1; the CLI remains 0.5.0.

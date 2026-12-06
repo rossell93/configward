@@ -22,7 +22,7 @@ class SkillIntegrationTests(unittest.TestCase):
     def test_preview_has_no_filesystem_side_effects(self):
         report = install_skill.install(self.project, "codex")
         self.assertEqual(report["mode"], "preview")
-        self.assertEqual(report["target"], ".agents/skills/configward-development")
+        self.assertEqual(report["target"], ".agents/skills/configward")
         self.assertEqual(list(self.project.iterdir()), [])
         self.assertEqual({row["path"] for row in report["files"]}, set(install_skill.FILES))
 
@@ -59,6 +59,50 @@ class SkillIntegrationTests(unittest.TestCase):
         install_skill.install(self.project, "claude", apply=True)
         self.assertEqual(config.read_bytes(), b'{"example": true}')
         self.assertEqual((other / "SKILL.md").read_text(encoding="utf-8"), "Other skill.")
+
+    def test_legacy_installation_refused_without_creating_a_second_skill(self):
+        for client, parent in install_skill.CLIENTS.items():
+            for kind in ("file", "directory"):
+                with self.subTest(client=client, kind=kind):
+                    project = self.root / (client + "-" + kind)
+                    skills = project / parent / "skills"
+                    skills.mkdir(parents=True)
+                    legacy = skills / "configward-development"
+                    if kind == "directory":
+                        legacy.mkdir()
+                        saved = legacy / "SKILL.md"
+                    else:
+                        saved = legacy
+                    saved.write_bytes(b"Keep the user's existing skill.")
+                    for apply in (False, True):
+                        with self.assertRaises(install_skill.InstallError):
+                            install_skill.install(project, client, apply=apply)
+                        self.assertFalse((skills / "configward").exists())
+                        self.assertEqual(saved.read_bytes(), b"Keep the user's existing skill.")
+
+    def test_legacy_dangling_link_refused(self):
+        skills = self.project / ".agents/skills"
+        skills.mkdir(parents=True)
+        legacy = skills / "configward-development"
+        try:
+            legacy.symlink_to(self.root / "absent", target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Directory symlinks unavailable")
+        for apply in (False, True):
+            with self.assertRaises(install_skill.InstallError):
+                install_skill.install(self.project, "codex", apply=apply)
+        self.assertTrue(legacy.is_symlink())
+        self.assertFalse((skills / "configward").exists())
+
+    def test_installed_bundle_contains_workflow_and_native_ui_metadata(self):
+        report = install_skill.install(self.project, "codex", apply=True)
+        target = self.project / report["target"]
+        self.assertTrue((target / "references/development.md").is_file())
+        self.assertTrue((target / "agents/openai.yaml").is_file())
+        self.assertEqual(
+            {p.relative_to(target).as_posix() for p in target.rglob("*") if p.is_file()},
+            {item["path"] for item in report["files"]},
+        )
 
     def test_invalid_project_and_client_refused(self):
         for root, client in ((self.root / "missing", "codex"), (self.project, "other")):
