@@ -1,0 +1,409 @@
+"""Fail-closed quality gate for explicitly selected revision-bound test artifacts."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import sys
+import xml.etree.ElementTree as ET
+
+from configward import _check_json_depth, _unique_json_object, _reject_json_constant
+import configward_workflow as workflow
+
+
+POLICY_FORMAT = "configward-quality-policy-v1"
+EVIDENCE_FORMAT = "configward-quality-evidence-v1"
+REPORT_FORMAT = "configward-quality-gate-v1"
+MAX_CHECKS = 16
+MAX_METADATA_BYTES = 256_000
+MAX_REPORT_BYTES = 1_000_000
+MAX_TESTS = 10_000
+NOTICE = ("Gate verifies selected artifact bytes, supported JUnit structure and declared "
+          "thresholds. Revision and evidence provenance are caller-supplied; a digest is "
+          "not a signature or proof that tests ran. Workflow completion is user-attested. "
+          "Use trusted CI-produced reports, a separately controlled policy and revision. "
+          "No commands, agents or merges are executed.")
+
+
+class GateError(ValueError):
+    """Expected input error; never includes selected file contents or paths."""
+
+
+def _fields(value, expected, label):
+    if not isinstance(value, dict) or set(value) != set(expected):
+        raise GateError(label + " has missing or unexpected fields.")
+
+
+def _hex(value, lengths, label):
+    if (not isinstance(value, str) or len(value) not in lengths
+            or not re.fullmatch(r"[a-f0-9]+", value)):
+        raise GateError(label + " must be a complete lowercase hexadecimal digest.")
+    return value
+
+
+def _id(value):
+    try:
+        return workflow._id(value)
+    except workflow.WorkflowError:
+        raise GateError("Invalid quality check ID.") from None
+
+
+def _integer(value, low, high, label):
+    if type(value) is not int or not low <= value <= high:
+        raise GateError(label + " is outside its integer range.")
+    return value
+
+
+def _digest(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _regular(info):
+    return (stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+            and not (getattr(info, "st_file_attributes", 0)
+                     & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)))
+
+
+def _identity(info):
+    return info.st_dev, info.st_ino
+
+
+def _snapshot(info):
+    return (*_identity(info), info.st_size, info.st_mtime_ns,
+            info.st_ctime_ns)
+
+
+def _same_leaf(before, opened, *, windows):
+    # Windows path metadata can lag the information obtained from an
+    # opened handle, especially after a write. Compare object identities
+    # across those APIs, then compare full snapshots on the same handle.
+    # An absent inode cannot establish object identity.
+    if not before.st_ino or not opened.st_ino:
+        return False
+    if not _regular(before) or not _regular(opened):
+        return False
+    if windows:
+        return _identity(before) == _identity(opened)
+    return _snapshot(before) == _snapshot(opened)
+
+
+def _read(path, maximum):
+    """Bound reads and refuse linked/nonregular leaves in a stable trusted directory."""
+    selected = Path(path)
+    before = selected.lstat()
+    if not _regular(before) or before.st_size > maximum:
+        raise GateError("Selected artifact is linked, nonregular or oversized.")
+    flags = (os.O_RDONLY | getattr(os, "O_BINARY", 0)
+             | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+    fd = os.open(selected, flags)
+    try:
+        with os.fdopen(fd, "rb", closefd=False) as stream:
+            opened = os.fstat(fd)
+            windows = os.name == "nt"
+            if (not _same_leaf(before, opened, windows=windows)
+                    or opened.st_size > maximum
+                    or not _same_leaf(selected.lstat(), opened, windows=windows)):
+                raise GateError("Selected artifact changed before reading.")
+            raw = stream.read(maximum + 1)
+            after = os.fstat(fd)
+            if (len(raw) > maximum or len(raw) != opened.st_size
+                    or not _regular(after) or _snapshot(after) != _snapshot(opened)
+                    or not _same_leaf(selected.lstat(), after, windows=windows)):
+                raise GateError("Selected artifact changed or exceeded its limit.")
+    finally:
+        os.close(fd)
+    return raw
+
+
+def _json(raw):
+    try:
+        content = raw.decode("utf-8-sig")
+        _check_json_depth(content)
+        return json.loads(content, object_pairs_hook=_unique_json_object,
+                          parse_constant=_reject_json_constant)
+    except (ValueError, RecursionError):
+        raise GateError("Invalid, ambiguous or excessively nested JSON.") from None
+
+
+def validate_policy(policy):
+    _fields(policy, ("format", "require_workflow_complete", "checks"), "Policy")
+    if policy["format"] != POLICY_FORMAT or type(policy["require_workflow_complete"]) is not bool:
+        raise GateError("Unsupported policy format or workflow option.")
+    checks = policy["checks"]
+    if not isinstance(checks, list) or not 1 <= len(checks) <= MAX_CHECKS:
+        raise GateError("Policy requires 1–16 test checks.")
+    seen = set()
+    for check in checks:
+        _fields(check, ("id", "min_passed", "max_skipped"), "Check")
+        identifier = _id(check["id"])
+        if identifier in seen:
+            raise GateError("Repeated check ID.")
+        seen.add(identifier)
+        _integer(check["min_passed"], 1, MAX_TESTS, "Minimum passed")
+        _integer(check["max_skipped"], 0, MAX_TESTS, "Maximum skipped")
+    return policy
+
+
+def _policy(raw):
+    return validate_policy(_json(raw))
+
+
+def _selected(policy, reports, plan_path):
+    known = {check["id"] for check in policy["checks"]}
+    if not isinstance(reports, dict) or not set(reports) <= known:
+        raise GateError("Unexpected report check ID.")
+    if not policy["require_workflow_complete"] and plan_path is not None:
+        raise GateError("The selected policy does not request workflow evidence.")
+
+
+def seal(policy_raw, revision, reports, *, plan_path=None):
+    """Bind selected files without certifying provenance, pass status or execution."""
+    policy = _policy(policy_raw)
+    _hex(revision, (40, 64), "Revision")
+    _selected(policy, reports, plan_path)
+    return {
+        "format": EVIDENCE_FORMAT,
+        "revision": revision,
+        "policy_sha256": _digest(policy_raw),
+        "workflow_sha256": (_digest(_read(plan_path, workflow.MAX_BYTES))
+                            if plan_path is not None else None),
+        "reports": [{"id": item["id"], "sha256": _digest(
+            _read(reports[item["id"]], MAX_REPORT_BYTES))}
+            for item in policy["checks"] if item["id"] in reports],
+    }
+
+
+def _manifest(data, policy):
+    _fields(data, ("format", "revision", "policy_sha256", "workflow_sha256", "reports"),
+            "Evidence manifest")
+    if data["format"] != EVIDENCE_FORMAT:
+        raise GateError("Unsupported evidence manifest.")
+    _hex(data["revision"], (40, 64), "Revision")
+    _hex(data["policy_sha256"], (64,), "Policy digest")
+    if data["workflow_sha256"] is not None:
+        _hex(data["workflow_sha256"], (64,), "Workflow digest")
+        if not policy["require_workflow_complete"]:
+            raise GateError("Unexpected workflow digest.")
+    entries = data["reports"]
+    if not isinstance(entries, list) or len(entries) > MAX_CHECKS:
+        raise GateError("Invalid evidence report list.")
+    known = {item["id"] for item in policy["checks"]}
+    result = {}
+    for item in entries:
+        _fields(item, ("id", "sha256"), "Evidence report")
+        identifier = _id(item["id"])
+        if identifier not in known or identifier in result:
+            raise GateError("Unknown or repeated evidence check ID.")
+        result[identifier] = _hex(item["sha256"], (64,), "Report digest")
+    return result
+
+
+def _counts():
+    return dict.fromkeys(("tests", "passed", "failures", "errors", "skipped"), 0)
+
+
+def _totals(element, actual):
+    # Some JUnit producers omit aggregate counters. If present, require them
+    # to agree with the actual testcase elements; never rely on claims alone.
+    for name in actual:
+        if name not in element.attrib:
+            continue
+        value = element.attrib[name]
+        if (not re.fullmatch(r"[0-9]{1,6}", value)
+                or int(value) != actual[name]):
+            raise GateError("JUnit declared counts do not match testcases.")
+    if actual["tests"] > MAX_TESTS:
+        raise GateError("JUnit testcase limit exceeded.")
+    if element.attrib.get("disabled", "0") != "0":
+        raise GateError("Disabled JUnit tests are not supported; report them as skipped.")
+
+
+def _metadata(element):
+    # These are data-only JUnit elements, not alternative test containers.
+    if element.tag == "properties":
+        if any(child.tag != "property" or len(child) for child in element):
+            raise GateError("Unsupported JUnit properties structure.")
+    elif len(element):
+        raise GateError("Nested JUnit log elements are not supported.")
+
+
+def junit_counts(raw):
+    """Inspect a bounded, deliberately strict subset of JUnit XML."""
+    if len(raw) > MAX_REPORT_BYTES:
+        raise GateError("JUnit report exceeds its byte limit.")
+    try:
+        content = raw.decode("utf-8-sig")
+        if re.search(r"<!\s*(?:DOCTYPE|ENTITY)\b", content, re.I):
+            raise GateError("JUnit DTD and entity declarations are not allowed.")
+        root = ET.fromstring(content)
+    except (UnicodeError, ET.ParseError, ValueError) as exc:
+        if isinstance(exc, GateError):
+            raise
+        raise GateError("Invalid JUnit XML.") from None
+
+    metadata = {"properties", "system-out", "system-err"}
+    if root.tag == "testsuite":
+        suites = [root]
+    elif root.tag == "testsuites":
+        if any(child.tag not in metadata | {"testsuite"} for child in root):
+            raise GateError("Unsupported JUnit suite structure.")
+        for child in root:
+            if child.tag in metadata:
+                _metadata(child)
+        suites = [child for child in root if child.tag == "testsuite"]
+    else:
+        raise GateError("Expected JUnit testsuite or testsuites.")
+    if not suites or len(suites) > MAX_TESTS:
+        raise GateError("Invalid JUnit suite count.")
+
+    total, seen = _counts(), set()
+    for suite in suites:
+        counts = _counts()
+        for case in suite:
+            if case.tag in metadata:
+                _metadata(case)
+                continue
+            if case.tag != "testcase":
+                raise GateError("Unsupported nested or non-testcase JUnit element.")
+            if set(case.attrib) - {"name", "classname", "time", "file", "line",
+                                   "url", "assertions"}:
+                raise GateError("Unsupported JUnit testcase attributes.")
+            name = case.attrib.get("name")
+            classname = case.attrib.get("classname", "")
+            identity = (suite.attrib.get("name", ""), classname, name)
+            if (not name or not name.strip() or identity in seen
+                    or len(seen) >= MAX_TESTS):
+                raise GateError("Unnamed, repeated or excessive JUnit testcases.")
+            seen.add(identity)
+            for child in case:
+                if child.tag in metadata:
+                    _metadata(child)
+                elif len(child):
+                    raise GateError("Nested JUnit outcome elements are not supported.")
+            outcomes = [child.tag for child in case if child.tag not in metadata]
+            if (len(outcomes) > 1
+                    or any(tag not in ("failure", "error", "skipped") for tag in outcomes)):
+                raise GateError("Ambiguous or unsupported JUnit testcase outcome.")
+            outcome = {"failure": "failures", "error": "errors",
+                       "skipped": "skipped"}.get(outcomes[0], "passed") if outcomes else "passed"
+            counts["tests"] += 1
+            counts[outcome] += 1
+        _totals(suite, counts)
+        for key in total:
+            total[key] += counts[key]
+    _totals(root, total)
+    return total
+
+
+def _block(identifier, reasons, counts=None):
+    return {"id": identifier, "status": "blocked", "reasons": reasons, "counts": counts}
+
+
+def check(policy_raw, manifest, revision, reports, *, plan_path=None):
+    """Evaluate the exact selected bytes; invalid or missing required checks block."""
+    policy = _policy(policy_raw)
+    _hex(revision, (40, 64), "Revision")
+    expected = _manifest(manifest, policy)
+    _selected(policy, reports, plan_path)
+    reasons = []
+    if manifest["revision"] != revision:
+        reasons.append("revision-mismatch")
+    if manifest["policy_sha256"] != _digest(policy_raw):
+        reasons.append("policy-digest-mismatch")
+
+    rows = []
+    plan_status = "not-requested"
+    if reasons:
+        rows = [_block(item["id"], ["binding-mismatch"]) for item in policy["checks"]]
+        if policy["require_workflow_complete"]:
+            plan_status = "not-assessed"
+    else:
+        if policy["require_workflow_complete"]:
+            plan_status = "blocked"
+            if plan_path is None or manifest["workflow_sha256"] is None:
+                reasons.append("workflow-missing")
+            else:
+                try:
+                    raw = _read(plan_path, workflow.MAX_BYTES)
+                    if _digest(raw) != manifest["workflow_sha256"]:
+                        reasons.append("workflow-digest-mismatch")
+                    elif not workflow.status(_json(raw))["recorded_complete"]:
+                        reasons.append("workflow-incomplete")
+                    else:
+                        plan_status = "recorded-complete"
+                except (OSError, ValueError, RecursionError, TypeError):
+                    reasons.append("workflow-invalid")
+        for item in policy["checks"]:
+            identifier = item["id"]
+            if identifier not in reports or identifier not in expected:
+                rows.append(_block(identifier, ["report-missing"]))
+                continue
+            try:
+                raw = _read(reports[identifier], MAX_REPORT_BYTES)
+                if _digest(raw) != expected[identifier]:
+                    rows.append(_block(identifier, ["report-digest-mismatch"]))
+                    continue
+                counts = junit_counts(raw)
+            except (OSError, ValueError, RecursionError, TypeError):
+                rows.append(_block(identifier, ["report-invalid"]))
+                continue
+            failures = []
+            if counts["failures"] or counts["errors"]:
+                failures.append("test-failure-or-error")
+            if counts["passed"] < item["min_passed"]:
+                failures.append("insufficient-passed")
+            if counts["skipped"] > item["max_skipped"]:
+                failures.append("skip-limit-exceeded")
+            rows.append(_block(identifier, failures, counts) if failures else
+                        {"id": identifier, "status": "passed", "reasons": [], "counts": counts})
+    passed = not reasons and all(row["status"] == "passed" for row in rows)
+    return {"format": REPORT_FORMAT, "revision": revision, "policy_sha256": _digest(policy_raw),
+            "status": "passed" if passed else "blocked", "reasons": reasons,
+            "workflow": plan_status, "checks": rows, "notice": NOTICE}
+
+
+def _report_paths(values):
+    result = {}
+    for value in values:
+        identifier, separator, path = value.partition("=")
+        if not separator or not path or _id(identifier) in result:
+            raise GateError("Use one --report CHECK_ID=PATH per selected check.")
+        result[identifier] = path
+    return result
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name in ("seal", "check"):
+        cmd = commands.add_parser(name)
+        cmd.add_argument("policy", help="Separately controlled quality policy JSON")
+        if name == "check":
+            cmd.add_argument("evidence", help="Trusted producer's evidence manifest")
+        cmd.add_argument("--revision", required=True, help="Expected complete Git revision")
+        cmd.add_argument("--report", action="append", default=[], metavar="CHECK_ID=PATH")
+        cmd.add_argument("--workflow", help="Explicit workflow plan required by policy")
+    args = parser.parse_args(argv)
+    try:
+        raw = _read(args.policy, MAX_METADATA_BYTES)
+        paths = _report_paths(args.report)
+        if args.command == "seal":
+            report = seal(raw, args.revision, paths, plan_path=args.workflow)
+        else:
+            report = check(raw, _json(_read(args.evidence, MAX_METADATA_BYTES)),
+                           args.revision, paths, plan_path=args.workflow)
+        workflow._write_json(report)
+    except GateError as exc:
+        print("Quality gate: " + str(exc), file=sys.stderr)
+        return 2
+    except (OSError, ValueError, UnicodeError, RecursionError, TypeError):
+        print("Quality gate: could not process the selected input.", file=sys.stderr)
+        return 2
+    return int(args.command == "check" and report["status"] != "passed")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

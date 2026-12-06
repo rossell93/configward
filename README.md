@@ -223,6 +223,10 @@ configward-benchmark run --require-exact
 
 The dependency-free `python -m configward_agent_benchmark` module freezes a shared evaluation protocol and scores imported, paired trials for 2–4 tool configurations. It reports task pass rates, coverage, elapsed time, token use and actual recorded costs with explicit missing-data counts. It does not execute competing agents or establish independent superiority. See the [paired study protocol](docs/benchmark.md#paired-development-agent-comparison-source-preview).
 
+## Quality Gate: revision-bound test evidence (new source preview)
+
+The dependency-free `python -m configward_quality_gate` command checks explicit JUnit reports against a separately controlled policy, requires consistent artifact digests and an expected revision, and optionally checks recorded workflow completion. It fails closed on missing or inconsistent evidence, test failures and insufficient coverage of the specified minimum test counts. It does not execute tests, authenticate evidence or merge changes. See the [Quality Gate guide](docs/quality-gate.md).
+
 ## VS Code extension (preview)
 
 The [VS Code extension](vscode/README.md) provides local diagnostics for supported open instruction and MCP JSON files, with no Python installation or server execution. [Download VSIX 0.1.1](https://github.com/rossell93/configward/releases/download/v0.4.0/configward-vscode-0.1.1.vsix) from GitHub Releases, or build from a reviewed checkout using the extension installation guide. The extension version is independent of the Python package. This is experimental software; a clean diagnostic result is not a security guarantee.
