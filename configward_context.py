@@ -50,21 +50,27 @@ def _handoff(plan, task):
     return packet
 
 
+def _words(text):
+    return re.findall(r"[^\W_]+", text.casefold(), flags=re.UNICODE)
+
+
 def _terms(text):
-    return set(re.findall(r"[^\W_]+", text.casefold(), flags=re.UNICODE))
+    return set(_words(text))
 
 
 def _lexical(records, query):
-    """Rank literal Unicode word matches, without fuzzy rewriting or stopword assumptions."""
-    folded = query.casefold()
-    terms = _terms(query)
+    """Rank exact Unicode word matches, without fuzzy rewriting or stopword assumptions."""
+    words = _words(query)
+    terms = set(words)
+    phrase_text = " " + " ".join(words) + " "
     matches = []
     for record in records:
-        title, body = record["title"], record["body"]
-        title_overlap = len(terms & _terms(title))
-        overlap = len(terms & (_terms(title) | _terms(body)))
-        phrase = folded in title.casefold() or folded in body.casefold()
-        if overlap or phrase:
+        title, body = _words(record["title"]), _words(record["body"])
+        title_overlap = len(terms & set(title))
+        overlap = len(terms & (set(title) | set(body)))
+        phrase = any(phrase_text in (" " + " ".join(part) + " ")
+                     for part in (title, body))
+        if overlap:
             matches.append(((-int(phrase), -overlap, -title_overlap, record["id"]), record["id"]))
     return [identifier for _, identifier in sorted(matches)]
 
