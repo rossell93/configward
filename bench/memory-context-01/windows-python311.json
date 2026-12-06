@@ -1,0 +1,317 @@
+{
+  "format": "configward-memory-context-measurement-v1",
+  "baseline_algorithm_revision": "2fe1597b7dda839cefcec57831f38ca7bafedaab",
+  "current_memory_source_sha256": "e9c1bcaaa178ae897a474eaaca0db4d4f41f342842e533444d9f5a8e34af1a8b",
+  "python": "3.11.5",
+  "platform": "Windows",
+  "samples_per_variant": 15,
+  "warmup_rounds": 3,
+  "scope": "Synthetic local memory.context calls, including SQLite reads and validation. Excludes fixture setup, process startup, final CLI serialization and model calls. Both algorithms use current shared I/O and validation helpers.",
+  "cases": [
+    {
+      "name": "20 ASCII notes",
+      "matched": 20,
+      "limit": 20,
+      "budget_bytes": 12000,
+      "included": 20,
+      "output_bytes": 7733,
+      "output_sha256": "c5f4271ad6d5453b85b287c09817ae6e7575822d26dec74d76d5b96a0fac2cbd",
+      "outputs_identical": true,
+      "samples_ms": {
+        "reference": [
+          2.1729,
+          2.229,
+          2.176,
+          2.4718,
+          2.7922,
+          2.377,
+          2.1934,
+          2.2131,
+          2.7018,
+          2.1588,
+          2.1606,
+          2.1854,
+          2.1652,
+          2.1623,
+          2.1416
+        ],
+        "current": [
+          1.8265,
+          1.9402,
+          1.8431,
+          2.0213,
+          1.9823,
+          1.8788,
+          1.824,
+          2.2627,
+          2.0962,
+          1.8803,
+          2.1073,
+          2.0277,
+          1.8427,
+          1.8462,
+          2.03
+        ]
+      },
+      "median_ms": {
+        "reference": 2.1854,
+        "current": 1.9402
+      },
+      "reference_over_current": 1.1263787238429028,
+      "encoding_work": {
+        "reference": {
+          "calls": 20,
+          "serialized_characters": 83246
+        },
+        "current": {
+          "calls": 40,
+          "serialized_characters": 11951
+        }
+      }
+    },
+    {
+      "name": "100 ASCII notes",
+      "matched": 100,
+      "limit": 20,
+      "budget_bytes": 12000,
+      "included": 13,
+      "output_bytes": 11863,
+      "output_sha256": "d5519215f1e28b8d86a74a09d6e0ee9b4a21046aee509f16a07a63af31cc4f04",
+      "outputs_identical": true,
+      "samples_ms": {
+        "reference": [
+          15.0157,
+          15.6818,
+          15.3718,
+          15.2335,
+          15.3221,
+          16.197,
+          15.5827,
+          15.4654,
+          15.4121,
+          15.2883,
+          15.211,
+          15.041,
+          15.2218,
+          16.1173,
+          15.1948
+        ],
+        "current": [
+          12.0424,
+          12.4487,
+          12.0952,
+          11.9563,
+          12.1911,
+          12.5395,
+          11.9253,
+          12.2496,
+          12.0745,
+          12.2669,
+          11.9781,
+          12.1088,
+          11.992,
+          12.1617,
+          11.9513
+        ]
+      },
+      "median_ms": {
+        "reference": 15.3221,
+        "current": 12.0952
+      },
+      "reference_over_current": 1.266791785170977,
+      "encoding_work": {
+        "reference": {
+          "calls": 100,
+          "serialized_characters": 1194300
+        },
+        "current": {
+          "calls": 200,
+          "serialized_characters": 111981
+        }
+      }
+    },
+    {
+      "name": "512 ASCII notes, default budget",
+      "matched": 512,
+      "limit": 20,
+      "budget_bytes": 12000,
+      "included": 13,
+      "output_bytes": 11864,
+      "output_sha256": "31504caa067f0a7ebf24736bce0c01c898dc2f2c0a2f377127eccbb43b8e36b4",
+      "outputs_identical": true,
+      "samples_ms": {
+        "reference": [
+          73.2524,
+          73.5329,
+          75.0668,
+          73.2426,
+          73.7197,
+          72.8473,
+          75.9442,
+          73.4881,
+          73.3969,
+          73.2409,
+          74.2386,
+          73.2315,
+          73.8203,
+          73.3606,
+          73.8388
+        ],
+        "current": [
+          55.23,
+          55.8786,
+          55.1251,
+          54.8644,
+          54.7396,
+          55.0318,
+          55.9305,
+          55.4434,
+          55.2969,
+          54.7934,
+          55.2542,
+          54.9827,
+          55.3659,
+          55.0154,
+          55.4642
+        ]
+      },
+      "median_ms": {
+        "reference": 73.4881,
+        "current": 55.23
+      },
+      "reference_over_current": 1.3305830164765526,
+      "encoding_work": {
+        "reference": {
+          "calls": 512,
+          "serialized_characters": 6451520
+        },
+        "current": {
+          "calls": 1024,
+          "serialized_characters": 574345
+        }
+      }
+    },
+    {
+      "name": "512 ASCII notes, maximum budget",
+      "matched": 512,
+      "limit": 100,
+      "budget_bytes": 65536,
+      "included": 91,
+      "output_bytes": 65372,
+      "output_sha256": "88371be23797e3d7b8a022e13577ebdf2e914c4bb777da65b5149fdbd702f423",
+      "outputs_identical": true,
+      "samples_ms": {
+        "reference": [
+          143.678,
+          146.0265,
+          144.8331,
+          145.0522,
+          143.5929,
+          145.8408,
+          150.254,
+          144.8567,
+          144.0343,
+          148.8965,
+          144.496,
+          144.7088,
+          143.7374,
+          144.1835,
+          146.4841
+        ],
+        "current": [
+          44.3554,
+          44.023,
+          44.1763,
+          44.5924,
+          44.0722,
+          43.9044,
+          44.6227,
+          44.7937,
+          47.0224,
+          44.604,
+          44.8588,
+          43.9848,
+          44.2978,
+          44.4473,
+          44.4778
+        ]
+      },
+      "median_ms": {
+        "reference": 144.8331,
+        "current": 44.4473
+      },
+      "reference_over_current": 3.2585353891012505,
+      "encoding_work": {
+        "reference": {
+          "calls": 512,
+          "serialized_characters": 30839816
+        },
+        "current": {
+          "calls": 1024,
+          "serialized_characters": 482185
+        }
+      }
+    },
+    {
+      "name": "512 Unicode notes, maximum budget",
+      "matched": 512,
+      "limit": 100,
+      "budget_bytes": 65536,
+      "included": 6,
+      "output_bytes": 58875,
+      "output_sha256": "cdab6c3b7eecf50f3b37415857287beebf609be8f597041b9a0090a09a5dc1ff",
+      "outputs_identical": true,
+      "samples_ms": {
+        "reference": [
+          201.3343,
+          195.9922,
+          198.606,
+          197.505,
+          195.7991,
+          199.4854,
+          198.2792,
+          198.6485,
+          198.3036,
+          197.5901,
+          195.6792,
+          198.728,
+          196.1766,
+          196.5157,
+          197.5956
+        ],
+        "current": [
+          162.6563,
+          158.8318,
+          169.6418,
+          161.4064,
+          159.5204,
+          159.9841,
+          161.2906,
+          158.3776,
+          160.0145,
+          160.2561,
+          159.7486,
+          161.6199,
+          158.9156,
+          158.2732,
+          159.0974
+        ]
+      },
+      "median_ms": {
+        "reference": 197.5956,
+        "current": 159.9841
+      },
+      "reference_over_current": 1.2350952375892352,
+      "encoding_work": {
+        "reference": {
+          "calls": 512,
+          "serialized_characters": 34943927
+        },
+        "current": {
+          "calls": 1024,
+          "serialized_characters": 5120402
+        }
+      }
+    }
+  ]
+}

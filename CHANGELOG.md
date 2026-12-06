@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Avoid repeatedly serializing already selected memory records during exact-byte context export. Preserve whole-record selection, ordering, fresh reads and identical ASCII JSON/LF output; add budget and work regressions plus a reproducible [local measurement](bench/memory-context-01/README.md).
+
 - Preserve literal Unicode line separators in Codex JSONL agent messages, including streams with LF or CRLF record endings. Add regression coverage without provider calls.
 
 - Allow portable MCP migration when unrelated TOML values contain `nan`, `+nan` or `-nan`, while retaining full-document value checks and preserving those settings.

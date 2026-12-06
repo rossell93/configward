@@ -131,6 +131,86 @@ class MemoryTests(unittest.TestCase):
         result = memory.context(self.project, query="build", kind="decision", limit=1)
         self.assertEqual((result["matched"], result["included"], result["omitted"]), (2, 1, 1))
 
+    def test_context_exact_wire_budget_with_escaped_unicode(self):
+        record_id = self.add(title='Quoted "title" \\ café',
+                             body='Line "one" \\ 漢 \U0001f600\nLine two\r\nTabbed\ttext. ' * 4)
+        record = memory.show(self.project, record_id)
+        expected = {
+            "format": "configward-memory-context-v1", "notice": memory.NOTICE,
+            "matched": 1, "included": 1, "omitted": 0, "records": [record],
+        }
+        wire = json.dumps(expected, ensure_ascii=True, separators=(",", ":")) + "\n"
+        budget = len(wire.encode("ascii"))
+        for selected_budget, included in ((budget, 1), (budget - 1, 0)):
+            with self.subTest(budget=selected_budget):
+                code, output, errors = self.cli(["context", "--budget", str(selected_budget)])
+                expected["included"] = included
+                expected["omitted"] = 1 - included
+                expected["records"] = [record] if included else []
+                expected_wire = json.dumps(expected, ensure_ascii=True, separators=(",", ":")) + "\n"
+                self.assertEqual((code, errors), (0, ""))
+                self.assertEqual(output, expected_wire)
+                self.assertLessEqual(len(output.encode("ascii")), selected_budget)
+
+    def test_context_exact_budget_at_counter_width_changes(self):
+        for index in range(109):
+            self.add(title=f"Counter {index:03d}", body="Same-sized stored detail.")
+        records = memory._select(self.project)
+        for included, omitted in ((9, 100), (10, 99), (99, 10), (100, 9)):
+            expected = {
+                "format": "configward-memory-context-v1", "notice": memory.NOTICE,
+                "matched": 109, "included": included, "omitted": omitted,
+                "records": records[:included],
+            }
+            wire = json.dumps(expected, ensure_ascii=True, separators=(",", ":")) + "\n"
+            budget = len(wire.encode("ascii"))
+            for selected_budget, selected_count in ((budget, included), (budget - 1, included - 1)):
+                with self.subTest(included=included, budget=selected_budget):
+                    result = memory.context(self.project, limit=100, budget=selected_budget)
+                    expected["included"] = selected_count
+                    expected["omitted"] = 109 - selected_count
+                    expected["records"] = records[:selected_count]
+                    self.assertEqual(result, expected)
+                    actual_wire = json.dumps(result, ensure_ascii=True, separators=(",", ":")) + "\n"
+                    self.assertLessEqual(len(actual_wire.encode("ascii")), selected_budget)
+
+    def test_context_rereads_replaced_notes_and_their_sizes(self):
+        record_id = self.add(body="Original note. " * 20)
+        original = memory.context(self.project)
+        budget = len((json.dumps(original, ensure_ascii=True, separators=(",", ":")) + "\n").encode("ascii"))
+        memory.replace(self.project, record_id, "decision", "Design choice", "Larger note. " * 300)
+        self.assertEqual(memory.context(self.project, budget=budget)["records"], [])
+        memory.replace(self.project, record_id, "decision", "Design choice", "Updated small note.")
+        current = memory.context(self.project, budget=budget)
+        self.assertEqual(current["included"], 1)
+        self.assertEqual(current["records"][0]["body"], "Updated small note.")
+
+    def test_context_does_not_reencode_accepted_body_for_rejected_candidates(self):
+        for index in range(12):
+            self.add(title=f"Oversized {index}", body="Large candidate. " * 200)
+        marker = "accepted-body-serialization-marker"
+        accepted = self.add(title="Accepted", body=marker + " detail" * 100)
+        record = memory.show(self.project, accepted)
+        expected = {
+            "format": "configward-memory-context-v1", "notice": memory.NOTICE,
+            "matched": 13, "included": 1, "omitted": 12, "records": [record],
+        }
+        budget = len((json.dumps(expected, ensure_ascii=True, separators=(",", ":")) + "\n").encode("ascii"))
+        encode = memory._encode
+        encoded_body_occurrences = 0
+
+        def observe_encoding(value):
+            nonlocal encoded_body_occurrences
+            encoded = encode(value)
+            encoded_body_occurrences += encoded.count(marker)
+            return encoded
+
+        with patch.object(memory, "_encode", side_effect=observe_encoding):
+            result = memory.context(self.project, budget=budget)
+        self.assertEqual(result, expected)
+        # Allow a candidate encoding and a final whole-output integrity check.
+        self.assertLessEqual(encoded_body_occurrences, 2)
+
     def test_credential_and_size_rejection_before_store_creation(self):
         for title, body in (
             ("Secret", "ghp_" + "Z" * 30),
