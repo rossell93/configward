@@ -85,6 +85,9 @@ jobs:
       - name: Verify installed runtime batch outside checkout (synthetic responses only)
         working-directory: ${{ runner.temp }}
         run: python -I "${{ github.workspace }}/test_configward_runtime_batch.py" -v
+      - name: Verify installed parallel runtime outside checkout (synthetic subprocesses only)
+        working-directory: ${{ runner.temp }}
+        run: python -I "${{ github.workspace }}/test_configward_runtime_parallel.py" -v
       - name: Verify installed semantic retrieval outside checkout (synthetic encoder only)
         working-directory: ${{ runner.temp }}
         run: python -I "${{ github.workspace }}/test_configward_semantic.py" -v

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add dependency-free parallel advisory Runtime batches with two to four explicitly approved workers, preflight revalidation of each wave, per-job approval, stop-between-waves failure handling, ordered results and redacted Dashboard integration. Add 11 regression tests including real concurrent synthetic subprocesses in separate working directories; no provider calls or OS sandbox claims.
+
 - Add task-bound Context Intelligence with lexical and optional local semantic rank fusion, mandatory records, opt-in exact deduplication, and exact context byte and complete advisory prompt token budgets. Revalidate reviewed artifacts on extraction and reject stale recognized context bindings in Runtime. Add 15 regression tests and installed local-tokenizer validation without provider calls.
 
 - Add dependency-free adaptive advisory routing with explicit provider profiles, phase/risk/complexity/context constraints, shared estimated cost and requested timeout budgets, deterministic maximum-coverage allocation, and explainable rejection reasons. Include 14 regression tests and installed-package verification without model calls.

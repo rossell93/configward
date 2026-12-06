@@ -35,8 +35,9 @@ configward-dashboard . --skills --workflow workflow.json > configward-report-ful
 - Workflow and Agents: optional recorded phase progress and proposed role
   assignments from an explicitly chosen plan.
 
-- Agent Runtime results (optional): imported single or sequential batch
-  result status, including failed and unstarted jobs.
+- Agent Runtime results (optional): imported single, sequential or parallel
+  batch result status, including failed and unstarted jobs. Parallel imports
+  additionally show reported wave and worker counts and validate wave order.
 - Memory retrieval (optional): imported literal context or semantic search /
   context counts, without record IDs, titles or bodies.
 - Token optimization (optional): imported token-pack report counts and
