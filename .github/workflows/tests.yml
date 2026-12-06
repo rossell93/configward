@@ -101,6 +101,9 @@ jobs:
       - name: Verify installed quality gate outside checkout
         working-directory: ${{ runner.temp }}
         run: python -I "${{ github.workspace }}/test_configward_quality_gate.py" -v
+      - name: Verify installed adaptive router outside checkout (no model calls)
+        working-directory: ${{ runner.temp }}
+        run: python -I "${{ github.workspace }}/test_configward_router.py" -v
       - name: Produce and verify actual JUnit evidence using the installed gate
         working-directory: ${{ runner.temp }}
         shell: bash
