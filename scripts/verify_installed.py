@@ -14,7 +14,7 @@ import tempfile
 import tomllib
 
 
-TOOLS = ("scan", "doctor", "convert", "risk", "skills", "optimize",
+TOOLS = ("scan", "doctor", "convert", "compare", "risk", "skills", "optimize",
          "memory", "workflow", "agents", "dashboard", "benchmark")
 
 
@@ -68,6 +68,11 @@ def verify(version):
         assert not report("doctor", project, "--json")["diagnostics"]
         converted = tomllib.loads(tool("convert", "--from", "claude", "--to", "codex", config))
         assert converted["mcp_servers"]["demo"]["command"] == "demo-server"
+        target = root / "comparison.toml"
+        target.write_bytes(tool("convert", "--from", "claude", "--to", "codex", config).encode("utf-8"))
+        compared = report("compare", "--from", "claude", "--to", "codex", config, target)
+        assert compared["status"] == "match" and compared["summary"]["matching"] == 1
+        assert compared == json.loads(command("configward-compare", "--from", "claude", "--to", "codex", config, target))
         assert not report("risk", project, "--fail-on", "medium", "--json")["findings"]
         skill_report = report("skills", project, "--strict", "--json")
         assert skill_report["skills_checked"] == 1 and skill_report["coverage_complete"]
@@ -94,7 +99,7 @@ def verify(version):
         assert sorted(p.relative_to(project).as_posix() for p in project.rglob("*") if p.is_file()) == [
             ".mcp.json", "AGENTS.md", "skills/demo/SKILL.md"
         ]
-    print(f"Installed ConfigWard {version}: all 11 tools passed synthetic smoke tests.")
+    print(f"Installed ConfigWard {version}: all 12 tools passed synthetic smoke tests.")
 
 
 if __name__ == "__main__":

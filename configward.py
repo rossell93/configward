@@ -309,6 +309,7 @@ TOOLS = {
     "scan": (None, "Validate supported configuration files"),
     "doctor": ("configward_doctor", "Explain diagnostics and preview repairs"),
     "convert": ("configward_convert", "Convert a portable MCP subset"),
+    "compare": ("configward_compare", "Compare literal MCP server definitions"),
     "risk": ("configward_risk", "Review static MCP risk indicators"),
     "skills": ("configward_skills", "Validate Agent Skills metadata (optional extra)"),
     "optimize": ("configward_optimize", "Review instruction size and repetition"),

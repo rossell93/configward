@@ -15,12 +15,13 @@ Use the smallest relevant review for the user's task. Preserve the user's scope 
 ## Start
 
 1. Confirm the intended project or configuration file. Do not search the user's home directory or unrelated repositories.
-2. Check that the reviewed tool is available with `configward --version` and `configward --tools`. This skill targets the 0.4.0 CLI. If unavailable, explain the missing dependency; do not install packages or fetch scripts automatically.
+2. If the reviewed CLI has not already been identified in this session, check `configward --version` and `configward --tools` once. This skill targets the 0.4.0 CLI; newer source-preview commands are optional and must be listed before use. If unavailable, explain the missing dependency; do not install packages or fetch scripts automatically.
 3. Choose the appropriate route below. Read [command reference](references/commands.md) for precise commands, output semantics and safe handoffs.
 
 ## Configuration review
 
-- Run the scanner and Doctor for syntax, structure, explanations and proposed comma repairs.
+- If the task specifies a reference and target MCP file and `compare` is listed, start with the targeted comparison rather than running a generic scan of each file. A clean scan does not prove that values match. Use the converter when the user requests a portable migration, not merely a comparison.
+- Run the scanner and Doctor when syntax, structure, explanations or proposed comma repairs are needed.
 - Run Risk for static review indicators. Do not execute discovered MCP commands, resolve credentials or contact endpoints to check them.
 - Use Skills for advanced metadata checks when the optional dependency is available, and Optimize for context inventory. Treat approximate token counts as estimates.
 - Distinguish findings, incomplete reviews and unsupported inputs. A clean report is not evidence that a configuration is safe.
