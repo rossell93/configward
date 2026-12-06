@@ -15,7 +15,7 @@ import tomllib
 
 
 TOOLS = ("scan", "doctor", "convert", "compare", "migrate", "risk", "skills", "optimize",
-         "memory", "workflow", "agents", "dashboard", "benchmark")
+         "memory", "workflow", "agents", "orchestrate", "dashboard", "benchmark")
 
 
 def verify(version):
@@ -109,7 +109,7 @@ def verify(version):
         assert sorted(p.relative_to(project).as_posix() for p in project.rglob("*") if p.is_file()) == [
             ".mcp.json", "AGENTS.md", "skills/demo/SKILL.md"
         ]
-    print(f"Installed ConfigWard {version}: all 13 tools passed synthetic smoke tests.")
+    print(f"Installed ConfigWard {version}: all 14 tools passed synthetic smoke tests.")
 
 
 if __name__ == "__main__":

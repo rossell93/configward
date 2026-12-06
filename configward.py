@@ -317,6 +317,7 @@ TOOLS = {
     "memory": ("configward_memory", "Manage explicit local project notes"),
     "workflow": ("configward_workflow", "Plan tasks and record evidence"),
     "agents": ("configward_agents", "Propose role-based task assignments"),
+    "orchestrate": ("configward_orchestrator", "Review and coordinate approved advisory batches"),
     "dashboard": ("configward_dashboard", "Generate local HTML or JSON reports"),
     "benchmark": ("configward_benchmark", "Evaluate normalized findings on labeled cases"),
 }
