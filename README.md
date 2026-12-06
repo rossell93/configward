@@ -231,6 +231,8 @@ configward-benchmark run --require-exact
 
 The dependency-free `python -m configward_agent_benchmark` module freezes a shared evaluation protocol and scores imported, paired trials for 2–4 tool configurations. It reports task pass rates, coverage, elapsed time, token use and actual recorded costs with explicit missing-data counts. It does not execute competing agents or establish independent superiority. See the [paired study protocol](docs/benchmark.md#paired-development-agent-comparison-source-preview).
 
+The [hosted MCP maintenance pilot](https://github.com/rossell93/configward/tree/main/bench/pilot-01) compares a coding agent working with standard local tools against the same agent profile using ConfigWard. The report links the frozen tasks, all submissions and the results of automated grading.
+
 ## Quality Gate: revision-bound test evidence (new source preview)
 
 The dependency-free `python -m configward_quality_gate` command checks explicit JUnit reports against a separately controlled policy, requires consistent artifact digests and an expected revision, and optionally checks recorded workflow completion. It fails closed on missing or inconsistent evidence, test failures and insufficient coverage of the specified minimum test counts. It does not execute tests, authenticate evidence or merge changes. See the [Quality Gate guide](docs/quality-gate.md).

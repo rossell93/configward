@@ -1,0 +1,94 @@
+{
+  "format": "configward-agent-observations-v1",
+  "study_sha256": "67984ba1234f0ad7280c05a68193dab632abe54f24f304227ca784ac9a4334af",
+  "results": [
+    {
+      "tool": "configward",
+      "task": "migration",
+      "trial": 1,
+      "status": "not-run",
+      "evidence_sha256": null,
+      "elapsed_ms": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost_usd_micros": null
+    },
+    {
+      "tool": "configward",
+      "task": "migration",
+      "trial": 2,
+      "status": "not-run",
+      "evidence_sha256": null,
+      "elapsed_ms": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost_usd_micros": null
+    },
+    {
+      "tool": "configward",
+      "task": "diagnosis",
+      "trial": 1,
+      "status": "not-run",
+      "evidence_sha256": null,
+      "elapsed_ms": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost_usd_micros": null
+    },
+    {
+      "tool": "configward",
+      "task": "diagnosis",
+      "trial": 2,
+      "status": "not-run",
+      "evidence_sha256": null,
+      "elapsed_ms": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost_usd_micros": null
+    },
+    {
+      "tool": "baseline",
+      "task": "migration",
+      "trial": 1,
+      "status": "not-run",
+      "evidence_sha256": null,
+      "elapsed_ms": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost_usd_micros": null
+    },
+    {
+      "tool": "baseline",
+      "task": "migration",
+      "trial": 2,
+      "status": "not-run",
+      "evidence_sha256": null,
+      "elapsed_ms": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost_usd_micros": null
+    },
+    {
+      "tool": "baseline",
+      "task": "diagnosis",
+      "trial": 1,
+      "status": "not-run",
+      "evidence_sha256": null,
+      "elapsed_ms": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost_usd_micros": null
+    },
+    {
+      "tool": "baseline",
+      "task": "diagnosis",
+      "trial": 2,
+      "status": "not-run",
+      "evidence_sha256": null,
+      "elapsed_ms": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost_usd_micros": null
+    }
+  ]
+}

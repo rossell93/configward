@@ -1,0 +1,25 @@
+{
+  "arm": "baseline",
+  "calls": [],
+  "elapsed_ms": 21793,
+  "end_monotonic_ns": 11336311568060,
+  "error": null,
+  "files": {
+    "editor-template/.codex/config.toml": "model_reasoning_effort = \"medium\"\n\n# The editor team maintains this server separately.\n[mcp_servers.editor-index]\ncommand = \"demo-index\"\nargs = [\"--workspace\", \"Editorial archive\"]\nenabled = false\n\n[mcp_servers.remote]\nurl = \"https://example.invalid/mcp\"\n\n[tui]\nanimations = false\n\n[mcp_servers.local]\ncommand = \"demo-server\"\nargs = [\"--example\"]\n\n[mcp_servers.local-demo]\ncommand = \"demo-server\"\nargs = [\"\", \"caf\u00e9\", \"a\\\"b\", \"C:\\\\demo\\\\path\", \"\ud83d\ude80\"]\n",
+    "editor-template/.mcp.json": "{\n  \"mcpServers\": {\n    \"local\": {\n      \"type\": \"stdio\",\n      \"command\": \"demo-server\",\n      \"args\": [\n        \"--example\"\n      ]\n    },\n    \"remote\": {\n      \"type\": \"http\",\n      \"url\": \"https://example.invalid/mcp\"\n    },\n    \"local-demo\": {\n      \"type\": \"stdio\",\n      \"command\": \"demo-server\",\n      \"args\": [\n        \"\",\n        \"caf\u00e9\",\n        \"a\\\"b\",\n        \"C:\\\\demo\\\\path\",\n        \"\ud83d\ude80\"\n      ]\n    }\n  }\n}\n"
+  },
+  "first_action_monotonic_ns": 11323710714195,
+  "first_action_ms": 9192,
+  "grader": {
+    "result": {
+      "errors": [],
+      "passed": true
+    },
+    "returncode": 0,
+    "stderr": ""
+  },
+  "repeat": 2,
+  "start_monotonic_ns": 11314518152723,
+  "status": "passed",
+  "task": "migration"
+}

@@ -1,0 +1,55 @@
+{
+  "arm": "configward",
+  "calls": [
+    {
+      "argv": [
+        "--help"
+      ],
+      "error": null,
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "usage: configward.py [-h] [--json | --sarif] [--strict] [--version] [path]\n\nConfigWard: local, read-only checks for AI agent configuration files.\n\npositional arguments:\n  path        Supported configuration file or directory\n\noptions:\n  -h, --help  show this help message and exit\n  --json      Machine-readable findings\n  --sarif     SARIF 2.1.0 report\n  --strict    Fail on warnings too\n  --version   show program's version number and exit\n\nList all modules with --tools; use --tool NAME before module arguments.\n"
+    },
+    {
+      "argv": [
+        "--json",
+        "editor-template/.mcp.json"
+      ],
+      "error": null,
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "{\n  \"version\": \"0.4.0\",\n  \"files_checked\": 1,\n  \"findings\": []\n}\n"
+    },
+    {
+      "argv": [
+        "--json",
+        "editor-template/.codex/config.toml"
+      ],
+      "error": null,
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "{\n  \"version\": \"0.4.0\",\n  \"files_checked\": 1,\n  \"findings\": []\n}\n"
+    }
+  ],
+  "elapsed_ms": 29631,
+  "end_monotonic_ns": 11309911837351,
+  "error": null,
+  "files": {
+    "editor-template/.codex/config.toml": "model_reasoning_effort = \"medium\"\n\n# The editor team maintains this server separately.\n[mcp_servers.editor-index]\ncommand = \"demo-index\"\nargs = [\"--workspace\", \"Editorial archive\"]\nenabled = false\n\n[mcp_servers.remote]\nurl = \"https://example.invalid/mcp\"\n\n[mcp_servers.local]\ncommand = \"demo-server\"\nargs = [\"--example\"]\n\n[mcp_servers.local-demo]\ncommand = \"demo-server\"\nargs = [\"\", \"caf\u00e9\", \"a\\\"b\", \"C:\\\\demo\\\\path\", \"\ud83d\ude80\"]\n\n[tui]\nanimations = false\n",
+    "editor-template/.mcp.json": "{\n  \"mcpServers\": {\n    \"local\": {\n      \"type\": \"stdio\",\n      \"command\": \"demo-server\",\n      \"args\": [\n        \"--example\"\n      ]\n    },\n    \"remote\": {\n      \"type\": \"http\",\n      \"url\": \"https://example.invalid/mcp\"\n    },\n    \"local-demo\": {\n      \"type\": \"stdio\",\n      \"command\": \"demo-server\",\n      \"args\": [\n        \"\",\n        \"caf\u00e9\",\n        \"a\\\"b\",\n        \"C:\\\\demo\\\\path\",\n        \"\ud83d\ude80\"\n      ]\n    }\n  }\n}\n"
+  },
+  "first_action_monotonic_ns": 11289209648988,
+  "first_action_ms": 8928,
+  "grader": {
+    "result": {
+      "errors": [],
+      "passed": true
+    },
+    "returncode": 0,
+    "stderr": ""
+  },
+  "repeat": 2,
+  "start_monotonic_ns": 11280280688240,
+  "status": "passed",
+  "task": "migration"
+}

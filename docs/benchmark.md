@@ -207,4 +207,9 @@ A hash binds a declared input or evidence reference; it does not certify
 that the evaluation actually happened, was independent, or was fair.
 Publish the frozen protocol, actual tool revisions, complete observations
 and independently reviewable nonsecret evidence before making superiority
-claims. The included automated tests use synthetic observations only.
+claims. The scorer's unit tests use synthetic observations.
+
+The [first hosted paired pilot](https://github.com/rossell93/configward/tree/main/bench/pilot-01) applies this
+protocol to two MCP configuration maintenance tasks. Its records include
+the live submissions, per-trial timings, ConfigWard invocations and
+replayable acceptance checks.

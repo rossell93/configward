@@ -19,6 +19,9 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m pip install ".[skills,mcp]"
       - run: python -m unittest -v
+      - name: Replay the published paired pilot evidence
+        if: matrix.python == '3.12'
+        run: python bench/pilot-01/verify.py
       - name: Install ConfigWard from source and a local wheel in fresh environments
         if: matrix.python == '3.12'
         shell: python

@@ -1,0 +1,94 @@
+{
+  "format": "configward-agent-observations-v1",
+  "study_sha256": "67984ba1234f0ad7280c05a68193dab632abe54f24f304227ca784ac9a4334af",
+  "results": [
+    {
+      "tool": "configward",
+      "task": "migration",
+      "trial": 1,
+      "status": "passed",
+      "evidence_sha256": "ae8edd979a9065a994fb99c58a2b4b12c87cbad87ce17c47872ba59b68cda77d",
+      "elapsed_ms": 30106,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost_usd_micros": null
+    },
+    {
+      "tool": "configward",
+      "task": "migration",
+      "trial": 2,
+      "status": "passed",
+      "evidence_sha256": "806215dacd302531827cb184319ca57d8f702e235daf1cece86374088849a110",
+      "elapsed_ms": 29631,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost_usd_micros": null
+    },
+    {
+      "tool": "configward",
+      "task": "diagnosis",
+      "trial": 1,
+      "status": "passed",
+      "evidence_sha256": "1afe1f2ce6feccbeb695cec42a0217491b09a284b501b593838a2262b5be7cc3",
+      "elapsed_ms": 33285,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost_usd_micros": null
+    },
+    {
+      "tool": "configward",
+      "task": "diagnosis",
+      "trial": 2,
+      "status": "passed",
+      "evidence_sha256": "52c2f59ceabdb8a851e005c2b56247ecc23cfa0bce6cd4a8b90fa0fce5366df2",
+      "elapsed_ms": 30182,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost_usd_micros": null
+    },
+    {
+      "tool": "baseline",
+      "task": "migration",
+      "trial": 1,
+      "status": "passed",
+      "evidence_sha256": "17895f4fceabc2674b071d133ffde40c21d867acf3db24bea25c77288a700719",
+      "elapsed_ms": 22739,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost_usd_micros": null
+    },
+    {
+      "tool": "baseline",
+      "task": "migration",
+      "trial": 2,
+      "status": "passed",
+      "evidence_sha256": "33d9da78f68a815be3c1187d6818587a7b16aaeb36d5b3b8396061d1ec65ae46",
+      "elapsed_ms": 21793,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost_usd_micros": null
+    },
+    {
+      "tool": "baseline",
+      "task": "diagnosis",
+      "trial": 1,
+      "status": "passed",
+      "evidence_sha256": "df27f34b69986210d65b39ba62c9bc0516b5d7f1ee0a4af057a84ecd08b9688b",
+      "elapsed_ms": 23259,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost_usd_micros": null
+    },
+    {
+      "tool": "baseline",
+      "task": "diagnosis",
+      "trial": 2,
+      "status": "passed",
+      "evidence_sha256": "fa65814ec991b9cc05140f5890dcb354d3bfa6d373a986a81ade86e77eacfe27",
+      "elapsed_ms": 23821,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost_usd_micros": null
+    }
+  ]
+}
