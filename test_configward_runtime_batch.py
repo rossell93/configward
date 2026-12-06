@@ -95,6 +95,21 @@ class RuntimeBatchTests(unittest.TestCase):
                          ["Synthetic Codex response.", "Synthetic Claude response."])
         self.assertNotIn("Synthetic Codex response.", capture.call_args_list[1].args[1])
 
+    def test_distinct_ready_tasks_with_different_roles(self):
+        second = {"id": "task-2", "title": "Synthetic review", "profile": "standard",
+                  "depends_on": [], "acceptance": ["Review the change."]}
+        self.plan["tasks"].append(second)
+        for phase in ("plan", "implement", "check"):
+            self.plan = workflow.record(self.plan, "task-2", phase, "Synthetic evidence.")
+        self.spec["jobs"][1]["task"] = "task-2"
+        request = self.preview()
+        self.assertEqual([r["phase"] for r in request["requests"]], ["plan", "review"])
+        with patch.object(runtime, "_capture", side_effect=response) as capture:
+            output = batch.run(self.plan, self.spec, approval=request["approval_sha256"])
+        self.assertEqual(capture.call_count, 2)
+        self.assertEqual([r["task"] for r in output["results"]], ["task-1", "task-2"])
+        self.assertEqual(len(self.plan["events"]), 3)
+
     def test_failure_stops_later_jobs_without_leaking_error(self):
         digest = self.preview()["approval_sha256"]
         with patch.object(runtime, "_capture", side_effect=OSError("private path")) as capture:
