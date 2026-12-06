@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a cross-platform installer for the core CLI. It creates a dedicated Python environment from the checkout or an offline local wheel, supports optional SHA-256 verification, and checks the installed CLI before printing its path.
+
 - Add project-scoped history for verified strict JSON repairs. The learning command combines a fresh repair preview with counts of distinct verified inputs of the same configuration kind.
 
 - Add dependency-free supervised Self-Healing for strict JSON trailing commas with exact-byte candidate checks, complete finding-free static risk review, source/destination-bound approval, atomic publication of a verified new copy and independent byte verification. Add 17 regression tests and installed-package CI validation; no original overwrite, arbitrary code repair, command execution or external model calls.
