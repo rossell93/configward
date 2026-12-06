@@ -33,7 +33,8 @@ class SyntheticEncoder:
         return [[1.0, 0.0] for _ in texts]
 
     def encode_document(self, texts, **kwargs):
-        return [[1.0, 0.0] if "related" in text else [0.0, 1.0] for text in texts]
+        return [[1.0, 0.0] if "related" in context._terms(text) else [0.0, 1.0]
+                for text in texts]
 
 
 class ContextTests(unittest.TestCase):
