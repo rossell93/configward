@@ -62,7 +62,7 @@ The [labeled synthetic corpus](../tests/risk-cases.json) includes positive
 and negative examples for each MCP-specific risk rule. Run:
 
 ~~~sh
-python -m unittest -v test_configward_risk
+python -m unittest -v tests.test_configward_risk
 ~~~
 
 The test checks exact expected rule codes (including expected absences),

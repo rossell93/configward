@@ -15,7 +15,7 @@ import zipfile
 from scripts import install
 
 
-SCRIPT = Path(__file__).resolve().parent / "scripts" / "install.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "install.py"
 
 
 class InstallerTests(unittest.TestCase):

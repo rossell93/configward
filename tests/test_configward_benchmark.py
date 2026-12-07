@@ -120,7 +120,7 @@ class BenchmarkTests(unittest.TestCase):
 
     def test_builtin_corpus_preserves_existing_regression_labels(self):
         corpus = benchmark.load_corpus()
-        root = Path(__file__).parent / "tests"
+        root = Path(__file__).resolve().parent
         jsonc = json.loads((root / "jsonc-cases.json").read_text(encoding="utf-8"))
         risk = json.loads((root / "risk-cases.json").read_text(encoding="utf-8"))
         cases = {case["id"]: case for case in corpus["cases"]}

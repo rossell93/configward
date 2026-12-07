@@ -7,7 +7,7 @@ from configward import audit
 from configward_convert import convert_config
 
 
-EXAMPLE = Path(__file__).resolve().parent / "examples" / "portable"
+EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "portable"
 
 
 class PublishedExampleTests(unittest.TestCase):

@@ -9,13 +9,13 @@ import tempfile
 
 REQUIRED = {
     "pyproject.toml", "configward.py", "action_runner.py",
-    "configward_benchmark_data/corpus.json", "tests/jsonc-cases.json",
+    "configward_benchmark_data/corpus.json", "tests/__init__.py", "tests/jsonc-cases.json",
     "tests/risk-cases.json", "examples/portable/.mcp.json",
-    "examples/portable/.codex/config.toml", "test_configward_dispatch.py",
+    "examples/portable/.codex/config.toml", "tests/test_configward_dispatch.py",
     "scripts/verify_installed.py", "scripts/install_skill.py", "scripts/install.py",
     "plugin.json", "docs/logo.svg", "docs/plugin-distribution.md",
-    "scripts/package_plugin.py", "test_plugin_package.py",
-    "test_installer.py", "docs/installation.md",
+    "scripts/package_plugin.py", "tests/test_plugin_package.py",
+    "tests/test_installer.py", "docs/installation.md",
     "scripts/verify_advanced_installed.py", "scripts/verify_migration_pilot.py",
     "bench/pilot-01/verify.py", "bench/pilot-01/study.json",
     "bench/pilot-01/observations.json", "bench/pilot-01/comparison.json",
@@ -38,7 +38,10 @@ def verify(archive):
             roots = {name.parts[0] for name in names if name.parts}
             assert len(roots) == 1, "Expected a single distribution directory"
             relative = {PurePosixPath(*name.parts[1:]).as_posix() for name in names}
-            assert REQUIRED <= relative, sorted(REQUIRED - relative)
+            expected_tests = {p.relative_to(Path(__file__).resolve().parents[1]).as_posix()
+                              for p in (Path(__file__).resolve().parents[1] / "tests").glob("test_*.py")}
+            assert expected_tests, "Expected Python regression files in the reviewed checkout"
+            assert (REQUIRED | expected_tests) <= relative, sorted((REQUIRED | expected_tests) - relative)
             source.extractall(directory, filter="data")
         root = Path(directory) / roots.pop()
         subprocess.run([sys.executable, "-m", "unittest", "discover", "-v"],

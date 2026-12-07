@@ -16,7 +16,7 @@ From a reviewed checkout, with Python 3.11 or newer and no optional dependencies
 
 ```sh
 python bench/memory-context-01/measure.py --samples 15 --output observation.json
-python -m unittest -v test_configward_memory
+python -m unittest -v tests.test_configward_memory
 ```
 
 The harness compares the current public exporter with a copy of the selection

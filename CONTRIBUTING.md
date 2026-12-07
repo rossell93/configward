@@ -21,6 +21,13 @@ configward --tools
 configward --tool benchmark run --require-exact
 ~~~
 
+Python regression tests live in `tests/`, alongside the shared synthetic
+fixtures and browser tests. `python -m unittest -v` discovers them from the
+repository root; to run just one Python module, use for example
+`python -m unittest -v tests.test_configward_risk`. For the browser suite,
+run `node --test tests/checker.test.cjs tests/converter.test.cjs`.
+The [documentation index](docs/README.md) explains the repository layout.
+
 Add a regression test for new checks or bug fixes. Keep the tool read-only and dependency-light. Do not execute discovered commands or print matched secret values. Explain any compatibility limitations. Avoid unrelated formatting changes.
 
 Security vulnerabilities should follow [SECURITY.md](SECURITY.md). Contributions are licensed under MIT.
