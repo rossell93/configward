@@ -10,6 +10,10 @@ ConfigWard provides a standalone coding-agent skill and an optional, experimenta
 
 To use the skill alone, start with [Install the ConfigWard skill](#install-the-configward-skill). The CLI installation below is optional for that workflow.
 
+Resuming development of this repository in another chat? Read the
+[project handoff](HANDOFF.md) and [continuity guide](docs/continuity.md).
+They preserve selected project state; they do not automatically share chat history.
+
 ## Install the ConfigWard skill
 
 The first-party [`configward`](skills/configward/SKILL.md) skill, version **0.3.0**, includes a self-contained development guide and an optional command reference for the 0.5.0 CLI. It works independently of other skills. With an agent that supports GitHub skill installation, select the intended project and ask:
