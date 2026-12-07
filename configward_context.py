@@ -7,6 +7,7 @@ import json
 import re
 import sqlite3
 import sys
+import unicodedata
 
 from configward import _check_json_depth, _unique_json_object, _reject_json_constant
 import configward_agents as agents
@@ -51,7 +52,10 @@ def _handoff(plan, task):
 
 
 def _words(text):
-    return re.findall(r"[^\W_]+", text.casefold(), flags=re.UNICODE)
+    # Match canonically equivalent spellings without rewriting stored text,
+    # stripping accents, or folding compatibility characters.
+    folded = unicodedata.normalize("NFC", unicodedata.normalize("NFC", text).casefold())
+    return re.findall(r"[^\W_]+", folded, flags=re.UNICODE)
 
 
 def _terms(text):

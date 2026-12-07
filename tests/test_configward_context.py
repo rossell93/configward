@@ -91,6 +91,31 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(report["method"], "lexical")
         self.assertNotIn("Different project", json.dumps(report))
 
+    def test_canonically_equivalent_query_and_record_retrieve_original_text(self):
+        title = "CONFIGURACIO\u0301N"
+        body = "Gestión de memoria"
+        record = self.add(title, body)
+        self.add("CONFIGURACION", "Unrelated plain spelling")
+        for query in ("configuración", "gestio\u0301n"):
+            with self.subTest(query=query):
+                report = self.prepare(query=query)
+                self.assertEqual(self.included(report), [record])
+                self.assertEqual(report["payload"]["records"][0]["title"], title)
+                self.assertEqual(report["payload"]["records"][0]["body"], body)
+                payload = json.loads(self.extract(report))
+                self.assertEqual(payload["records"], report["payload"]["records"])
+
+    def test_canonical_matching_preserves_distinct_records_and_accents(self):
+        first = self.add("Café", "needle")
+        second = self.add("Cafe\u0301", "needle")
+        plain = self.add("Cafe", "needle")
+        report = self.prepare(query="CAFÉ", dedupe=True)
+        self.assertEqual(set(self.included(report)), {first, second})
+        self.assertEqual(report["eligible_candidates"], 2)
+        self.assertEqual({row["title"] for row in report["payload"]["records"]},
+                         {"Café", "Cafe\u0301"})
+        self.assertEqual(self.included(self.prepare(query="cafe")), [plain])
+
     def test_hybrid_fuses_lexical_and_semantic_rankings(self):
         lexical = self.add("Literal", "needle")
         meaning = self.add("Meaning", "related")
