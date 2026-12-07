@@ -1,35 +1,116 @@
 # ConfigWard 0.5.0 tool reference
 
-This checkout prepares the experimental 0.5.0 Python distribution. The previously published version is 0.4.0 until separate publication succeeds.
+This checkout prepares the experimental **0.5.0 alpha** Python distribution.
+The [installation guide](installation.md#versions-and-recorded-release-status)
+distinguishes it from the documented 0.4.0 PyPI release. The published 0.3.0
+package predates the unified launcher. Check the installed version and tool
+listing before using development examples.
+
 Install from a reviewed checkout with `python -m pip install ".[skills]"`.
 The optional extra enables advanced YAML parsing; the core tools need only
-the Python standard library. The published 0.3.0 package predates the
-unified launcher.
+the Python standard library. See the [documentation index](README.md) for
+guides grouped by task.
+
+## Unified commands
 
 | Tool | Standalone command | Purpose |
 | --- | --- | --- |
-| scan | configward | Supported file syntax and shape checks |
-| doctor | configward-doctor | Guidance and review-only repair coordinates |
-| convert | configward-convert | Conservative Claude Code/Codex MCP conversion |
-| compare (0.5.0) | configward-compare | Read-only literal MCP comparison for Claude, Codex and VS Code |
-| migrate (0.5.0) | configward-migrate | Approved verified portable Claude-to-Codex copy |
-| risk | configward-risk | Heuristic static risk review |
-| skills | configward-skills | Optional bounded YAML and reference validation |
-| optimize | configward-optimize | Context inventory and exact duplicate review |
-| memory | configward-memory | Explicit per-project local SQLite notebook |
-| workflow | configward-workflow | Dependency-aware plans and evidence recording |
-| agents | configward-agents | Proposed role assignments and result intake |
-| orchestrate (0.5.0) | configward-orchestrate | All-or-nothing advisory routing, context and Runtime approval |
-| assist (0.5.0) | configward-assist | Explicit goal-based local checks and supervised previews |
-| dashboard | configward-dashboard | Static local HTML and JSON reports |
-| benchmark | configward-benchmark | Labeled synthetic evaluation |
+| [scan](#scanner-quick-start) | configward | Supported file syntax and shape checks |
+| [doctor](doctor.md) | configward-doctor | Guidance and review-only repair coordinates |
+| [convert](conversion.md) | configward-convert | Conservative Claude Code/Codex MCP conversion |
+| [compare (0.5.0)](compare.md) | configward-compare | Read-only literal MCP comparison for Claude, Codex and VS Code |
+| [migrate (0.5.0)](migration.md) | configward-migrate | Approved verified portable Claude-to-Codex copy |
+| [risk](risk.md) | configward-risk | Heuristic static risk review |
+| [skills](skills.md) | configward-skills | Optional bounded YAML and reference validation |
+| [optimize](optimize.md) | configward-optimize | Context inventory and exact duplicate review |
+| [memory](memory.md) | configward-memory | Explicit per-project local SQLite notebook |
+| [workflow](workflow.md) | configward-workflow | Dependency-aware plans and evidence recording |
+| [agents](agents.md) | configward-agents | Proposed role assignments and result intake |
+| [orchestrate (0.5.0)](orchestrator.md) | configward-orchestrate | All-or-nothing advisory routing, context and Runtime approval |
+| [assist (0.5.0)](assist.md) | configward-assist | Explicit goal-based local checks and supervised previews |
+| [dashboard](dashboard.md) | configward-dashboard | Static local HTML and JSON reports |
+| [benchmark](benchmark.md) | configward-benchmark | Labeled synthetic evaluation |
 
-`configward --tools` lists the available modules.
+From a reviewed 0.5.0 checkout and its installed CLI:
+
+~~~sh
+configward --tools
+configward --tool doctor . --json
+configward --tool risk . --fail-on medium
+configward --tool dashboard . --skills > configward-report.html
+configward --tool benchmark run --require-exact
+~~~
+
 Use `configward --tool NAME --help` for the module's actual options.
 Arguments after NAME are forwarded unchanged and the module's exit
 code is preserved. The dispatcher imports only a fixed known module;
 it does not dynamically execute configured commands or arbitrary code.
-Existing command names and scanner paths remain supported.
+Existing command names and scanner paths remain supported. `--tool NAME`
+is an explicit prefix, not automatic interpretation of project paths.
+Compare, migrate, orchestrate and assist are prepared 0.5.0 commands and are
+not included in 0.4.0.
+
+## Scanner quick start
+
+Start with the [synthetic examples](../examples/README.md). From a repository
+checkout with the CLI installed, this command should check two files with no
+findings. Placeholder server commands and endpoints are never executed:
+
+~~~sh
+configward examples/portable --strict
+~~~
+
+Review a selected trusted project, make warnings fail the check, or export
+machine-readable findings:
+
+~~~sh
+configward /path/to/project --json
+configward . --strict
+configward . --sarif > report.sarif
+~~~
+
+Example output from a synthetic project with an empty instruction file:
+
+~~~text
+ERROR EMPTY AGENTS.md:0: Configuration is empty.
+1 file(s) checked; 1 finding(s).
+~~~
+
+### Supported files and checks
+
+| Files | Checks |
+| --- | --- |
+| AGENTS.md, CLAUDE.md, GEMINI.md | Empty files, selected possible credentials |
+| SKILL.md | Basic front matter and required fields |
+| .mcp.json, mcp.json, mcp_config.json, mcp-config.json, claude_desktop_config.json | JSON syntax, MCP server entries, argument and mapping shapes, transport ambiguity |
+| .codex/config.toml | TOML syntax and selected MCP settings |
+| .gemini/settings.json | Optional MCP server mapping |
+
+The development CLI also accepts a supported file directly, for example
+`configward .vscode/mcp.json`. See the [MCP compatibility matrix](mcp-compatibility.md)
+for discovery scope, client examples and limitations. Files outside supported
+names are not scanned. Reads are bounded, common dependency directories are
+ignored, and symlinks are not traversed.
+
+Findings include relative paths, rule IDs and severity. JSON and SARIF 2.1.0
+are available for CI integrations. Scanner exit code 0 means no errors;
+1 means errors, or warnings with `--strict`; invalid path arguments return 2.
+Other tools have their own documented result and exit semantics.
+
+### Validation availability by version
+
+The 0.3.0 Python CLI rejects duplicate JSON object keys and nonstandard JSON
+constants, detects competing MCP server mappings, and checks that provided
+transport values are nonempty strings. These are configuration-shape checks,
+not complete client-specific schemas.
+
+The 0.4.0 source adds duplicate-key checks in the browser and extension,
+comments and trailing commas for editor-managed `.vscode/mcp.json`, and
+syntax line numbers in CLI JSON reports. Other JSON filenames remain strict.
+These changes are not in the older 0.3.0 Python package or 0.1.0 VSIX. The
+converter continues to require strict JSON. The converter command is available
+from 0.3.0; Doctor and Risk are available from 0.4.0. Extension and Python
+package versions are separate.
 
 ## Advanced modules in the prepared 0.5.0 distribution
 
@@ -38,18 +119,18 @@ all entries in the unified launcher; the Python module interface is intentional.
 
 | Module | Purpose | Extra |
 | --- | --- | --- |
-| configward_mcp | Five read-only local stdio MCP tools | mcp |
-| configward_runtime | Single approved advisory provider invocation | Reviewed external CLI |
-| configward_runtime_batch | Bounded sequential advisory calls | Reviewed external CLI |
-| configward_runtime_parallel | Bounded parallel advisory waves | Reviewed external CLI |
-| configward_router | Deterministic provider proposals | None |
-| configward_semantic | Explicit local embedding retrieval | semantic, reviewed local model |
-| configward_token_pack | Exact local tokenizer packing | tokens |
-| configward_context | Task-bound memory and prompt preparation | tokens; semantic optionally |
-| configward_quality_gate | Revision-bound test evidence evaluation | None |
-| configward_heal | Approved strict JSON repair copy | None |
-| configward_learning | Verified repair history | None |
-| configward_agent_benchmark | Frozen paired observation scoring | None |
+| [configward_mcp](mcp-server.md) | Five read-only local stdio MCP tools | mcp |
+| [configward_runtime](runtime.md) | Single approved advisory provider invocation | Reviewed external CLI |
+| [configward_runtime_batch](runtime.md#supervised-sequential-batches-development-preview) | Bounded sequential advisory calls | Reviewed external CLI |
+| [configward_runtime_parallel](runtime.md#supervised-parallel-batches-development-preview) | Bounded parallel advisory waves | Reviewed external CLI |
+| [configward_router](router.md) | Deterministic provider proposals | None |
+| [configward_semantic](memory.md#optional-semantic-retrieval-development-preview) | Explicit local embedding retrieval | semantic, reviewed local model |
+| [configward_token_pack](optimize.md#measured-token-packing-development-preview) | Exact local tokenizer packing | tokens |
+| [configward_context](context.md) | Task-bound memory and prompt preparation | tokens; semantic optionally |
+| [configward_quality_gate](quality-gate.md) | Revision-bound test evidence evaluation | None |
+| [configward_heal](self-healing.md) | Approved strict JSON repair copy | None |
+| [configward_learning](learning.md) | Verified repair history | None |
+| [configward_agent_benchmark](benchmark.md#paired-development-agent-comparison-source-preview) | Frozen paired observation scoring | None |
 
 The optional extras can be installed from the reviewed checkout with
 `python -m pip install ".[skills,mcp,tokens]"`; install the semantic extra
@@ -60,13 +141,24 @@ separate console entry points or automatic installations from the wheel.
 
 ## What this release does not do
 
+Core analysis commands do not require API keys, make network calls or launch
+configured MCP servers. Explicit Memory writes affect the separate local store.
+The optional supervised Runtime can invoke separately installed external CLIs;
+review its [approval, cost and security boundaries](runtime.md#boundaries).
+
 No model or external agent is launched by the planner. Workflow evidence
 is user-attested, not proof of actual successful tests. The converter
 does not silently migrate unsupported authentication or permissions.
 Memory writes require explicit commands and the database is not encrypted.
 Dashboard is a static report; review its filenames before sharing.
-Optimize uses a rough byte-based token proxy, not measured billing data.
+Optimize uses a rough byte-based token proxy, not measured billing data;
+the separate token-pack module measures only its documented local payload.
 Benchmark's 52 cases are internal regression examples, not proof of
 superiority over other projects.
 
-See the individual module guides in this directory for limits and privacy.
+This alpha is not a full security scanner, YAML parser or complete client
+schema validator. Credential heuristics can miss secrets or flag synthetic
+examples; matched credential values are not printed. Use only on trusted local
+directories and review findings manually. A clean run does not establish
+security or compatibility. See the [security policy](../SECURITY.md) and each
+module guide for its limits and privacy boundaries.

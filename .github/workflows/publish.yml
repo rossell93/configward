@@ -60,7 +60,7 @@ jobs:
         shell: bash
         run: |
           REVISION="$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)"
-          python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/test_configward_quality_gate.py" --junitxml=quality-gate-tests.xml
+          python -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/test_configward_quality_gate.py" --junitxml=quality-gate-tests.xml
           printf '%s\n' '{"format":"configward-quality-policy-v1","require_workflow_complete":false,"checks":[{"id":"unit","min_passed":15,"max_skipped":0}]}' > quality-policy.json
           python -I -m configward_quality_gate seal quality-policy.json --revision "$REVISION" --report unit=quality-gate-tests.xml > quality-evidence.json
           python -I -m configward_quality_gate check quality-policy.json quality-evidence.json --revision "$REVISION" --report unit=quality-gate-tests.xml
