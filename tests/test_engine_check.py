@@ -1,6 +1,8 @@
 """Read-only comparisons against a selected ConfigWard core payload."""
 
+import base64
 import contextlib
+import csv
 import hashlib
 import io
 import json
@@ -31,6 +33,8 @@ class EngineCheckTests(unittest.TestCase):
         self.config = self.source / "pyproject.toml"
         self.config.write_text('''[project]
 name = "rossellforge-configward"
+[project.scripts]
+configward = "configward:main"
 [tool.setuptools]
 py-modules = ["configward", "configward_benchmark"]
 packages = ["configward_benchmark_data"]
@@ -182,15 +186,30 @@ configward_benchmark_data = ["corpus.json"]
             self.assertEqual(check_engine.main(["--site-packages", str(self.root / "missing")],
                                                source=self.source), 2)
 
-    def wheel(self, *, payload=None, extras=(), metadata=True):
+    def wheel(self, *, payload=None, extras=(), metadata=True, alter=None,
+              alter_record=None):
         path = self.root / "rossellforge_configward-0.5.0-py3-none-any.whl"
         prefix = "rossellforge_configward-0.5.0.dist-info/"
+        contents = dict(self.payload if payload is None else payload)
+        if metadata:
+            contents.update({prefix + "METADATA": b"Metadata-Version: 2.4\nName: rossellforge-configward\nVersion: 0.5.0\n\n",
+                             prefix + "WHEEL": b"Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n\n",
+                             prefix + "entry_points.txt": b"[console_scripts]\nconfigward = configward:main\n"})
+            if alter:
+                alter(contents, prefix)
+            record = io.StringIO(newline="")
+            writer = csv.writer(record, lineterminator="\n")
+            for name, data in contents.items():
+                digest = base64.urlsafe_b64encode(hashlib.sha256(data).digest()).decode("ascii").rstrip("=")
+                writer.writerow((name, "sha256=" + digest, str(len(data))))
+            writer.writerow((prefix + "RECORD", "", ""))
+            data = record.getvalue()
+            if alter_record:
+                data = alter_record(data, prefix)
+            contents[prefix + "RECORD"] = data.encode("utf-8")
         with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-            for name, data in (self.payload if payload is None else payload).items():
+            for name, data in contents.items():
                 archive.writestr(name, data)
-            if metadata:
-                for name in ("METADATA", "WHEEL", "RECORD"):
-                    archive.writestr(prefix + name, "Synthetic metadata.\n")
             for name, data in extras:
                 archive.writestr(name, data)
         return path, hashlib.sha256(path.read_bytes()).hexdigest()
@@ -213,6 +232,48 @@ configward_benchmark_data = ["corpus.json"]
         self.assertEqual(report["actual_sha256"], self.compare()["actual_sha256"])
         self.assertNotIn("PRIVATE_CODE", json.dumps(report))
         self.assertEqual((path.read_bytes(), path.stat().st_mtime_ns), original)
+
+    def test_exact_wheel_requires_matching_entry_points_and_identity(self):
+        for member, old, new in (
+                ("entry_points.txt", b"configward:main", b"configward_benchmark:main"),
+                ("entry_points.txt", b"[console_scripts]", b"[other]"),
+                ("METADATA", b"Name: rossellforge-configward", b"Name: unrelated"),
+                ("METADATA", b"Version: 0.5.0", b"Version: 0.4.0"),
+                ("WHEEL", b"Root-Is-Purelib: true", b"Root-Is-Purelib: false"),
+                ("WHEEL", b"Tag: py3-none-any", b"Tag: py3-none-linux_x86_64")):
+            with self.subTest(member=member, new=new):
+                def alter(contents, prefix):
+                    contents[prefix + member] = contents[prefix + member].replace(old, new)
+                path, digest = self.wheel(alter=alter)
+                with self.assertRaises(check_engine.CheckError):
+                    self.compare_wheel(path, digest)
+        path, digest = self.wheel()
+        report = self.compare_wheel(path, digest)
+        self.assertTrue(report["record_verified"])
+        self.assertTrue(report["entry_points_verified"])
+
+    def test_exact_wheel_requires_complete_record_with_hashes_and_sizes(self):
+        def change_hash(data, prefix):
+            lines = data.splitlines(keepends=True)
+            fields = lines[0].rstrip("\n").split(",")
+            fields[1] = "sha256=" + "A" * 43
+            lines[0] = ",".join(fields) + "\n"
+            return "".join(lines)
+        def change_size(data, prefix):
+            lines = data.splitlines(keepends=True)
+            fields = lines[0].rstrip("\n").split(",")
+            fields[2] = "0"
+            lines[0] = ",".join(fields) + "\n"
+            return "".join(lines)
+        for change in (change_hash, change_size,
+                       lambda data, _: "".join(data.splitlines(keepends=True)[1:]),
+                       lambda data, _: data + data.splitlines(keepends=True)[0],
+                       lambda data, _: data + "private.py,sha256=" + "A" * 43 + ",1\n",
+                       lambda data, prefix: data.replace(prefix + "RECORD,,", prefix + "RECORD,,1")):
+            with self.subTest(change=change):
+                path, digest = self.wheel(alter_record=change)
+                with self.assertRaises(check_engine.CheckError):
+                    self.compare_wheel(path, digest)
 
     def test_wheel_digest_rejected_before_zip_parsing(self):
         path, _ = self.wheel()
