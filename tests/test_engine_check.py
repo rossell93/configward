@@ -1,15 +1,19 @@
 """Read-only comparisons against a selected ConfigWard core payload."""
 
 import contextlib
+import hashlib
 import io
 import json
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
 import tomllib
 import unittest
+import warnings
+import zipfile
 from unittest.mock import patch
 
 from scripts import check_engine
@@ -176,6 +180,135 @@ configward_benchmark_data = ["corpus.json"]
             self.assertEqual(error.getvalue(), "")
         with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(check_engine.main(["--site-packages", str(self.root / "missing")],
+                                               source=self.source), 2)
+
+    def wheel(self, *, payload=None, extras=(), metadata=True):
+        path = self.root / "rossellforge_configward-0.5.0-py3-none-any.whl"
+        prefix = "rossellforge_configward-0.5.0.dist-info/"
+        with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            for name, data in (self.payload if payload is None else payload).items():
+                archive.writestr(name, data)
+            if metadata:
+                for name in ("METADATA", "WHEEL", "RECORD"):
+                    archive.writestr(prefix + name, "Synthetic metadata.\n")
+            for name, data in extras:
+                archive.writestr(name, data)
+        return path, hashlib.sha256(path.read_bytes()).hexdigest()
+
+    def compare_wheel(self, path, digest):
+        return check_engine.compare_wheel(path, sha256=digest, source=self.source)
+
+    def test_wheel_exact_no_extraction_or_execution(self):
+        path, digest = self.wheel()
+        original = path.read_bytes(), path.stat().st_mtime_ns
+        with patch.object(zipfile.ZipFile, "extract", side_effect=AssertionError("extract")), \
+             patch.object(zipfile.ZipFile, "extractall", side_effect=AssertionError("extractall")), \
+             patch.object(Path, "mkdir", side_effect=AssertionError("mkdir")), \
+             patch("subprocess.Popen", side_effect=AssertionError("process")), \
+             patch("socket.getaddrinfo", side_effect=AssertionError("network")):
+            report = self.compare_wheel(path, digest.upper())
+        self.assertEqual(report["status"], "exact")
+        self.assertEqual(report["mode"], "wheel")
+        self.assertEqual(report["archive_sha256"], digest)
+        self.assertEqual(report["actual_sha256"], self.compare()["actual_sha256"])
+        self.assertNotIn("PRIVATE_CODE", json.dumps(report))
+        self.assertEqual((path.read_bytes(), path.stat().st_mtime_ns), original)
+
+    def test_wheel_digest_rejected_before_zip_parsing(self):
+        path, _ = self.wheel()
+        with patch.object(zipfile, "ZipFile", side_effect=AssertionError("parsed before approval")):
+            for digest in ("0" * 64, "invalid", None):
+                with self.subTest(digest=digest), self.assertRaises(check_engine.CheckError):
+                    self.compare_wheel(path, digest)
+
+    def test_wheel_same_version_drift_and_unexpected_payload(self):
+        payload = dict(self.payload)
+        payload["configward.py"] = payload["configward.py"].replace(b"= 1", b"= 2")
+        del payload["configward_benchmark.py"]
+        extra = "rossellforge_configward-0.5.0.data/purelib/configward.py"
+        path, digest = self.wheel(payload=payload, extras=((extra, b"PRIVATE_EXTRA"),
+                                                          ("unsafe.pth", b"PRIVATE_EXTRA")))
+        opened = []
+        original_open = zipfile.ZipFile.open
+        def expected_only(archive, member, *args, **kwargs):
+            name = member.filename if isinstance(member, zipfile.ZipInfo) else member
+            self.assertIn(name, self.payload)
+            opened.append(name)
+            return original_open(archive, member, *args, **kwargs)
+        with patch.object(zipfile.ZipFile, "open", expected_only):
+            report = self.compare_wheel(path, digest)
+        self.assertEqual(report["status"], "drift")
+        self.assertEqual(report["extras"], [extra, "unsafe.pth"])
+        self.assertEqual({row["path"]: row["status"] for row in report["files"]},
+                         {name: "changed" if name == "configward.py" else
+                          "missing" if name == "configward_benchmark.py" else "exact"
+                          for name in self.payload})
+        self.assertIsNone(report["actual_sha256"])
+        self.assertEqual(set(opened), set(payload))
+        self.assertNotIn("PRIVATE_EXTRA", json.dumps(report))
+        path, digest = self.wheel(extras=(("unexpected.pth", b"PRIVATE_EXTRA"),))
+        report = self.compare_wheel(path, digest)
+        self.assertEqual(report["status"], "drift")
+        self.assertEqual(report["expected_sha256"], report["actual_sha256"])
+        self.assertEqual(report["extras"], ["unexpected.pth"])
+
+    def test_wheel_refuses_ambiguous_or_unsafe_member_names(self):
+        for name in ("configward.py", "CONFIGWARD.PY", "../private.py",
+                     "/absolute.py", "data\\private.py", "a/../private.py"):
+            with self.subTest(name=name), warnings.catch_warnings():
+                warnings.simplefilter("ignore", UserWarning)
+                path, digest = self.wheel(extras=((name, b"fixture"),))
+                with self.assertRaises(check_engine.CheckError):
+                    self.compare_wheel(path, digest)
+
+    def test_wheel_refuses_links_bounds_and_incomplete_layout(self):
+        link = zipfile.ZipInfo("configward_link.py")
+        link.create_system = 3
+        link.external_attr = (stat.S_IFLNK | 0o777) << 16
+        path, digest = self.wheel(extras=((link, b"configward.py"),))
+        with self.assertRaises(check_engine.CheckError):
+            self.compare_wheel(path, digest)
+        path, digest = self.wheel(metadata=False)
+        with self.assertRaises(check_engine.CheckError):
+            self.compare_wheel(path, digest)
+        path, digest = self.wheel()
+        for bound in ("MAX_WHEEL_BYTES", "MAX_WHEEL_ENTRIES"):
+            with self.subTest(bound=bound), patch.object(check_engine, bound, 1):
+                with self.assertRaises(check_engine.CheckError):
+                    self.compare_wheel(path, digest)
+        payload = dict(self.payload)
+        payload["configward.py"] = b"x" * (check_engine.MAX_FILE_BYTES + 1)
+        path, digest = self.wheel(payload=payload)
+        with self.assertRaises(check_engine.CheckError):
+            self.compare_wheel(path, digest)
+        path.write_bytes(b"not a ZIP file")
+        with self.assertRaises(check_engine.CheckError):
+            self.compare_wheel(path, hashlib.sha256(path.read_bytes()).hexdigest())
+        # A corrupt UTF-8 central-directory filename must not escape as a traceback.
+        path, _ = self.wheel()
+        corrupt = bytearray(path.read_bytes())
+        central = corrupt.index(b"PK\x01\x02")
+        corrupt[central + 9] |= 8  # UTF-8 filename flag (bit 11).
+        corrupt[central + 46] = 255
+        path.write_bytes(corrupt)
+        with self.assertRaises(check_engine.CheckError):
+            self.compare_wheel(path, hashlib.sha256(corrupt).hexdigest())
+
+    def test_wheel_cli_requires_digest_and_exclusive_target(self):
+        path, digest = self.wheel()
+        args = ["--wheel", str(path), "--sha256", digest]
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self.assertEqual(check_engine.main(args, source=self.source), 0)
+        self.assertEqual(json.loads(output.getvalue())["status"], "exact")
+        for bad in (["--wheel", str(path)], args + ["--site-packages", str(self.target)],
+                    ["--site-packages", str(self.target), "--sha256", digest]):
+            with self.subTest(bad=bad), contextlib.redirect_stderr(io.StringIO()), \
+                 self.assertRaises(SystemExit) as exc:
+                check_engine.main(bad, source=self.source)
+            self.assertEqual(exc.exception.code, 2)
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(check_engine.main(["--wheel", str(path), "--sha256", "0" * 64],
                                                source=self.source), 2)
 
     def test_real_cli_outside_checkout_compares_current_payload(self):

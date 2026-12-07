@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -9,6 +10,8 @@ import re
 import stat
 import sys
 import tomllib
+import zipfile
+import zlib
 
 
 SOURCE = Path(__file__).resolve().parents[1]
@@ -20,6 +23,15 @@ ENGINE_ENTRY = re.compile(r"configward(?:_[a-z0-9_]+)?(?:\.py)?\Z")
 MAX_MODULES = 64
 MAX_FILE_BYTES = 1_000_000
 MAX_DIRECTORY_ENTRIES = 8192
+MAX_WHEEL_BYTES = 16_000_000
+MAX_WHEEL_ENTRIES = 128
+WHEEL_NAME = re.compile(r"rossellforge_configward-([A-Za-z0-9][A-Za-z0-9_.]*)-py3-none-any\.whl")
+WHEEL_REQUIRED_METADATA = ("METADATA", "WHEEL", "RECORD")
+WHEEL_OPTIONAL_METADATA = ("entry_points.txt", "top_level.txt", "LICENSE", "licenses/LICENSE")
+WHEEL_NOTICE = ("Read-only wheel preflight; the supplied archive digest must come from a trusted review. "
+                "Compares declared engine bytes and supported archive layout without extracting or executing. "
+                "Does not authenticate the archive, validate metadata contents or RECORD, "
+                "prove installability or authorize installation.")
 NOTICE = ("Read-only comparison of declared core modules and benchmark data. "
           "Fingerprints identify covered file bytes, not a Git revision or version order. "
           "No installed code, launcher or network request is executed. "
@@ -52,17 +64,17 @@ def _directory(path, *, required):
     return True
 
 
-def _read_regular(path):
+def _read_regular(path, *, max_bytes=MAX_FILE_BYTES):
     info = _info(path)
     if info is None:
         return None
     if _linked(info) or not stat.S_ISREG(info.st_mode):
         raise CheckError("Expected a regular file; linked paths are refused.")
-    if info.st_size > MAX_FILE_BYTES:
+    if info.st_size > max_bytes:
         raise CheckError("A resource exceeds its byte limit.")
     with path.open("rb") as stream:
-        data = stream.read(MAX_FILE_BYTES + 1)
-    if len(data) > MAX_FILE_BYTES:
+        data = stream.read(max_bytes + 1)
+    if len(data) > max_bytes:
         raise CheckError("A resource exceeds its byte limit.")
     return data
 
@@ -128,6 +140,12 @@ def compare(site_packages, *, source=SOURCE):
         extras.extend(DATA_PACKAGE + "/" + name for name in _entries(target / DATA_PACKAGE)
                       if name not in {*DATA_FILES, "__pycache__"})
 
+    return _compare_payload(source, paths, extras,
+                            lambda name: _read_regular(target / name)
+                            if "/" not in name or data_present else None)
+
+
+def _compare_payload(source, paths, extras, read_actual):
     rows = []
     for name in paths:
         expected = _read_regular(source / name)
@@ -136,7 +154,7 @@ def compare(site_packages, *, source=SOURCE):
         row = {"path": name, "expected_sha256": _digest(expected),
                "actual_sha256": None, "status": "missing"}
         try:
-            actual = _read_regular(target / name) if "/" not in name or data_present else None
+            actual = read_actual(name)
         except (CheckError, OSError):
             row["status"] = "invalid"
         else:
@@ -157,16 +175,86 @@ def compare(site_packages, *, source=SOURCE):
             "files": rows, "extras": sorted(extras), "notice": NOTICE}
 
 
+
+def compare_wheel(wheel_path, *, sha256, source=SOURCE):
+    """Check a digest-pinned, pure-Python ConfigWard wheel before installation."""
+    if not isinstance(sha256, str) or not re.fullmatch(r"[a-fA-F0-9]{64}", sha256):
+        raise CheckError("Provide the reviewed wheel's 64-digit SHA-256 digest.")
+    path = Path(wheel_path).absolute()
+    name = WHEEL_NAME.fullmatch(path.name)
+    if name is None:
+        raise CheckError("Expected a ConfigWard py3-none-any wheel with its original filename.")
+    archive = _read_regular(path, max_bytes=MAX_WHEEL_BYTES)
+    if archive is None:
+        raise CheckError("The selected wheel is missing.")
+    digest = _digest(archive)
+    if digest != sha256.lower():
+        raise CheckError("Wheel SHA-256 differs from the reviewed digest.")
+    source = Path(source).absolute()
+    _directory(source, required=True)
+    paths = _inventory(source)
+    _directory(source / DATA_PACKAGE, required=True)
+    prefix = "rossellforge_configward-" + name.group(1) + ".dist-info/"
+    required = {prefix + item for item in WHEEL_REQUIRED_METADATA}
+    metadata = required | {prefix + item for item in WHEEL_OPTIONAL_METADATA}
+    try:
+        # The digest and the ZIP inspection use the same bounded byte snapshot.
+        with zipfile.ZipFile(io.BytesIO(archive)) as wheel:
+            entries = wheel.infolist()
+            if len(entries) > MAX_WHEEL_ENTRIES:
+                raise CheckError("Wheel exceeds the entry limit.")
+            members, folded = {}, set()
+            for entry in entries:
+                member = entry.filename
+                mode = stat.S_IFMT(entry.external_attr >> 16)
+                if (entry.orig_filename != member
+                        or not re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*", member)
+                        or any(part in {".", ".."} for part in member.split("/"))
+                        or member.casefold() in folded
+                        or mode not in (0, stat.S_IFREG) or entry.is_dir()
+                        or entry.flag_bits & 1
+                        or entry.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+                        or entry.file_size > MAX_FILE_BYTES):
+                    raise CheckError("Unsafe, ambiguous, oversized or unsupported wheel member.")
+                members[member] = entry
+                folded.add(member.casefold())
+            if not required <= members.keys():
+                raise CheckError("Wheel is missing its expected metadata layout.")
+            extras = sorted(members.keys() - set(paths) - metadata)
+
+            def read_actual(relative):
+                entry = members.get(relative)
+                if entry is None:
+                    return None
+                with wheel.open(entry) as stream:
+                    data = stream.read(MAX_FILE_BYTES + 1)
+                if len(data) > MAX_FILE_BYTES or len(data) != entry.file_size:
+                    raise CheckError("Wheel member size differs from its declared size.")
+                return data
+
+            report = _compare_payload(source, paths, extras, read_actual)
+    except (zipfile.BadZipFile, zlib.error, EOFError, UnicodeError, RuntimeError) as exc:
+        raise CheckError("Could not read the supported wheel archive.") from exc
+    report.update(mode="wheel", archive_sha256=digest, notice=WHEEL_NOTICE)
+    return report
+
+
 def main(argv=None, *, source=SOURCE):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--site-packages", type=Path, required=True,
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("--site-packages", type=Path,
                         help="Existing explicitly selected installed package directory")
+    target.add_argument("--wheel", type=Path, help="Reviewed local pure-Python wheel")
+    parser.add_argument("--sha256", help="Required reviewed archive digest for --wheel")
     args = parser.parse_args(argv)
+    if (args.wheel is None) != (args.sha256 is None):
+        parser.error("--wheel and --sha256 must be supplied together.")
     try:
-        report = compare(args.site_packages, source=source)
+        report = (compare_wheel(args.wheel, sha256=args.sha256, source=source)
+                  if args.wheel is not None else compare(args.site_packages, source=source))
     except (CheckError, OSError, RuntimeError) as exc:
         print("ConfigWard engine check: " + (str(exc) if isinstance(exc, CheckError)
-              else "Could not inspect the selected directories."), file=sys.stderr)
+              else "Could not inspect the selected inputs."), file=sys.stderr)
         return 2
     print(json.dumps(report, ensure_ascii=True, indent=2))
     return {"exact": 0, "drift": 1, "incomplete": 2}[report["status"]]

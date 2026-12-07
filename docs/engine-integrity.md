@@ -53,19 +53,54 @@ immediate directory inventory to 8,192 entries. Extra entries are never opened
 or traversed. Use trusted, stable directories and ancestors; this is not a
 race-resistant filesystem sandbox. Extra names can still disclose information.
 
+## Check a candidate wheel before installing
+
+Use the same reviewed source to compare a local wheel before creating a new
+environment. Obtain its expected SHA-256 from the reviewed build or artifact
+record, not by accepting an untrusted download's self-reported digest:
+
+~~~sh
+python -I -B scripts/check_engine.py --wheel rossellforge_configward-0.5.0-py3-none-any.whl --sha256 EXPECTED_64_HEX_DIGITS
+~~~
+
+Replace `EXPECTED_64_HEX_DIGITS` with the actual reviewed digest. The two
+options are required together and are mutually exclusive with
+`--site-packages`. The checker reads at most 16,000,000 archive bytes, rejects
+links, and checks that full archive digest before parsing the same in-memory
+snapshot. It supports the current pure-Python `py3-none-any` wheel layout,
+with at most 128 regular stored/deflated entries and a 1,000,000-byte limit
+per member. Duplicate or case-colliding names, unsafe paths, encrypted entries,
+and unsupported or corrupt archives fail closed.
+
+Only the declared engine files are decompressed and compared with the source.
+Expected distribution metadata names are allowed; metadata contents and
+`RECORD` are not validated. Missing expected metadata names are invalid input.
+Other member names (including `.pth` and alternate `.data` installation paths)
+are reported as extras and prevent an exact result, even if the core payload
+fingerprints agree. No archive member is extracted or executed. The JSON
+report adds `mode: wheel` and `archive_sha256`. The same exit meanings apply;
+a digest mismatch or an unreadable/unsupported archive returns exit 2.
+
+A successful preflight establishes that the selected archive matches the
+supplied digest, supported layout and reviewed engine payload. It is not a
+signature, full wheel validation, installability check or authorization to
+run code. Supply the same independently reviewed digest to the installer.
+
 ## If the installation differs
 
 1. Review the report and preserve the existing environment and any local
    changes. A difference does not prove that the target is older.
-2. Select a reviewed revision and a validated local wheel. Follow the
+2. Select a reviewed revision and a validated local wheel. Require an exact
+   preflight with the independently reviewed digest. Follow the
    [offline installer guide](installation.md#install-a-local-wheel-offline)
-   and create a fresh environment using `--dest`; do not overwrite the old one.
+   and create a fresh environment using `--dest`, `--wheel` and the same
+   `--sha256`; do not overwrite the old one.
 3. Run this comparison on the new environment. Separately verify the intended
    executable with `--version`, `--tools` and relevant synthetic smoke tests.
    Check optional dependencies separately before using advanced modules.
 
-This is the read-only comparison stage of an update workflow, not an automatic
-updater or online revision resolver. It does not verify launchers, package
+These are the read-only before/after comparison stages of an update workflow,
+not an automatic updater or online revision resolver. It does not verify launchers, package
 metadata, imports, bytecode, optional dependencies, authenticity or general
 security. It does not install or update a native agent skill. For that separate
 component, see [skill installation integrity](agent-integration.md#read-only-installation-integrity-check)
