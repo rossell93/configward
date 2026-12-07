@@ -151,6 +151,43 @@ establish security, token savings or independent test success.
 
 ## Verification and maintenance
 
+### Read-only installation integrity check
+
+Compare the selected client's installed project skill against the five known
+resources in a reviewed checkout, without installing or repairing anything:
+
+~~~sh
+python scripts/install_skill.py --project /path/to/project --client codex --check
+~~~
+
+Use `--client claude` for Claude Code. `--check` and `--apply` are mutually
+exclusive. The JSON report lists the expected and actual SHA-256 hashes of
+valid resources, per-file status (`exact`, `line-endings-only`, `missing`,
+`changed` or `invalid`), whether a legacy skill path exists, and unexpected
+relative entries in the target directory or its two expected subdirectories.
+Unexpected directories are reported by name, never traversed. File contents
+are not printed; extra path names may still be sensitive.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | All five resources match byte-for-byte, or differ only by CRLF/LF, with no legacy path or extras |
+| 1 | Missing or changed resources, a legacy path, or unexpected entries |
+| 2 | Incomplete comparison or invalid input (including unsafe directory paths, invalid resources, excessive entries or inaccessible paths) |
+
+The report distinguishes `exact` from `line-endings-only` even though both
+return 0. Check the report before treating the hashes as identical. Missing
+resources are not created, legacy paths are not read or removed, and no
+extra entries are opened. Files are limited to 64,000 bytes; each inventoried
+directory is limited to 128 entries. Linked required files or directories are
+refused. Use a trusted workspace that is not being modified concurrently.
+
+An inaccessible or unsafe directory can produce an error on stderr instead of
+a JSON report. This comparison checks only the selected project's copy, not
+global skills, plugin installation, the client's native discovery, or whether
+an agent follows the skill. Verify those separately.
+
+### General maintenance
+
 Use trusted local workspaces. The installer refuses linked destination
 components and existing skill paths. It handles ordinary write failures
 without recursively deleting directories, but does not protect against
