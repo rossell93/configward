@@ -70,6 +70,65 @@ class OptimizeTests(unittest.TestCase):
         self.assertEqual(group["occurrences"][0]["line_start"], 6)
         self.assertEqual(group["occurrences"][1]["line_start"], 20)
 
+    def test_multiline_html_comment_does_not_count_as_repeated_prose(self):
+        path = self.write("AGENTS.md", "<!--\n\n" + PARAGRAPH + "\n\n-->\n\n"
+                          + PARAGRAPH + "\n\n" + PARAGRAPH + "\n")
+        report = review(path)
+        self.assertEqual(len(report["duplicate_groups"]), 1)
+        self.assertEqual(report["duplicate_groups"][0]["occurrences"], [
+            {"path": "AGENTS.md", "line_start": 7, "line_end": 7},
+            {"path": "AGENTS.md", "line_start": 9, "line_end": 9},
+        ])
+        self.assertEqual(report["duplicate_groups"][0]["within_file_redundant_bytes"],
+                         len(PARAGRAPH.encode("utf-8")))
+        self.assertEqual(report["files"][0]["bytes"], len(path.read_bytes()))
+
+    def test_comment_fences_and_unclosed_comment_are_not_prose(self):
+        path = self.write("AGENTS.md", PARAGRAPH + "\n\n<!--\n\n~~~\n\n"
+                          + PARAGRAPH + "\n\n-->\n\n" + PARAGRAPH
+                          + "\n\n  <!--\n\n" + PARAGRAPH + "\n")
+        report = review(path)
+        self.assertEqual(len(report["duplicate_groups"]), 1)
+        self.assertEqual([row["line_start"] for row in report["duplicate_groups"][0]["occurrences"]],
+                         [1, 11])
+
+    def test_fenced_comment_markers_and_closed_comments_keep_later_prose(self):
+        path = self.write("AGENTS.md", "~~~text\n<!--\n~~~\n\n"
+                          "<!-- first --> <!-- second -->\n\n"
+                          + PARAGRAPH + "\n\n" + PARAGRAPH + "\n")
+        report = review(path)
+        self.assertEqual(len(report["duplicate_groups"]), 1)
+        self.assertEqual([row["line_start"] for row in report["duplicate_groups"][0]["occurrences"]],
+                         [7, 9])
+
+    def test_indented_comment_marker_does_not_hide_later_prose(self):
+        for indent in ("    ", "\t", "  \t"):
+            with self.subTest(indent=indent):
+                path = self.write("AGENTS.md", indent + "<!-- literal code\n\n"
+                                  + PARAGRAPH + "\n\n" + PARAGRAPH + "\n")
+                report = review(path)
+                self.assertEqual(len(report["duplicate_groups"]), 1)
+                self.assertEqual([row["line_start"] for row in
+                                  report["duplicate_groups"][0]["occurrences"]], [3, 5])
+                self.assertEqual(report["files"][0]["bytes"], len(path.read_bytes()))
+
+    def test_dashboard_preserves_real_duplicate_locations_after_indented_code(self):
+        import configward_dashboard as dashboard
+        private = PARAGRAPH + " Private synthetic instruction marker."
+        path = self.write("AGENTS.md", "    <!-- literal code\n\n"
+                          + private + "\n\n" + private + "\n")
+        original = path.read_bytes()
+        report = dashboard.build_report(self.root)
+        context = next(s for s in report["sections"] if s["title"] == "Context inventory")
+        self.assertEqual(context["metrics"]["Duplicate groups"], 1)
+        self.assertEqual(context["metrics"]["UTF-8 bytes"], len(original))
+        self.assertEqual([row["location"] for row in context["rows"]
+                          if row["code"] == "DUPLICATE_LOCATION"],
+                         ["AGENTS.md:3-3", "AGENTS.md:5-5"])
+        self.assertNotIn(private, json.dumps(report))
+        self.assertNotIn(private, dashboard.render_html(report))
+        self.assertEqual(path.read_bytes(), original)
+
     def test_multiline_paragraph_uses_normalized_newlines(self):
         block = PARAGRAPH.replace("project and", "project\nand")
         self.write("AGENTS.md", block.replace("\n", "\r\n") + "\r\n")
