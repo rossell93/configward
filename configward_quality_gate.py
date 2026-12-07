@@ -32,6 +32,13 @@ class GateError(ValueError):
     """Expected input error; never includes selected file contents or paths."""
 
 
+class _JUnitTreeBuilder(ET.TreeBuilder):
+    """Reject actual DTD declarations while preserving data-only log text."""
+
+    def doctype(self, name, pubid, system):
+        raise GateError("JUnit DTD and entity declarations are not allowed.")
+
+
 def _fields(value, expected, label):
     if not isinstance(value, dict) or set(value) != set(expected):
         raise GateError(label + " has missing or unexpected fields.")
@@ -236,9 +243,10 @@ def junit_counts(raw):
         raise GateError("JUnit report exceeds its byte limit.")
     try:
         content = raw.decode("utf-8-sig")
-        if re.search(r"<!\s*(?:DOCTYPE|ENTITY)\b", content, re.I):
-            raise GateError("JUnit DTD and entity declarations are not allowed.")
-        root = ET.fromstring(content)
+        # A text search also matches harmless declarations printed by tests
+        # inside CDATA or XML comments. Reject DTDs at the parser boundary,
+        # before their entities can be used, rather than altering the report.
+        root = ET.fromstring(content, parser=ET.XMLParser(target=_JUnitTreeBuilder()))
     except (UnicodeError, ET.ParseError, ValueError) as exc:
         if isinstance(exc, GateError):
             raise

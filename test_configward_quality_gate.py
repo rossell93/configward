@@ -11,6 +11,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+import xml.etree.ElementTree as ET
 
 import configward_quality_gate as gate
 import configward_workflow as workflow
@@ -90,6 +91,95 @@ class QualityGateTests(unittest.TestCase):
             # on ambiguous aggregate counts in the integration report.
             with self.assertRaises(gate.GateError, msg=repr(raw[:80])):
                 gate.junit_counts(raw)
+
+    def _assert_sealed_literal_log_equivalence(self, tag):
+        text = '<!DOCTYPE html>\n<!ENTITY example "PRIVATE_LOG_MARKER">\n&example;'
+        escaped = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        attributes = 'tests="2" failures="0" errors="0" skipped="0"'
+        # Avoid unittest subTest: successful subtests can inflate pytest 9's
+        # JUnit aggregate counters without adding separate testcase elements.
+        for placement in ("testcase", "testsuite", "testsuites"):
+            results = []
+            for content in (escaped, "<![CDATA[" + text + "]]>"):
+                log = "<" + tag + ">" + content + "</" + tag + ">"
+                case = ('<testcase name="a">' + (log if placement == "testcase" else "")
+                        + '</testcase><testcase name="b"/>')
+                suite = ("<testsuite " + attributes + ">" + case
+                         + (log if placement == "testsuite" else "") + "</testsuite>")
+                raw = (("<testsuites " + attributes + ">" + suite + log + "</testsuites>")
+                       if placement == "testsuites" else suite).encode("utf-8")
+                self.assertEqual(ET.fromstring(raw).find(".//" + tag).text, text)
+                self.report.write_bytes(raw)
+                evidence = self.seal()
+                self.assertEqual(evidence["reports"][0]["sha256"], hashlib.sha256(raw).hexdigest())
+                results.append(self.check(evidence))
+            self.assertEqual(results[0]["status"], "passed", placement)
+            self.assertEqual(results[0]["checks"][0]["counts"],
+                             {"tests": 2, "passed": 2, "failures": 0, "errors": 0, "skipped": 0})
+            self.assertEqual(results[1], results[0], placement)
+            self.assertNotIn("PRIVATE_LOG_MARKER", json.dumps(results))
+
+    def test_sealed_cdata_stdout_and_stderr_match_equivalent_escaped_logs(self):
+        for tag in ("system-out", "system-err"):
+            self._assert_sealed_literal_log_equivalence(tag)
+
+    def test_sealed_declaration_text_in_comments_does_not_change_results(self):
+        expected = self.check()
+        comment = b'<!-- <!DOCTYPE testsuite [<!ENTITY example "PRIVATE_COMMENT_MARKER">]> -->'
+        raw = comment + b"\n" + PASS.replace(b'<testcase name="a"/>',
+                                              b'<testcase name="a"/>' + comment)
+        self.report.write_bytes(raw)
+        result = self.check(self.seal())
+        self.assertEqual(expected["status"], "passed")
+        self.assertEqual(result, expected)
+        self.assertNotIn("PRIVATE_COMMENT_MARKER", json.dumps(result))
+
+    def test_sealed_failure_cdata_stays_a_test_failure_not_an_invalid_report(self):
+        self.policy["checks"][0]["min_passed"] = 1
+        text = '<!DOCTYPE html>\n<!ENTITY example "PRIVATE_FAILURE_MARKER">'
+        escaped = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        results = []
+        for content in (escaped, "<![CDATA[" + text + "]]>"):
+            raw = ('<testsuite tests="2" failures="1" errors="0" skipped="0">'
+                   '<testcase name="a"><failure>' + content + '</failure></testcase>'
+                   '<testcase name="b"/></testsuite>').encode("utf-8")
+            self.report.write_bytes(raw)
+            results.append(self.check(self.seal()))
+        self.assertEqual(results[0]["status"], "blocked")
+        self.assertEqual(results[0]["checks"][0]["reasons"], ["test-failure-or-error"])
+        self.assertEqual(results[0]["checks"][0]["counts"],
+                         {"tests": 2, "passed": 1, "failures": 1, "errors": 0, "skipped": 0})
+        self.assertEqual(results[1], results[0])
+        self.assertNotIn("PRIVATE_FAILURE_MARKER", json.dumps(results))
+
+    def test_sealed_real_internal_and_external_dtds_remain_invalid(self):
+        marker = b"PRIVATE_ENTITY_EXPANSION_MARKER"
+        internal = (b'<!DOCTYPE testsuite [<!ENTITY expanded "' + marker + b'">]>'
+                    + PASS.replace(b'name="a"', b'name="&expanded;"'))
+        reports = (
+            b'<!DOCTYPE testsuite>' + PASS,
+            internal,
+            internal.decode("ascii").encode("utf-16-le"),
+            internal.decode("ascii").encode("utf-16-be"),
+            b'<!DOCTYPE testsuite SYSTEM "https://example.invalid/configward.dtd">' + PASS,
+            b'<!DOCTYPE testsuite PUBLIC "ConfigWard synthetic DTD" '
+            b'"https://example.invalid/configward.dtd">' + PASS,
+            b'<!DOCTYPE testsuite [<!ENTITY external SYSTEM '
+            b'"https://example.invalid/configward.txt">]>'
+            + PASS.replace(b'<testcase name="a"/>',
+                           b'<testcase name="a"><system-out>&external;</system-out></testcase>'),
+        )
+        with patch("socket.getaddrinfo", side_effect=AssertionError("DNS requested")), \
+             patch("socket.socket", side_effect=AssertionError("Network requested")):
+            for raw in reports:
+                self.report.write_bytes(raw)
+                evidence = self.seal()
+                self.assertEqual(evidence["reports"][0]["sha256"], hashlib.sha256(raw).hexdigest())
+                result = self.check(evidence)
+                self.assertEqual(result["status"], "blocked")
+                self.assertEqual(result["checks"][0]["reasons"], ["report-invalid"])
+                self.assertIsNone(result["checks"][0]["counts"])
+                self.assertNotIn(marker.decode("ascii"), json.dumps(result))
 
     def test_empty_suite_cannot_pass_minimum_threshold(self):
         self.report.write_bytes(b'<testsuite tests="0"/>')

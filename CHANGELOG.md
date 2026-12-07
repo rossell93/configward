@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix false Quality Gate rejection of JUnit logs containing HTML doctype or entity-like text in CDATA and comments. Reject actual DTD declarations through the XML parser, including encoded declarations missed by the former text filter, while preserving original artifact digests, test outcome checks and log privacy.
+
 - Publish a privacy policy for the skills-only plugin, link it from the site and listing, and advance the plugin package to 0.1.1. Clarify host/tool processing, optional CLI use, public support and retention controls; this does not establish directory approval or publication.
 
 - Add a portable ConfigWard plugin manifest and a deterministic, offline seven-file ZIP packager with preview, hashes and refusal to overwrite. Reuse the standalone skill and existing SVG without bundling the CLI, an MCP server or hooks. Verify the archive in CI and document the separate public-directory submission process; this does not establish a public plugin listing.
