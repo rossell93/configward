@@ -1,5 +1,11 @@
 name: Tests
-on: [push, pull_request]
+on:
+  # Feature branches are validated by pull requests, not a second push run.
+  push:
+    branches: [main]
+    tags: ['**']
+  pull_request:
+    types: [opened, synchronize, reopened]
 permissions:
   contents: read
 jobs:
