@@ -101,7 +101,9 @@ def _paragraphs(content, is_skill):
         # A standalone HTML comment may contain blank lines and fence-like
         # text. Keep its state independently of paragraph boundaries. Do not
         # interpret comment markers in fenced code or arbitrary inline HTML.
-        comment_line = comment_open or line.lstrip(" \t").startswith("<!--")
+        # Up to three spaces may precede a Markdown HTML block. A tab or
+        # four spaces can start indented code, not a standalone comment.
+        comment_line = comment_open or re.match(r"^ {0,3}<!--", line) is not None
         if comment_line:
             offset = 0
             while True:
