@@ -70,6 +70,37 @@ class OptimizeTests(unittest.TestCase):
         self.assertEqual(group["occurrences"][0]["line_start"], 6)
         self.assertEqual(group["occurrences"][1]["line_start"], 20)
 
+    def test_multiline_html_comment_does_not_count_as_repeated_prose(self):
+        path = self.write("AGENTS.md", "<!--\n\n" + PARAGRAPH + "\n\n-->\n\n"
+                          + PARAGRAPH + "\n\n" + PARAGRAPH + "\n")
+        report = review(path)
+        self.assertEqual(len(report["duplicate_groups"]), 1)
+        self.assertEqual(report["duplicate_groups"][0]["occurrences"], [
+            {"path": "AGENTS.md", "line_start": 7, "line_end": 7},
+            {"path": "AGENTS.md", "line_start": 9, "line_end": 9},
+        ])
+        self.assertEqual(report["duplicate_groups"][0]["within_file_redundant_bytes"],
+                         len(PARAGRAPH.encode("utf-8")))
+        self.assertEqual(report["files"][0]["bytes"], len(path.read_bytes()))
+
+    def test_comment_fences_and_unclosed_comment_are_not_prose(self):
+        path = self.write("AGENTS.md", PARAGRAPH + "\n\n<!--\n\n~~~\n\n"
+                          + PARAGRAPH + "\n\n-->\n\n" + PARAGRAPH
+                          + "\n\n  <!--\n\n" + PARAGRAPH + "\n")
+        report = review(path)
+        self.assertEqual(len(report["duplicate_groups"]), 1)
+        self.assertEqual([row["line_start"] for row in report["duplicate_groups"][0]["occurrences"]],
+                         [1, 11])
+
+    def test_fenced_comment_markers_and_closed_comments_keep_later_prose(self):
+        path = self.write("AGENTS.md", "~~~text\n<!--\n~~~\n\n"
+                          "<!-- first --> <!-- second -->\n\n"
+                          + PARAGRAPH + "\n\n" + PARAGRAPH + "\n")
+        report = review(path)
+        self.assertEqual(len(report["duplicate_groups"]), 1)
+        self.assertEqual([row["line_start"] for row in report["duplicate_groups"][0]["occurrences"]],
+                         [7, 9])
+
     def test_multiline_paragraph_uses_normalized_newlines(self):
         block = PARAGRAPH.replace("project and", "project\nand")
         self.write("AGENTS.md", block.replace("\n", "\r\n") + "\r\n")
