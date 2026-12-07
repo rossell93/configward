@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Publish a privacy policy for the skills-only plugin, link it from the site and listing, and advance the plugin package to 0.1.1. Clarify host/tool processing, optional CLI use, public support and retention controls; this does not establish directory approval or publication.
+
 - Add a portable ConfigWard plugin manifest and a deterministic, offline seven-file ZIP packager with preview, hashes and refusal to overwrite. Reuse the standalone skill and existing SVG without bundling the CLI, an MCP server or hooks. Verify the archive in CI and document the separate public-directory submission process; this does not establish a public plugin listing.
 
 - Introduce the standalone `configward` skill 0.3.0 with a bundled development guide, optional 0.5.0 CLI reference and Codex interface metadata. Document GitHub and project-local installation, explicit invocation and migration from `configward-development`. Refuse an existing canonical or legacy installation for the selected client instead of creating duplicate skills or updating user files. The skill requires neither Superpowers nor the CLI.

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Privacy information for the ConfigWard skills-only plugin, optional tools, project website and public support.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Privacy | ConfigWard</title>
+  <style>
+    :root{color-scheme:dark;font:16px/1.7 system-ui,sans-serif;color:#eef6ff;background:#0b1220}
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(ellipse at 85% 0,#173840,transparent 55%)}
+    header,main,footer{max-width:880px;margin:auto;padding:24px}
+    header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid #293849}
+    a{color:#5eead4;text-underline-offset:.18em;overflow-wrap:anywhere}
+    a:focus-visible{outline:2px solid #fff;outline-offset:4px}
+    .brand{color:#eef6ff;font-weight:700;text-decoration:none}
+    .brand span,.muted{color:#a5b6c8}
+    h1{font-size:clamp(36px,6vw,58px);line-height:1.1;letter-spacing:-.04em;margin:20px 0}
+    h2{font-size:1.35rem;line-height:1.3;margin:0 0 14px}
+    section{margin:24px 0;padding:24px;background:#121d2d;border:1px solid #293849;border-radius:16px}
+    p{margin:0 0 16px}section p:last-child{margin-bottom:0}
+    ul{padding-left:24px}li+li{margin-top:10px}
+    footer{border-top:1px solid #293849;color:#a5b6c8;font-size:.9rem}
+    .skip{position:absolute;left:16px;top:-100px;background:#0b1220;padding:12px;z-index:1}
+    .skip:focus{top:12px}
+    @media(max-width:600px){header,main,footer{padding:16px}section{padding:18px}}
+  </style>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to privacy policy</a>
+  <header>
+    <a class="brand" href="./">ConfigWard <span>/ RossellForge</span></a>
+    <nav aria-label="Project"><a href="https://github.com/rossell93/configward">Source repository</a></nav>
+  </header>
+  <main id="content">
+    <h1>Privacy policy</h1>
+    <p class="muted">Last updated: <time datetime="2026-12-07">7 December 2026</time></p>
+    <p>This policy describes the ConfigWard skills-only plugin, its relationship to optional tools, the project website and public GitHub support. ConfigWard is a RossellForge project maintained through the linked repository.</p>
+
+    <section aria-labelledby="plugin">
+      <h2 id="plugin">Using the skills-only plugin</h2>
+      <p>The plugin contains instructions and reference files for a development workflow. It has no application server, account system, telemetry component or automatic upload mechanism. Installing this package does not give the project maintainers access to your conversations or files.</p>
+      <p>Your AI host uses the instructions to work with the task and context available to it. This can include messages, code, selected files, filenames and tool results, which may contain personal information. The purpose is to perform the development or configuration task you request, within the host's available tools and permissions.</p>
+      <p>The host, its model providers and any tools or services used for your task may process that information. Their privacy policies, account settings and any organization controls apply. The package does not itself receive or store your conversations on a ConfigWard service. A local skill or tool does not make the hosting conversation local.</p>
+    </section>
+
+    <section aria-labelledby="tools">
+      <h2 id="tools">Optional CLI and other tools</h2>
+      <p>The ConfigWard CLI is separate software; installing the skill does not install or run it. When invoked, its analysis commands read selected local inputs and produce diagnostic output. Saved reports can contain filenames, identifiers or other information from those inputs. Review them before sharing.</p>
+      <p>Explicit storage features can keep local records, including a Memory database that is not encrypted. Optional integrations can expose results to an AI host or invoke a separately installed model client. Data passed through those integrations is also subject to the receiving service's practices and your configuration.</p>
+      <p>Consult the <a href="https://github.com/rossell93/configward/blob/main/docs/memory.md">Memory documentation</a> and <a href="https://github.com/rossell93/configward/blob/main/docs/runtime.md">Runtime documentation</a> before using those optional features. The plugin does not establish a separate retention policy for tools you choose to run.</p>
+    </section>
+
+    <section aria-labelledby="website">
+      <h2 id="website">Project website</h2>
+      <p>This site is hosted by GitHub Pages. GitHub states that it logs visitors' IP addresses for security purposes, including visits made without signing in. See <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">GitHub Pages data collection</a> and the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a> for its processing and retention practices.</p>
+      <p>This privacy page contains no scripts, forms, analytics or embedded external resources. Following a link takes you to the linked service, whose own privacy practices apply.</p>
+    </section>
+
+    <section aria-labelledby="support">
+      <h2 id="support">Public support and information you share</h2>
+      <p>You can ask project or privacy questions through <a href="https://github.com/rossell93/configward/issues">ConfigWard GitHub Issues</a>. Issues in this repository are public. Your GitHub username, visible profile information, issue text and any attachments you submit can be seen by GitHub, project maintainers and other visitors. That information is available for discussing your request, investigating a problem and maintaining the project.</p>
+      <p>Use synthetic or redacted examples. Do not post passwords, API keys, private configuration, confidential logs or sensitive personal information. If a question requires a private channel, request one without including the private information in the issue.</p>
+    </section>
+
+    <section aria-labelledby="retention">
+      <h2 id="retention">Retention and your controls</h2>
+      <ul>
+        <li><strong>Conversations and tool services:</strong> retention and deletion depend on the host or service, your account settings and any organization policies. Use those services' controls for access and deletion requests.</li>
+        <li><strong>Local files and records:</strong> you control the reports and stores created in your environment. Copies can also exist in logs, backups or synced folders. Removing an active file or record does not guarantee removal of those copies.</li>
+        <li><strong>GitHub website and support data:</strong> GitHub's retention practices and content controls apply. Public support material can remain accessible in the repository. Use available GitHub editing or deletion controls, or contact <a href="https://support.github.com/">GitHub Support</a> about account or content privacy requests.</li>
+      </ul>
+      <p>The skills-only package has no independent user-data store or automatic deletion schedule. This policy does not promise a fixed retention period or deletion from external services, backups or public copies. Changes to this policy will be reflected in the date above and the repository history.</p>
+    </section>
+  </main>
+  <footer><a href="./">Return to ConfigWard</a> · <a href="https://github.com/rossell93/configward/issues">Public support</a></footer>
+</body>
+</html>
