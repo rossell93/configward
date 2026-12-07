@@ -2,32 +2,90 @@
 
 [Project overview](../README.md) · [Interactive browser demo](https://rossell93.github.io/configward/) · [Changelog](../CHANGELOG.md)
 
-Use the standalone development skill on its own, or add the optional local-first
-Python CLI for configuration checks and supervised workflows. The CLI in this
-checkout is an experimental 0.5.0 development version; the skill and plugin
-have separate versions. Start with a synthetic project and reviewed inputs.
+Choose the component and task you need. The standalone skill is **0.3.0**,
+the development CLI is **0.5.0 alpha**, and the skills-only plugin is **0.1.1**.
+They have separate versions and installation paths. See the
+[recorded CLI release status](installation.md#versions-and-recorded-release-status)
+before applying development examples to an installed package.
 
-## Start here
+To resume development of this repository, read [AGENTS.md](../AGENTS.md), the
+[project handoff](../HANDOFF.md) and the [continuity guide](continuity.md).
+They preserve selected project state, not automatic chat history; verify the
+current revision and ownership before acting.
 
-| Guide | Purpose |
+## Getting started
+
+- [Install and use the skill](agent-integration.md): GitHub and project-local installation, invocation, integrity checks and migration from the legacy skill.
+- [Install the optional CLI](installation.md): source, PyPI, local wheels and troubleshooting.
+- [Package the plugin](plugin-distribution.md): preview, reproducible ZIP, local testing and separate directory submission.
+- [Safe first run](../examples/README.md): synthetic MCP fragments and expected output.
+- [Tool reference and scanner quick start](tools.md): all fifteen unified commands, advanced modules, supported files and exit codes.
+
+## Configuration review and migration
+
+| Guide | Use it for |
 | --- | --- |
-| [Agent integration](agent-integration.md) | Install the standalone skill and verify the project copy |
-| [CLI installation](installation.md) | Install and verify the optional Python engine |
-| [Command reference](tools.md) | Select the appropriate tool and optional dependencies |
-| [Plugin distribution](plugin-distribution.md) | Build and inspect the reproducible skills-only ZIP |
-| [Examples](../examples/README.md) | Try known synthetic inputs |
-| [CI integration](ci-integration.md) | Run the reusable GitHub Action |
+| [MCP compatibility](mcp-compatibility.md) | Discovery scope, supported client formats and limitations |
+| [Doctor](doctor.md) | Finding explanations and conservative repair plans |
+| [Risk](risk.md) | Static MCP risk indicators and review coverage |
+| [Skills](skills.md) | Optional YAML metadata and resource checks |
+| [Conversion](conversion.md) | Supported Claude Code JSON and Codex TOML fragments |
+| [Comparison](compare.md) | Literal cross-client MCP drift, including supported VS Code JSONC |
+| [Migration](migration.md) | Preview and approve a verified portable candidate as a new copy |
+| [Self-Healing](self-healing.md) | Review and export an approved trailing-comma repair |
+| [Learning](learning.md) | Record verified repair examples in explicit project history |
 
-## Capabilities
+## Context and project knowledge
 
-| Area | Guides |
-| --- | --- |
-| Configuration and risk | [Doctor](doctor.md), [Risk](risk.md), [Skills](skills.md), [MCP compatibility](mcp-compatibility.md) |
-| Cross-client portability | [Convert](conversion.md), [Compare](compare.md), [Migrate](migration.md), [MCP server](mcp-server.md) |
-| Context and memory | [Optimize](optimize.md), [Memory](memory.md), [Context Intelligence](context.md) |
-| Planning and advisory execution | [Workflow](workflow.md), [Agents](agents.md), [Router](router.md), [Runtime](runtime.md), [Orchestrator](orchestrator.md), [Assist](assist.md) |
-| Evidence and reporting | [Dashboard](dashboard.md), [Quality Gate](quality-gate.md), [Benchmark](benchmark.md) |
-| Supervised repair | [Self-healing](self-healing.md), [Learning](learning.md) |
+- [Optimize](optimize.md): instruction sizes, repeated paragraphs and approximate token inventory.
+- [Measured token packing](optimize.md#measured-token-packing-development-preview): complete records under a reviewed local tokenizer budget.
+- [Memory](memory.md): an explicit local SQLite notebook and bounded context export.
+- [Semantic retrieval](memory.md#optional-semantic-retrieval-development-preview): optional ranking with a separately selected local model.
+- [Context Intelligence](context.md): task-bound memory retrieval and complete advisory-prompt budgets.
+
+## Workflow and supervised agents
+
+- [Workflow](workflow.md): structured tasks, dependencies, acceptance criteria and recorded evidence.
+- [Agents](agents.md): proposed role assignments, handoffs and user-attested results.
+- [Router](router.md): provider recommendations under caller-declared constraints and budgets.
+- [Runtime](runtime.md): reviewed single, sequential and parallel advisory calls through separately installed external CLIs.
+- [Orchestrator](orchestrator.md): routing, context preparation and combined Runtime approval.
+- [Assist](assist.md): explicit review, reconciliation, repair, advisory and quality goals.
+
+## Reports and evidence
+
+- [Dashboard](dashboard.md): static HTML/JSON diagnostics and explicitly selected result summaries.
+- [Quality Gate](quality-gate.md): revision-bound JUnit evidence and separately controlled policy.
+- [Benchmark](benchmark.md): the 52-case synthetic rule corpus and scoring limits.
+- [Paired agent evaluation](benchmark.md#paired-development-agent-comparison-source-preview): frozen protocols, imported observations and missing-data reporting.
+
+## Integrations
+
+- [Native MCP server](mcp-server.md): five read-only stdio review tools scoped to a selected trusted project; requires the optional MCP extra.
+- [GitHub Actions](ci-integration.md): a pinned integration example.
+- [VS Code extension](../vscode/README.md): open-file diagnostics, the documented VSIX 0.1.1 download and local builds. Its version is independent of the CLI.
+- [Plugin distribution](plugin-distribution.md): the skills-only bundle does not include the CLI or the optional MCP server.
+- [Privacy policy](privacy.html): plugin, website and public support practices.
+
+## Browser demo
+
+The [public checker](https://rossell93.github.io/configward/#playground) and
+[converter](https://rossell93.github.io/configward/#converter) run locally in the
+browser without sending the entered configuration to a server. Use synthetic
+examples, never real credentials. Their supported rules and formats are narrower
+than the Python tools; a clean result does not prove security or compatibility.
+
+From a checkout, serve the existing site locally:
+
+~~~sh
+python -m http.server 8000 --directory docs
+~~~
+
+Open `http://localhost:8000`. The checker rejects duplicate keys and offers an
+explicit editor-JSONC switch. The converter rejects unsupported TOML syntax and
+incompatible fields rather than silently dropping settings. Its output is a
+fragment, not a replacement for existing configuration. See the
+[conversion guide](conversion.md#browser-preview) for the exact subset.
 
 ## Repository map
 
@@ -46,11 +104,25 @@ have separate versions. Start with a synthetic project and reviewed inputs.
 | [`pyproject.toml`](../pyproject.toml), [`MANIFEST.in`](../MANIFEST.in) | Python packaging contracts |
 | [`plugin.json`](../plugin.json), [`action.yml`](../action.yml) | Portable plugin and reusable Action metadata |
 
-## Development and trust boundaries
+## Project and evaluation
 
-See [Contributing](../CONTRIBUTING.md) for the test commands and
-[Security](../SECURITY.md) for reporting vulnerabilities. Follow the separate
-[publishing guide](../PUBLISHING.md) for releases. A successful local check,
-package build or synthetic benchmark does not establish native skill discovery,
-security guarantees, publication approval or superiority over other agents.
-Never paste real credentials into the browser demo or public issues.
+[Changelog](../CHANGELOG.md) · [Contributing and local checks](../CONTRIBUTING.md) ·
+[Security policy](../SECURITY.md) · [Publishing guide](../PUBLISHING.md) ·
+[MIT license](../LICENSE)
+
+The documented [paired MCP maintenance pilot](../bench/pilot-01/README.md)
+retains frozen tasks, submissions and automated grading. The
+[competitive study kit](../bench/competitive-01/README.md) defines a four-arm
+comparison of baseline Codex, ConfigWard, Superpowers and ECC, with pinned
+revisions, balanced trial cells and frozen graders. The repository's documented
+status distinguishes the completed paired pilot from the competitive design;
+it does not report live competitive results or establish general superiority.
+
+The roadmap includes versioned per-client schemas, richer skill validation,
+broader cross-client compatibility and migration guidance, and additional
+synthetic fixtures. Existing implementations and their present limits are
+documented in the guides above; roadmap items are not delivered capabilities.
+
+Share reproducible feedback in the [early-adopter issue](https://github.com/rossell93/configward/issues/1)
+using the smallest synthetic sample. Do not include private configuration or
+credentials. Follow the security policy for vulnerability reports.

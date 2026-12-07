@@ -9,6 +9,16 @@ Thanks for helping improve ConfigWard! Beginners and experienced contributors ar
 3. Use a minimal synthetic configuration; never include private files, credentials or customer data.
 4. Fork the repository, create a focused branch, and open a pull request describing the change.
 
+See the [documentation index](docs/README.md) for the relevant component guide,
+the [changelog](CHANGELOG.md) for recorded changes, and the
+[roadmap and evaluation notes](docs/README.md#project-and-evaluation) for project
+context. Skill, CLI, plugin and extension versions are independent.
+
+For repository work, read [AGENTS.md](AGENTS.md), the current
+[project handoff](HANDOFF.md) and the [continuity procedure](docs/continuity.md).
+Treat the handoff as dated context, verify current state and coordinate shared
+files before editing.
+
 ## Local checks
 
 Use Python 3.11 or newer. From a checkout:
@@ -28,6 +38,26 @@ repository root; to run just one Python module, use for example
 run `node --test tests/checker.test.cjs tests/converter.test.cjs`.
 The [documentation index](docs/README.md) explains the repository layout.
 
-Add a regression test for new checks or bug fixes. Keep the tool read-only and dependency-light. Do not execute discovered commands or print matched secret values. Explain any compatibility limitations. Avoid unrelated formatting changes.
+The [VS Code extension guide](vscode/README.md) documents its separate checks
+and package build. Report the checks actually run and any remaining limits;
+do not treat a recorded workflow phase as evidence that tests executed.
 
-Security vulnerabilities should follow [SECURITY.md](SECURITY.md). Contributions are licensed under MIT.
+Add a regression test for new checks or bug fixes. Keep analysis read-only and
+dependency-light; preserve the explicit approval boundaries of write and
+runtime features. Do not execute discovered commands or print matched secret
+values. Explain any compatibility limitations. Avoid unrelated formatting changes.
+
+## Documentation changes
+
+Keep the root README focused on choosing and starting the skill or optional
+CLI. Add detailed behavior to the relevant guide and link it from
+[docs/README.md](docs/README.md). Preserve existing guide paths and public site
+URLs, including the browser demo fragments and privacy policy.
+
+Describe development versions separately from published packages. Retain the
+limits of synthetic tests and supervised agent features; do not imply improved
+model performance or current publication status without supporting evidence.
+
+Security vulnerabilities should follow [SECURITY.md](SECURITY.md). Release
+instructions are in [PUBLISHING.md](PUBLISHING.md). Contributions are licensed
+under MIT.

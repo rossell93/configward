@@ -9,6 +9,7 @@ import tempfile
 
 REQUIRED = {
     "pyproject.toml", "configward.py", "action_runner.py",
+    "AGENTS.md", "HANDOFF.md", "docs/continuity.md", "docs/README.md",
     "configward_benchmark_data/corpus.json", "tests/__init__.py", "tests/jsonc-cases.json",
     "tests/risk-cases.json", "examples/portable/.mcp.json",
     "examples/portable/.codex/config.toml", "tests/test_configward_dispatch.py",
