@@ -140,3 +140,39 @@ actual import resolution, bytecode, optional dependencies, authenticity or gener
 security. It does not install or update a native agent skill. For that separate
 component, see [skill installation integrity](agent-integration.md#read-only-installation-integrity-check)
 and [plugin distribution](plugin-distribution.md).
+
+## Save and resolve an explicit engine selection
+
+Keep reviewed environments side by side. After staging and testing one, use
+`select_engine.py` from a trusted source tree to preview a selection, then
+save it under a new record name outside the selected environment:
+
+~~~sh
+python -I -B scripts/select_engine.py preview .venv-reviewed
+python -I -B scripts/select_engine.py save .venv-reviewed reviewed.json --approve APPROVAL_SHA256
+python -I -B scripts/select_engine.py resolve reviewed.json
+~~~
+
+Replace `APPROVAL_SHA256` with the digest from the preview you reviewed.
+The record binds the absolute environment and launcher paths, Python minor
+version, reviewed core fingerprint, launcher bytes and `pyvenv.cfg` bytes.
+The save operation repeats the preview and refuses stale approvals and existing
+record paths. Resolution checks the record and repeats the byte comparison;
+a missing, changed or linked required file prevents successful resolution.
+
+For an update, stage and test a separate environment and save another record.
+Choose that record when resolving the launcher. To return to the previous
+environment, resolve the earlier record again, with its own reviewed source.
+If the selected installation belongs to a different source revision, pass
+`--source /path/to/reviewed/source` before the subcommand. Keep that source
+available and use the same Python minor version and a supported local venv
+layout. Records are local to the host and include private absolute paths;
+do not publish them. The digest is a review binding, not a signature.
+
+The resolved JSON gives a launcher path to use explicitly. This mechanism
+never executes a launcher, updates a mutable global alias, modifies `PATH`,
+installs packages or switches a client automatically. It does not prove that
+the launcher invokes the expected interpreter, or verify dependencies,
+bytecode, installed metadata or the entire environment. Use trusted stable
+sources, environments, records and directory ancestors. This is not a
+race-resistant filesystem sandbox or permission to run untrusted code.
