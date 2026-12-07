@@ -1,13 +1,17 @@
 """Regression tests for the standalone cross-platform CLI installer."""
 
+import base64
 import contextlib
+import csv
 import hashlib
 import io
 import os
 from pathlib import Path
 import subprocess
 import sys
+import sysconfig
 import tempfile
+import tomllib
 import unittest
 from unittest.mock import patch
 import zipfile
@@ -85,6 +89,100 @@ class InstallerTests(unittest.TestCase):
             with self.subTest(args=args):
                 self.assertEqual(self.cli("--dry-run", "--dest", self.dest, *args).returncode, 2)
                 self.assertFalse(self.dest.exists())
+
+    def make_reviewed_wheel(self, *, changed=False):
+        source = install.SOURCE
+        project = tomllib.loads((source / "pyproject.toml").read_text(encoding="utf-8"))
+        paths = [name + ".py" for name in project["tool"]["setuptools"]["py-modules"]]
+        paths += ["configward_benchmark_data/__init__.py", "configward_benchmark_data/corpus.json"]
+        payload = {name: (source / name).read_bytes() for name in paths}
+        self.wheel = self.root / "rossellforge_configward-0.5.0-py3-none-any.whl"
+        prefix = "rossellforge_configward-0.5.0.dist-info/"
+        members = dict(payload)
+        if changed:
+            members["configward.py"] += b"\n# Different source\n"
+        members.update({
+            prefix + "METADATA": b"Metadata-Version: 2.4\nName: rossellforge-configward\nVersion: 0.5.0\n\n",
+            prefix + "WHEEL": b"Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n\n",
+            prefix + "entry_points.txt": ("[console_scripts]\n" + "".join(
+                f"{name} = {entry}\n" for name, entry in project["project"]["scripts"].items())).encode("utf-8"),
+        })
+        record = io.StringIO(newline="")
+        writer = csv.writer(record, lineterminator="\n")
+        for name, data in members.items():
+            digest = base64.urlsafe_b64encode(hashlib.sha256(data).digest()).decode("ascii").rstrip("=")
+            writer.writerow((name, "sha256=" + digest, str(len(data))))
+        writer.writerow((prefix + "RECORD", "", ""))
+        members[prefix + "RECORD"] = record.getvalue().encode("utf-8")
+        with zipfile.ZipFile(self.wheel, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            for name, data in members.items():
+                archive.writestr(name, data)
+        return hashlib.sha256(self.wheel.read_bytes()).hexdigest(), payload
+
+    def test_verify_source_preview_requires_digest_and_exact_payload(self):
+        digest, _ = self.make_reviewed_wheel()
+        for args in (("--verify-source",), ("--verify-source", "--wheel", self.wheel)):
+            with self.subTest(args=args):
+                result = self.cli("--dry-run", "--dest", self.dest, *args)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertFalse(self.dest.exists())
+        result = self.cli("--verify-source", "--dry-run", "--dest", self.dest,
+                          "--wheel", self.wheel, "--sha256", digest)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Reviewed engine payload:", result.stdout)
+        self.assertFalse(self.dest.exists())
+        digest, _ = self.make_reviewed_wheel(changed=True)
+        result = self.cli("--verify-source", "--dest", self.dest,
+                          "--wheel", self.wheel, "--sha256", digest)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertFalse(self.dest.exists())
+
+    def test_verify_source_checks_private_snapshot_and_installed_bytes_before_launcher(self):
+        digest, payload = self.make_reviewed_wheel()
+        previous = self.root / "previous"
+        previous.mkdir()
+        marker = previous / "personalization"
+        marker.write_bytes(b"keep")
+        site = Path(sysconfig.get_path("purelib", scheme="venv",
+                                       vars={"base": str(self.dest), "platbase": str(self.dest)}))
+        args = ["--verify-source", "--dest", str(self.dest), "--wheel", str(self.wheel), "--sha256", digest]
+        def stage(*argv, cwd, env, capture=False):
+            if "venv" in argv:
+                self.wheel.write_bytes(b"changed after review")
+                return
+            self.assertIn("pip", argv)
+            self.assertIn("--no-index", argv)
+            self.assertIn("--no-deps", argv)
+            self.assertEqual(hashlib.sha256(Path(argv[-1]).read_bytes()).hexdigest(), digest)
+            for name, data in payload.items():
+                path = site / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+        with patch.object(install, "_run", side_effect=stage), \
+             patch.object(install, "_verify", return_value="0.5.0") as verify, \
+             contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(install.main(args), 0)
+        verify.assert_called_once()
+        self.assertIn("Verified installed engine payload:", output.getvalue())
+        self.assertEqual(marker.read_bytes(), b"keep")
+        self.assertTrue(self.dest.is_dir())
+
+    def test_verify_source_rejects_post_install_drift_without_running_launcher(self):
+        digest, _ = self.make_reviewed_wheel()
+        site = Path(sysconfig.get_path("purelib", scheme="venv",
+                                       vars={"base": str(self.dest), "platbase": str(self.dest)}))
+        def stage(*argv, cwd, env, capture=False):
+            if "pip" in argv:
+                site.mkdir(parents=True)
+                (site / "configward.py").write_bytes(b"wrong")
+        with patch.object(install, "_run", side_effect=stage), \
+             patch.object(install, "_verify", side_effect=AssertionError("ran before check")) as verify, \
+             contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            code = install.main(["--verify-source", "--dest", str(self.dest),
+                                 "--wheel", str(self.wheel), "--sha256", digest])
+        self.assertEqual(code, 2)
+        verify.assert_not_called()
+        self.assertFalse(self.dest.exists())
 
     def test_existing_destinations_are_preserved(self):
         empty = self.root / "empty"

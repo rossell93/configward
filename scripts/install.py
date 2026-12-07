@@ -6,9 +6,11 @@ import hashlib
 import os
 from pathlib import Path
 import re
+import runpy
 import shutil
 import subprocess
 import sys
+import sysconfig
 import tempfile
 import zipfile
 
@@ -108,11 +110,33 @@ def _verify(python, launcher, wheel_version, *, cwd, env):
     return version
 
 
-def install(dest, *, wheel=None, sha256=None, dry_run=False):
+def _reviewed_wheel(checker, path, sha256):
+    report = checker["compare_wheel"](path, sha256=sha256, source=SOURCE)
+    if report["status"] != "exact" or not report["record_verified"] or not report["entry_points_verified"]:
+        raise InstallError("Wheel does not match the reviewed engine source and metadata.")
+    return report["actual_sha256"]
+
+
+def _reviewed_installation(checker, dest, fingerprint):
+    # Use the trusted host's venv layout, without running the new launcher.
+    site = Path(sysconfig.get_path("purelib", scheme="venv",
+                                  vars={"base": str(dest), "platbase": str(dest)}))
+    if not site.resolve().is_relative_to(dest):
+        raise InstallError("Installed package directory is outside the new environment.")
+    report = checker["compare"](site, source=SOURCE)
+    if report["status"] != "exact" or report["actual_sha256"] != fingerprint:
+        raise InstallError("Installed engine differs from the preflight payload.")
+
+
+def install(dest, *, wheel=None, sha256=None, dry_run=False, verify_source=False):
     if sys.version_info < (3, 11):
         raise InstallError("ConfigWard requires Python 3.11 or newer.")
     if sha256 is not None and (wheel is None or not re.fullmatch("[a-fA-F0-9]{64}", sha256)):
         raise InstallError("Use --sha256 with --wheel and a 64-digit hexadecimal SHA-256 digest.")
+    if verify_source and (wheel is None or sha256 is None):
+        raise InstallError("--verify-source requires a local --wheel and reviewed --sha256.")
+    # Load only the checker alongside this reviewed script, even under python -I.
+    checker = runpy.run_path(str(SOURCE / "scripts/check_engine.py")) if verify_source else None
     dest = _destination(dest)
     bindir = dest / ("Scripts" if os.name == "nt" else "bin")
     python = bindir / ("python.exe" if os.name == "nt" else "python")
@@ -125,6 +149,9 @@ def install(dest, *, wheel=None, sha256=None, dry_run=False):
             raise InstallError("Choose an existing local ConfigWard wheel.")
     if dry_run:
         if wheel is not None:
+            if checker is not None:
+                fingerprint = _reviewed_wheel(checker, wheel, sha256)
+                print(f"Reviewed engine payload: {fingerprint}")
             _check_wheel(wheel, sha256)
         print(f"Would install from {wheel or SOURCE}\nEnvironment: {dest}\nLauncher: {launcher}")
         return
@@ -134,10 +161,18 @@ def install(dest, *, wheel=None, sha256=None, dry_run=False):
         work = Path(scratch)
         artifact = SOURCE
         wheel_version = None
+        fingerprint = None
         if wheel is not None:
             # Install the same private snapshot whose metadata and digest we checked.
             artifact = work / wheel.name
-            shutil.copyfile(wheel, artifact)
+            if checker is not None:
+                data = checker["_read_regular"](wheel, max_bytes=checker["MAX_WHEEL_BYTES"])
+                if data is None:
+                    raise InstallError("The selected wheel is missing.")
+                artifact.write_bytes(data)
+                fingerprint = _reviewed_wheel(checker, artifact, sha256)
+            else:
+                shutil.copyfile(wheel, artifact)
             wheel_version = _check_wheel(artifact, sha256)
         # Venv launchers embed absolute paths. Reserve and build at the final name.
         dest.mkdir(mode=0o700)
@@ -149,11 +184,15 @@ def install(dest, *, wheel=None, sha256=None, dry_run=False):
                 options.append("--no-index")
             _run(python, "-I", "-m", "pip", "--isolated", "--disable-pip-version-check",
                  "--no-input", "--no-cache-dir", "install", *options, str(artifact), cwd=work, env=env)
+            if checker is not None:
+                _reviewed_installation(checker, dest, fingerprint)
             version = _verify(python, launcher, wheel_version, cwd=work, env=env)
         except BaseException:
             if os.path.lexists(dest) and os.path.samestat(owned, dest.lstat()):
                 shutil.rmtree(dest)
             raise
+    if checker is not None:
+        print(f"Verified installed engine payload: {fingerprint}")
     print(f"Installed ConfigWard {version} from {wheel or SOURCE}\nLauncher: {launcher}")
 
 
@@ -163,10 +202,13 @@ def main(argv=None):
                         help="New environment under an existing directory (default: .venv)")
     parser.add_argument("--wheel", type=Path, help="Install a trusted local ConfigWard wheel offline")
     parser.add_argument("--sha256", help="Expected digest of the selected wheel")
+    parser.add_argument("--verify-source", action="store_true",
+                        help="Require exact reviewed wheel and installed core payload (requires --wheel and --sha256)")
     parser.add_argument("--dry-run", action="store_true", help="Check inputs and display the planned installation")
     args = parser.parse_args(argv)
     try:
-        install(args.dest, wheel=args.wheel, sha256=args.sha256, dry_run=args.dry_run)
+        install(args.dest, wheel=args.wheel, sha256=args.sha256, dry_run=args.dry_run,
+                verify_source=args.verify_source)
     except (ValueError, OSError, RuntimeError, zipfile.BadZipFile, subprocess.CalledProcessError) as exc:
         print(f"ConfigWard installation failed: {exc}", file=sys.stderr)
         return 2

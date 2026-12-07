@@ -96,6 +96,30 @@ consistency checks above. It is not a
 signature, full wheel validation, installability check or authorization to
 run code. Supply the same independently reviewed digest to the installer.
 
+## Stage a verified installation in one command
+
+From the reviewed source directory, the installer can enforce the same checks
+with its optional `--verify-source` flag. Supply a trusted local wheel and
+its independently reviewed digest, and choose a new destination:
+
+~~~sh
+python -I -B scripts/install.py --verify-source --wheel rossellforge_configward-0.5.0-py3-none-any.whl --sha256 EXPECTED_64_HEX_DIGITS --dest .venv-reviewed --dry-run
+~~~
+
+The preview checks the candidate without creating the destination. Remove
+`--dry-run` only when ready to stage the reviewed wheel. The installer takes
+a bounded private copy, runs the full wheel preflight before creating the
+environment, installs that exact copy offline without dependencies, and
+requires the installed core fingerprint to match the preflight fingerprint
+before the usual launcher checks. If installation or verification fails, the
+existing cleanup applies to the newly created environment only. The previous
+installation and its launcher remain untouched. Existing destinations are
+refused; nothing changes which executable the host selects. The new path is
+printed on success. Use a trusted and stable source and filesystem, and a
+standard supported venv layout; this is not a security sandbox, full installed
+metadata check, or authorization to switch environments. The existing installer
+behavior is unchanged without the flag.
+
 ## If the installation differs
 
 1. Review the report and preserve the existing environment and any local
