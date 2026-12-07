@@ -36,8 +36,13 @@ Only exactly matching eligible paragraphs of at least 80 characters and
 12 whitespace-separated words are grouped. Newline separators within a
 paragraph are normalized to LF; other text is not rewritten or normalized.
 A limited Markdown filter excludes code fences, metadata at the start of
-a document, and blocks containing recognized structural syntax. This is
-not a full Markdown parser or semantic duplicate detector.
+a document, standalone HTML comment blocks (opening at the start of a
+line, ignoring indentation), and blocks containing recognized structural
+syntax. Comment bodies are excluded from duplicate candidates even when they
+contain blank lines or fence-like text. An unclosed standalone comment is
+excluded through the end of the document. These bytes still count toward
+instruction size; this filter is not a full Markdown parser or semantic
+duplicate detector.
 
 Each group reports file and line ranges, without displaying the paragraph
 or its internal digest. Within-file redundant bytes count occurrences
