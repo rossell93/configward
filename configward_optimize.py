@@ -72,6 +72,7 @@ def _paragraphs(content, is_skill):
     elif is_skill:
         return
     fence = None
+    comment_open = False
     block = []
     first = 0
     excluded = False
@@ -90,13 +91,26 @@ def _paragraphs(content, is_skill):
             if marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence) and not marker[2].strip():
                 fence = None
             continue
-        if marker:
+        if marker and not comment_open:
             item = candidate()
             if item is not None:
                 yield item
             block, excluded = [], False
             fence = marker[1]
             continue
+        # A standalone HTML comment may contain blank lines and fence-like
+        # text. Keep its state independently of paragraph boundaries. Do not
+        # interpret comment markers in fenced code or arbitrary inline HTML.
+        comment_line = comment_open or line.lstrip(" \t").startswith("<!--")
+        if comment_line:
+            offset = 0
+            while True:
+                delimiter = "-->" if comment_open else "<!--"
+                position = line.find(delimiter, offset)
+                if position < 0:
+                    break
+                comment_open = not comment_open
+                offset = position + len(delimiter)
         if not line.strip():
             item = candidate()
             if item is not None:
@@ -106,7 +120,7 @@ def _paragraphs(content, is_skill):
         if not block:
             first = number
         block.append(line)
-        if (line[0].isspace() or STRUCTURAL.match(line) or
+        if (comment_line or line[0].isspace() or STRUCTURAL.match(line) or
                 any(symbol in line for symbol in ("\x60", "<", ">", "|", "[", "]", "\\"))):
             excluded = True
     item = candidate()
