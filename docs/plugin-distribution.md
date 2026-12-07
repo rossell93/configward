@@ -1,7 +1,7 @@
 # Package ConfigWard as a plugin
 
 ConfigWard has a portable Agent Plugins manifest at [`plugin.json`](../plugin.json).
-The initial plugin package is **0.1.0** and contains the existing **0.3.0**
+The plugin package is **0.1.1** and contains the existing **0.3.0**
 skill. These versions are separate from the optional **0.5.0** CLI. The plugin
 contains instructions, references and branding; it does not bundle an MCP
 server, lifecycle hooks, the CLI, credentials or a package installer.
@@ -18,12 +18,12 @@ directory. Python 3.11 or later is sufficient; no third-party package or
 network connection is required. Preview without writing, then create the ZIP:
 
 ~~~sh
-python scripts/package_plugin.py --output /existing/output/configward-plugin-0.1.0.zip
-python scripts/package_plugin.py --output /existing/output/configward-plugin-0.1.0.zip --apply
+python scripts/package_plugin.py --output /existing/output/configward-plugin-0.1.1.zip
+python scripts/package_plugin.py --output /existing/output/configward-plugin-0.1.1.zip --apply
 ~~~
 
 Quote paths containing spaces. On Windows, use an appropriate path such as
-`C:/work/output/configward-plugin-0.1.0.zip`. The command refuses an existing
+`C:/work/output/configward-plugin-0.1.1.zip`. The command refuses an existing
 destination rather than replacing it. The JSON report includes archive size,
 SHA-256 and the paths and hashes of its seven entries:
 
@@ -79,6 +79,13 @@ and checked separately before attributing diagnostic results to it.
 
 ## Public directory submission
 
+The listing links the published [privacy policy](https://rossell93.github.io/configward/privacy.html)
+and [support channel](https://github.com/rossell93/configward/issues). Review the
+policy against the actual package and support practices before submitting.
+OpenAI's privacy-policy requirement also applies to skills-only plugins;
+an optional metadata field is not an exemption from the guidelines. Verify
+that the linked page is publicly reachable before uploading the ZIP.
+
 The intended publishing flow is:
 
 1. Review the exact built archive and choose the owning organization/project
@@ -98,7 +105,8 @@ itself, or register a service. If a future version needs an MCP connection,
 review the platform's migration requirements before choosing a submission
 path; adding MCP to an existing skills-only publication is currently restricted.
 
-Official references, reviewed 2026-12-06:
+Official references, reviewed 2026-12-07:
 [package format](https://developers.openai.com/plugins/build/plugins),
 [submission and metadata](https://developers.openai.com/plugins/deploy/submission),
+[plugin guidelines](https://developers.openai.com/plugins/plugin-guidelines),
 [Agent Plugins schema](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json).
