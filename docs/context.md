@@ -41,10 +41,13 @@ Options:
   directory. Install the separate semantic extra when needed. The
   embedding threshold is set by `--min-score` (default 0.25).
 
-The default lexical ranking uses Unicode case-folded word/number
-tokens, prioritizing an exact normalized phrase, then distinct term
-overlap and title overlap. It is not language-specific stemming or
-a relevance guarantee. With a local embedding model, reciprocal rank
+The default lexical ranking uses canonically normalized (Unicode NFC),
+case-folded word/number tokens, prioritizing an exact normalized phrase,
+then distinct term overlap and title overlap. Canonically equivalent
+spellings match, but accents are not stripped and compatibility
+characters are not folded by normalization. Stored records, exact
+record deduplication and serialized payloads retain the original text.
+It is not language-specific stemming or a relevance guarantee. With a local embedding model, reciprocal rank
 fusion combines lexical and semantic ranks. The scorer uses the same
 bounded local semantic engine documented in [Memory](memory.md).
 No automatic model download or network call is requested.
