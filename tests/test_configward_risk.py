@@ -9,7 +9,7 @@ from unittest.mock import patch
 from configward_risk import RULES, main, review
 
 
-CASES = json.loads((Path(__file__).parent / "tests" / "risk-cases.json").read_text(encoding="utf-8"))
+CASES = json.loads((Path(__file__).resolve().parent / "risk-cases.json").read_text(encoding="utf-8"))
 
 
 class RiskTests(unittest.TestCase):

@@ -1,4 +1,4 @@
-"""Preview or build a local, reproducible ConfigWard skills-only plugin ZIP."""
+"""Preview, build or verify a local, reproducible ConfigWard skills-only plugin ZIP."""
 
 import argparse
 import hashlib
@@ -21,6 +21,8 @@ SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
 ICON = "docs/logo.svg"
 SKILL_PREFIX = "skills/" + install_skill.NAME + "/"
 ZIP_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
+# Seven 64,000-byte resources plus deterministic ZIP headers.
+MAX_ARCHIVE_BYTES = 512_000
 NON_SKILL_COMPONENTS = frozenset({
     "hooks", "mcpServers", "mcp_servers", "mcp", "apps", "commands",
     "lspServers", "lsp_servers",
@@ -169,18 +171,59 @@ def package(output, *, apply=False, root=ROOT):
         raise PackageError("Could not access the selected local package paths.") from None
 
 
+def verify(archive_path, *, root=ROOT):
+    """Compare a candidate's complete bytes with a freshly built reference.
+
+    Never parse or extract the candidate as a ZIP; only trusted source
+    resources are used to construct the expected bytes.
+    """
+    try:
+        selected = Path(archive_path).absolute()
+        _directory_path(selected.parent)
+        info = install_skill._info(selected)
+        if info is None or install_skill._linked(info) or not stat.S_ISREG(info.st_mode):
+            raise PackageError("Expected an existing regular plugin archive; linked inputs are refused.")
+        expected = _archive(_payload(Path(root).absolute()))
+        if len(expected) > MAX_ARCHIVE_BYTES:
+            raise PackageError("Reference archive exceeds the verification byte limit.")
+        with selected.open("rb") as stream:
+            actual = stream.read(MAX_ARCHIVE_BYTES + 1)
+        if len(actual) > MAX_ARCHIVE_BYTES:
+            raise PackageError("Plugin archive exceeds the verification byte limit.")
+        return {
+            "status": "exact" if actual == expected else "mismatch",
+            "expected_bytes": len(expected),
+            "actual_bytes": len(actual),
+            "expected_sha256": hashlib.sha256(expected).hexdigest(),
+            "actual_sha256": hashlib.sha256(actual).hexdigest(),
+            "notice": "Read-only byte comparison against the selected checkout; no extraction, "
+                      "installation, authentication or publication is performed.",
+        }
+    except install_skill.InstallError as error:
+        raise PackageError(str(error)) from None
+    except (OSError, RuntimeError):
+        raise PackageError("Could not access the selected local package paths.") from None
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, required=True, help="New ZIP in an existing trusted directory")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--output", type=Path, help="New ZIP in an existing trusted directory")
+    mode.add_argument("--check", type=Path, help="Compare an existing ZIP without writing")
     parser.add_argument("--apply", action="store_true", help="Create the ZIP; default is preview only")
     args = parser.parse_args(argv)
+    if args.check is not None and args.apply:
+        parser.error("--apply requires --output and cannot be used with --check")
     try:
-        report = package(args.output, apply=args.apply, root=ROOT)
+        if args.check is not None:
+            report = verify(args.check, root=ROOT)
+        else:
+            report = package(args.output, apply=args.apply, root=ROOT)
     except PackageError as error:
         print("Plugin packager: " + str(error), file=sys.stderr)
         return 2
     print(json.dumps(report, ensure_ascii=True, indent=2))
-    return 0
+    return 1 if report["status"] == "mismatch" else 0
 
 
 if __name__ == "__main__":

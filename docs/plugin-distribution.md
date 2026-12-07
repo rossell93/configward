@@ -53,6 +53,36 @@ The GitHub Actions Tests workflow builds the ZIP and retains it with its JSON
 report in the `configward-plugin-package` artifact. Select the workflow run
 for the exact reviewed commit. These are CI artifacts, not directory releases.
 
+## Verify an existing ZIP offline
+
+From the reviewed checkout that should have produced the package, run:
+
+~~~sh
+python scripts/package_plugin.py --check /existing/output/configward-plugin-0.1.1.zip
+~~~
+
+The verifier reconstructs the deterministic reference ZIP in memory and
+compares its complete bytes with the selected file. It reports both SHA-256
+hashes and byte counts. It never interprets or extracts the candidate archive,
+installs a plugin, overwrites files, or contacts a network service.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Exact bytes match the reference ZIP |
+| 1 | Complete candidate bytes differ from the reference |
+| 2 | Invalid input or incomplete verification |
+
+An archive with equivalent contents but different ZIP metadata, compression
+or trailing data does not match. The reference uses the same CRLF-to-LF
+normalization as the builder. Both the candidate and reference are limited to
+512,000 bytes. Missing, linked or nonregular candidates and inaccessible or
+invalid source inputs are refused. Do not combine `--check` with `--output`
+or `--apply`.
+
+An exact match proves agreement with the selected reviewed checkout, not
+publisher identity, safety, native client discovery or directory approval.
+Use trusted local paths that are not being modified concurrently.
+
 ## Inspect and test before submitting
 
 Inspect the ZIP entries, manifest, complete skill and its references. Extract
