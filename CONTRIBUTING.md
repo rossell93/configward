@@ -47,6 +47,21 @@ dependency-light; preserve the explicit approval boundaries of write and
 runtime features. Do not execute discovered commands or print matched secret
 values. Explain any compatibility limitations. Avoid unrelated formatting changes.
 
+## CI platforms and architecture
+
+The Tests workflow runs Python 3.11, 3.12 and 3.13 on Linux, Windows and
+macOS, plus the action smoke checks and separate browser, package and
+extension jobs. macOS uses the supported `macos-26-intel` x64 runner.
+See [GitHub's standard runner labels](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for-public-repositories).
+
+This changes macOS coverage from the ARM64 `macos-latest` runner to Intel.
+On 2026-12-07, two attempts of the organization PR's CI could not acquire
+ARM runners for Python 3.11 and action-smoke; those jobs were cancelled
+without executing steps. The test commands, Python versions, thresholds and
+job count are retained. Successful Intel checks do not prove Apple Silicon
+compatibility. Complete native ARM validation remains a follow-up when
+runner capacity permits, including those two unexecuted checks.
+
 ## Documentation changes
 
 Keep the root README focused on choosing and starting the skill or optional

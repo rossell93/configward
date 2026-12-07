@@ -1,6 +1,6 @@
 # ConfigWard project handoff
 
-Observed: **2026-12-07 17:27 UTC**. Repository:
+Observed: **2026-12-07 18:03 UTC**. Repository:
 [rossell93/configward](https://github.com/rossell93/configward).
 Observed main: `868aee72917c688f98f77b9ab5cd403af335b4cf`.
 Recheck live state before acting; this record is not a lock or new permission.
@@ -85,6 +85,14 @@ for independent changes and reconcile shared files before integration.
   update already installed skill copies or add automatic cross-chat syncing.
 - Old-branch cleanup has an audit only; branch deletion and main protection
   are not completed. Preserve active task, release and study branches.
+- [PR 61](https://github.com/rossell93/configward/pull/61) contains this
+  organization work. Its first two CI attempts had 13 successful jobs;
+  macOS ARM/Python 3.11 and action-smoke were cancelled without runners.
+  CI now selects `macos-26-intel` for the same macOS jobs and Python versions.
+  All commands and thresholds remain. This changes architecture coverage:
+  full native ARM validation remains pending. See
+  [CI coverage](CONTRIBUTING.md#ci-platforms-and-architecture). Check the
+  new revision's complete CI before merging; old results do not validate it.
 - Moving the engine to `src/` is a separate compatibility project. It needs
   an import, entry-point and installation migration plan; it is not part of
   the test/documentation reorganization.
