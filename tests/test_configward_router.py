@@ -2,6 +2,7 @@
 import contextlib
 import copy
 import io
+from itertools import product
 import json
 from pathlib import Path
 import sys
@@ -9,6 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import configward_agents as agents
 import configward_router as router
 import configward_runtime as runtime
 import configward_workflow as workflow
@@ -152,6 +154,86 @@ class RouterTests(unittest.TestCase):
                                              "timeout-exceeds-batch-budget"]
                             for c in result["tasks"][0]["candidates"]))
         self.assertEqual(result["estimated_cost_usd_micros"], 0)
+
+    def test_three_advisory_tasks_match_reference_budget_frontier(self):
+        # The fourth task is ready but requires manual implementation.
+        for identifier in ("task-2", "task-3", "task-4"):
+            self.add_task(identifier)
+        for task, phases in (("task-2", ("plan", "implement", "check")),
+                             ("task-3", ("plan", "implement", "check", "review")),
+                             ("task-4", ("plan",))):
+            for phase in phases:
+                self.plan = workflow.record(self.plan, task, phase, "Synthetic evidence.")
+        ids = ("task-1", "task-2", "task-3", "task-4")
+        tickets = {task: agents.handoff(self.plan, task)["ticket"] for task in ids}
+        # Costs, latencies and timeouts deliberately favor different providers.
+        self.policy["profiles"][0]["timeout_seconds"] = 60
+        profiles = {p["provider"]: p for p in self.policy["profiles"]}
+        metrics = {name: (p["estimated_cost_usd_micros"], p["estimated_latency_ms"],
+                          p["timeout_seconds"]) for name, p in profiles.items()}
+        metrics[None] = (0, 0, 0)
+
+        def reference(order, allowed, budget, timeout, objective):
+            # Enumerate independently from the router's candidate filtering.
+            # Retain ties stage by stage instead of using its comparison key.
+            feasible = []
+            for assignment in product(*[(None, *allowed[t]) for t in order]):
+                totals = tuple(sum(metrics[p][i] for p in assignment) for i in range(3))
+                if totals[0] <= budget and totals[2] <= timeout:
+                    feasible.append((assignment, totals))
+            criteria = [lambda x: -sum(p is not None for p in x[0])]
+            criteria.extend(lambda x, i=i: x[0][i] is None for i in range(len(order)))
+            criteria.extend(lambda x, i=i: x[1][i]
+                            for i in ((0, 1, 2) if objective == "min-cost" else (1, 0, 2)))
+            for criterion in criteria:
+                optimum = min(map(criterion, feasible))
+                feasible = [row for row in feasible if criterion(row) == optimum]
+            return min(feasible, key=lambda x: tuple(p or "" for p in x[0]))
+
+        both = ("claude", "codex")
+        scenarios = (
+            ({}, {t: both for t in ids[:3]}),
+            ({"task-2": {"risk": "high"}},
+             {"task-1": both, "task-2": ("codex",), "task-3": both}),
+            ({"task-3": {"allow_external_model": False}},
+             {"task-1": both, "task-2": both, "task-3": ()}),
+            ({"task-1": {"context_bytes": 9000}, "task-2": {"complexity": "high"}},
+             {"task-1": ("codex",), "task-2": ("codex",), "task-3": both}),
+        )
+        before = copy.deepcopy(self.plan)
+        count = 0
+        with patch("subprocess.Popen", side_effect=AssertionError("Process launched")), \
+             patch("socket.getaddrinfo", side_effect=AssertionError("Network requested")):
+            for (overrides, allowed), order, objective, budget, timeout in product(
+                    scenarios, (ids, ids[::-1], (ids[2], ids[0], ids[3], ids[1])),
+                    ("min-cost", "min-latency"), (0, 99, 100, 300, 500, 900),
+                    (59, 60, 120, 180, 360)):
+                allowed = {**allowed, "task-4": ()}
+                self.request["tasks"] = [self.requirement(t, **overrides.get(t, {}))
+                                         for t in order]
+                self.policy.update(objective=objective, max_estimated_cost_usd_micros=budget,
+                                   max_total_timeout_seconds=timeout)
+                with self.subTest(order=order, objective=objective, budget=budget,
+                                  timeout=timeout, overrides=overrides):
+                    expected, totals = reference(order, allowed, budget, timeout, objective)
+                    report = self.route()
+                    actual = tuple(r["selected"]["provider"] if r["selected"] else None
+                                   for r in report["tasks"])
+                    self.assertEqual(actual, expected)
+                    self.assertEqual((report["estimated_cost_usd_micros"],
+                                      report["estimated_sequential_latency_ms"],
+                                      report["requested_total_timeout_seconds"]), totals)
+                    self.assertEqual(report["selected_tasks"], sum(p is not None for p in expected))
+                    self.assertEqual(report["status"], "partial" if any(expected) else "unrouted")
+                    for row in report["tasks"]:
+                        if row["selected"]:
+                            self.assertEqual(row["selected"]["ticket"], tickets[row["task"]])
+                        if row["task"] == "task-4":
+                            self.assertEqual(row["reasons"], ["manual-phase-required"])
+                    self.assertNotIn("PRIVATE_CRITERION", json.dumps(report))
+                    count += 1
+        self.assertEqual(count, 720)
+        self.assertEqual(self.plan, before)
 
     def test_route_ticket_matches_runtime_preview_without_launch(self):
         self.add_review_task()
