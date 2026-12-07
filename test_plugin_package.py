@@ -376,6 +376,44 @@ class PluginPackageTests(unittest.TestCase):
                     package_plugin.main(args + extra)
                 self.assertEqual(exc.exception.code, 2)
 
+    def test_real_cli_build_and_check_from_outside_checkout(self):
+        """Use the real bundle and CLI, not an in-process mocked checkout."""
+        script = Path(package_plugin.__file__).resolve()
+        candidate = self.root / "real bundle.zip"
+
+        def run(*args):
+            return subprocess.run([sys.executable, "-B", str(script), *args],
+                                  cwd=self.root, capture_output=True, text=True, timeout=15)
+
+        built = run("--output", candidate.name, "--apply")
+        self.assertEqual(built.returncode, 0, built.stderr)
+        original = candidate.read_bytes()
+        before = candidate.stat().st_mtime_ns
+        digest = hashlib.sha256(original).hexdigest()
+        self.assertEqual(json.loads(built.stdout)["sha256"], digest)
+        checked = run("--check", candidate.name)
+        self.assertEqual(checked.returncode, 0, checked.stderr)
+        report = json.loads(checked.stdout)
+        self.assertEqual(report["status"], "exact")
+        self.assertEqual(report["expected_sha256"], digest)
+        self.assertEqual(report["actual_sha256"], digest)
+        self.assertEqual(candidate.read_bytes(), original)
+        self.assertEqual(candidate.stat().st_mtime_ns, before)
+
+        modified = original + b"unexpected trailing data"
+        candidate.write_bytes(modified)
+        checked = run("--check", candidate.name)
+        self.assertEqual(checked.returncode, 1, checked.stderr)
+        report = json.loads(checked.stdout)
+        self.assertEqual(report["status"], "mismatch")
+        self.assertEqual(report["expected_sha256"], digest)
+        self.assertEqual(report["actual_sha256"], hashlib.sha256(modified).hexdigest())
+        self.assertEqual(candidate.read_bytes(), modified)
+        candidate.unlink()
+        checked = run("--check", candidate.name)
+        self.assertEqual(checked.returncode, 2, checked.stderr)
+        self.assertFalse(candidate.exists())
+
     def test_script_import_from_outside_checkout(self):
         script = Path(package_plugin.__file__).resolve()
         result = subprocess.run([sys.executable, "-B", str(script), "--help"],
