@@ -257,7 +257,17 @@ configward_benchmark_data = ["corpus.json"]
                      "/absolute.py", "data\\private.py", "a/../private.py"):
             with self.subTest(name=name), warnings.catch_warnings():
                 warnings.simplefilter("ignore", UserWarning)
-                path, digest = self.wheel(extras=((name, b"fixture"),))
+                # ZIP writers normalize Windows path separators. Construct a
+                # portable fixture, then introduce the malformed raw name in
+                # both ZIP headers without changing the filename length.
+                stored_name = name.replace("\\", "/")
+                path, digest = self.wheel(extras=((stored_name, b"fixture"),))
+                if stored_name != name:
+                    data = path.read_bytes()
+                    self.assertEqual(data.count(stored_name.encode("ascii")), 2)
+                    data = data.replace(stored_name.encode("ascii"), name.encode("ascii"))
+                    path.write_bytes(data)
+                    digest = hashlib.sha256(data).hexdigest()
                 with self.assertRaises(check_engine.CheckError):
                     self.compare_wheel(path, digest)
 
