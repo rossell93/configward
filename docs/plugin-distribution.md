@@ -77,7 +77,7 @@ or trailing data does not match. The reference uses the same CRLF-to-LF
 normalization as the builder. Both the candidate and reference are limited to
 512,000 bytes. Missing, linked or nonregular candidates and inaccessible or
 invalid source inputs are refused. Do not combine `--check` with `--output`
-nor `--apply`.
+or `--apply`.
 
 An exact match proves agreement with the selected reviewed checkout, not
 publisher identity, safety, native client discovery or directory approval.
