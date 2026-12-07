@@ -276,6 +276,144 @@ class PluginPackageTests(unittest.TestCase):
             self.assertEqual(package_plugin.main(["--output", str(self.output), "--apply"]), 2)
         self.assertIn("already exists", error.getvalue())
 
+    def verify(self, path=None):
+        return package_plugin.verify(self.output if path is None else path, root=self.source)
+
+    def test_verify_exact_archive_read_only(self):
+        built = self.package(apply=True)
+        before = self.output.read_bytes()
+        original_open = Path.open
+
+        def read_only(path, mode="r", *args, **kwargs):
+            self.assertEqual(mode, "rb")
+            return original_open(path, mode, *args, **kwargs)
+
+        with patch.object(Path, "open", read_only), \
+             patch("zipfile.ZipFile.extractall", side_effect=AssertionError("extract")), \
+             patch("zipfile.ZipFile.extract", side_effect=AssertionError("extract")), \
+             patch("subprocess.Popen", side_effect=AssertionError("process")), \
+             patch("socket.getaddrinfo", side_effect=AssertionError("DNS")):
+            report = self.verify()
+        self.assertEqual(report["status"], "exact")
+        self.assertEqual(report["actual_sha256"], built["sha256"])
+        self.assertEqual(report["expected_sha256"], built["sha256"])
+        self.assertEqual(report["actual_bytes"], len(before))
+        self.assertEqual(report["expected_bytes"], len(before))
+        self.assertEqual(self.output.read_bytes(), before)
+
+    def test_verify_normalizes_source_crlf_and_detects_source_change(self):
+        self.package(apply=True)
+        path = self.source / "skills/configward/SKILL.md"
+        original = path.read_bytes()
+        path.write_bytes(original.replace(b"\n", b"\r\n"))
+        self.assertEqual(self.verify()["status"], "exact")
+        path.write_bytes(original + b"\nnew content\n")
+        self.assertEqual(self.verify()["status"], "mismatch")
+
+    def test_verify_rejects_modified_and_extra_archive_bytes(self):
+        self.package(apply=True)
+        original = self.output.read_bytes()
+        for value in (b"", b"not a ZIP PRIVATE_MARKER", original + b"trailing bytes",
+                      original[:-1], bytes([original[0] ^ 1]) + original[1:]):
+            self.output.write_bytes(value)
+            report = self.verify()
+            self.assertEqual(report["status"], "mismatch")
+            self.assertEqual(report["actual_sha256"], hashlib.sha256(value).hexdigest())
+            self.assertNotIn("PRIVATE_MARKER", json.dumps(report))
+            self.assertEqual(self.output.read_bytes(), value)
+        self.output.write_bytes(original)
+        outside = self.root.parent / (self.root.name + "-outside.txt")
+        with zipfile.ZipFile(self.output, "a") as archive:
+            archive.writestr("../" + outside.name, b"PRIVATE_MARKER")
+        with patch("zipfile.ZipFile.read", side_effect=AssertionError("read untrusted ZIP")):
+            self.assertEqual(self.verify()["status"], "mismatch")
+        self.assertFalse(outside.exists())
+
+    def test_verify_refuses_missing_directory_and_oversized_input(self):
+        with self.assertRaises(package_plugin.PackageError):
+            self.verify()
+        self.output.mkdir()
+        with self.assertRaises(package_plugin.PackageError):
+            self.verify()
+        self.output.rmdir()
+        self.output.write_bytes(b"x" * (package_plugin.MAX_ARCHIVE_BYTES + 1))
+        with self.assertRaises(package_plugin.PackageError):
+            self.verify()
+        self.assertEqual(self.output.stat().st_size, package_plugin.MAX_ARCHIVE_BYTES + 1)
+
+    def test_verify_refuses_symlink_inputs(self):
+        self.package(apply=True)
+        linked = self.root / "linked.zip"
+        try:
+            linked.symlink_to(self.output)
+        except (OSError, NotImplementedError):
+            self.skipTest("File symlinks unavailable")
+        with self.assertRaises(package_plugin.PackageError):
+            self.verify(linked)
+        directory = self.root / "linked-directory"
+        try:
+            directory.symlink_to(self.root, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Directory symlinks unavailable")
+        with self.assertRaises(package_plugin.PackageError):
+            self.verify(directory / self.output.name)
+
+    def test_verify_cli_exit_codes_and_incompatible_arguments(self):
+        args = ["--check", str(self.output)]
+        with patch.object(package_plugin, "ROOT", self.source):
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(package_plugin.main(args), 2)
+            self.package(apply=True)
+            for code, status in ((0, "exact"), (1, "mismatch")):
+                if code == 1:
+                    self.output.write_bytes(b"changed")
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output):
+                    self.assertEqual(package_plugin.main(args), code)
+                self.assertEqual(json.loads(output.getvalue())["status"], status)
+            for extra in (["--apply"], ["--output", str(self.output)]):
+                with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                    package_plugin.main(args + extra)
+                self.assertEqual(exc.exception.code, 2)
+
+    def test_real_cli_build_and_check_from_outside_checkout(self):
+        """Use the real bundle and CLI, not an in-process mocked checkout."""
+        script = Path(package_plugin.__file__).resolve()
+        candidate = self.root / "real bundle.zip"
+
+        def run(*args):
+            return subprocess.run([sys.executable, "-B", str(script), *args],
+                                  cwd=self.root, capture_output=True, text=True, timeout=15)
+
+        built = run("--output", candidate.name, "--apply")
+        self.assertEqual(built.returncode, 0, built.stderr)
+        original = candidate.read_bytes()
+        before = candidate.stat().st_mtime_ns
+        digest = hashlib.sha256(original).hexdigest()
+        self.assertEqual(json.loads(built.stdout)["sha256"], digest)
+        checked = run("--check", candidate.name)
+        self.assertEqual(checked.returncode, 0, checked.stderr)
+        report = json.loads(checked.stdout)
+        self.assertEqual(report["status"], "exact")
+        self.assertEqual(report["expected_sha256"], digest)
+        self.assertEqual(report["actual_sha256"], digest)
+        self.assertEqual(candidate.read_bytes(), original)
+        self.assertEqual(candidate.stat().st_mtime_ns, before)
+
+        modified = original + b"unexpected trailing data"
+        candidate.write_bytes(modified)
+        checked = run("--check", candidate.name)
+        self.assertEqual(checked.returncode, 1, checked.stderr)
+        report = json.loads(checked.stdout)
+        self.assertEqual(report["status"], "mismatch")
+        self.assertEqual(report["expected_sha256"], digest)
+        self.assertEqual(report["actual_sha256"], hashlib.sha256(modified).hexdigest())
+        self.assertEqual(candidate.read_bytes(), modified)
+        candidate.unlink()
+        checked = run("--check", candidate.name)
+        self.assertEqual(checked.returncode, 2, checked.stderr)
+        self.assertFalse(candidate.exists())
+
     def test_script_import_from_outside_checkout(self):
         script = Path(package_plugin.__file__).resolve()
         result = subprocess.run([sys.executable, "-B", str(script), "--help"],

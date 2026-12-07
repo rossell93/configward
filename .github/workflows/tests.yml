@@ -193,6 +193,8 @@ jobs:
           retention-days: 30
       - name: Build the standalone ConfigWard plugin package
         run: python scripts/package_plugin.py --output configward-plugin-0.1.1.zip --apply > configward-plugin-package.json
+      - name: Verify the standalone ConfigWard plugin package before upload
+        run: python scripts/package_plugin.py --check configward-plugin-0.1.1.zip
       - uses: actions/upload-artifact@v4
         with:
           name: configward-plugin-package
