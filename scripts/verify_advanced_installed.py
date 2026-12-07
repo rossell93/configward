@@ -48,7 +48,7 @@ def verify(version):
             raise RuntimeError(f"Module loaded from the source checkout: {name}")
     with tempfile.TemporaryDirectory(prefix="cw-advanced-installed-") as directory:
         for name in TESTS:
-            subprocess.run([sys.executable, "-I", str(root / name), "-v"],
+            subprocess.run([sys.executable, "-I", str(root / "tests" / name), "-v"],
                            cwd=directory, timeout=120, check=True)
     print(f"Installed ConfigWard {version}: {len(TESTS)} advanced test files passed.")
 

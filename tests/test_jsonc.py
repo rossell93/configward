@@ -8,7 +8,7 @@ from pathlib import Path
 from configward import audit, main, to_sarif
 
 
-CASES = json.loads((Path(__file__).parent / "tests" / "jsonc-cases.json").read_text(encoding="utf-8"))
+CASES = json.loads((Path(__file__).resolve().parent / "jsonc-cases.json").read_text(encoding="utf-8"))
 
 
 class JsoncAndSingleFileTests(unittest.TestCase):

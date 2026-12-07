@@ -150,5 +150,5 @@ or an unavailable or incompatible store.
 Tests use synthetic records and isolated temporary home directories:
 
 ~~~sh
-python -m unittest -v test_configward_memory
+python -m unittest -v tests.test_configward_memory
 ~~~

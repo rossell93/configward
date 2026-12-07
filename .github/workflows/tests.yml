@@ -13,7 +13,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Pin Intel while hosted macOS ARM jobs cannot acquire runners.
+        # Architecture coverage and the ARM follow-up are in CONTRIBUTING.md.
+        os: [ubuntu-latest, windows-latest, macos-26-intel]
         python: ['3.11', '3.12', '3.13']
     runs-on: ${{ matrix.os }}
     steps:
@@ -138,7 +140,7 @@ jobs:
         shell: bash
         run: |
           python -m pip install "pytest>=8.4,<10"
-          python -I -m pytest -q --import-mode=importlib "${{ github.workspace }}/test_configward_quality_gate.py" --junitxml=quality-gate-tests.xml
+          python -I -m pytest -q --import-mode=importlib "${{ github.workspace }}/tests/test_configward_quality_gate.py" --junitxml=quality-gate-tests.xml
           printf '%s\n' '{"format":"configward-quality-policy-v1","require_workflow_complete":false,"checks":[{"id":"unit","min_passed":15,"max_skipped":0}]}' > quality-policy.json
           python -I -m configward_quality_gate seal quality-policy.json --revision "$GITHUB_SHA" --report unit=quality-gate-tests.xml > quality-evidence.json
           python -I -m configward_quality_gate check quality-policy.json quality-evidence.json --revision "$GITHUB_SHA" --report unit=quality-gate-tests.xml
@@ -205,7 +207,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-26-intel]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6

@@ -1,8 +1,8 @@
 include LICENSE README.md CHANGELOG.md CONTRIBUTING.md SECURITY.md PUBLISHING.md
+include AGENTS.md HANDOFF.md
 include plugin.json
 include action.yml action_runner.py
-include test_*.py
-recursive-include tests *.json *.cjs
+recursive-include tests *.py *.json *.cjs
 recursive-include docs *.md *.js *.html *.svg
 include docs/.nojekyll
 include examples/README.md examples/portable/.mcp.json examples/portable/.codex/config.toml
