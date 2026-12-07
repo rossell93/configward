@@ -72,17 +72,27 @@ with at most 128 regular stored/deflated entries and a 1,000,000-byte limit
 per member. Duplicate or case-colliding names, unsafe paths, encrypted entries,
 and unsupported or corrupt archives fail closed.
 
-Only the declared engine files are decompressed and compared with the source.
-Expected distribution metadata names are allowed; metadata contents and
-`RECORD` are not validated. Missing expected metadata names are invalid input.
+The declared engine files are decompressed and compared with the source.
+Expected distribution metadata names are allowed; required metadata includes
+`METADATA`, `WHEEL`, `RECORD` and `entry_points.txt`. Missing required names
+are invalid input. For an otherwise exact candidate, the checker additionally
+verifies every archive member against its unique SHA-256 and size row in
+`RECORD` (the row for `RECORD` itself has empty hash and size), checks the
+distribution name/version and pure-Python wheel tags, and compares console
+entry points with the reviewed `pyproject.toml`. These are consistency checks,
+not authentication or complete metadata validation.
 Other member names (including `.pth` and alternate `.data` installation paths)
 are reported as extras and prevent an exact result, even if the core payload
 fingerprints agree. No archive member is extracted or executed. The JSON
-report adds `mode: wheel` and `archive_sha256`. The same exit meanings apply;
-a digest mismatch or an unreadable/unsupported archive returns exit 2.
+report adds `mode: wheel`, `archive_sha256`, `record_verified` and
+`entry_points_verified`. The last two are true only after successful
+additional checks on an otherwise exact candidate; drift/incomplete payloads
+do not undergo those checks. The same exit meanings apply; a digest mismatch,
+invalid RECORD/entry points or unreadable/unsupported archive returns exit 2.
 
 A successful preflight establishes that the selected archive matches the
-supplied digest, supported layout and reviewed engine payload. It is not a
+supplied digest, supported layout, reviewed engine payload and the additional
+consistency checks above. It is not a
 signature, full wheel validation, installability check or authorization to
 run code. Supply the same independently reviewed digest to the installer.
 
@@ -100,8 +110,9 @@ run code. Supply the same independently reviewed digest to the installer.
    Check optional dependencies separately before using advanced modules.
 
 These are the read-only before/after comparison stages of an update workflow,
-not an automatic updater or online revision resolver. It does not verify launchers, package
-metadata, imports, bytecode, optional dependencies, authenticity or general
+not an automatic updater or online revision resolver. The installed-directory
+comparison does not verify launchers or package metadata. Neither mode verifies
+actual import resolution, bytecode, optional dependencies, authenticity or general
 security. It does not install or update a native agent skill. For that separate
 component, see [skill installation integrity](agent-integration.md#read-only-installation-integrity-check)
 and [plugin distribution](plugin-distribution.md).

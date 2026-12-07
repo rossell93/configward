@@ -1,6 +1,10 @@
 """Compare ConfigWard's core files with a reviewed source checkout, offline."""
 
 import argparse
+import base64
+import configparser
+import csv
+from email.parser import BytesHeaderParser
 import hashlib
 import io
 import json
@@ -26,11 +30,12 @@ MAX_DIRECTORY_ENTRIES = 8192
 MAX_WHEEL_BYTES = 16_000_000
 MAX_WHEEL_ENTRIES = 128
 WHEEL_NAME = re.compile(r"rossellforge_configward-([A-Za-z0-9][A-Za-z0-9_.]*)-py3-none-any\.whl")
-WHEEL_REQUIRED_METADATA = ("METADATA", "WHEEL", "RECORD")
-WHEEL_OPTIONAL_METADATA = ("entry_points.txt", "top_level.txt", "LICENSE", "licenses/LICENSE")
+WHEEL_REQUIRED_METADATA = ("METADATA", "WHEEL", "RECORD", "entry_points.txt")
+WHEEL_OPTIONAL_METADATA = ("top_level.txt", "LICENSE", "licenses/LICENSE")
 WHEEL_NOTICE = ("Read-only wheel preflight; the supplied archive digest must come from a trusted review. "
                 "Compares declared engine bytes and supported archive layout without extracting or executing. "
-                "Does not authenticate the archive, validate metadata contents or RECORD, "
+                "Exact results also check RECORD, distribution identity, pure-Python tags and declared console entry points. "
+                "Does not authenticate the archive, validate all metadata or dependencies, "
                 "prove installability or authorize installation.")
 NOTICE = ("Read-only comparison of declared core modules and benchmark data. "
           "Fingerprints identify covered file bytes, not a Git revision or version order. "
@@ -176,6 +181,55 @@ def _compare_payload(source, paths, extras, read_actual):
 
 
 
+def _verify_wheel_integrity(source, prefix, version, members, read_actual):
+    """Verify the bounded supported layout, without treating RECORD as a signature."""
+    record_name = prefix + "RECORD"
+    try:
+        record = read_actual(record_name).decode("utf-8")
+        rows = csv.reader(io.StringIO(record, newline=""), strict=True)
+        seen = set()
+        for count, row in enumerate(rows, 1):
+            if count > MAX_WHEEL_ENTRIES or len(row) != 3:
+                raise CheckError("Invalid wheel RECORD row.")
+            name, digest, size = row
+            if name in seen or name not in members:
+                raise CheckError("Wheel RECORD contains duplicate or unexpected paths.")
+            seen.add(name)
+            if name == record_name:
+                if digest or size:
+                    raise CheckError("Wheel RECORD must leave its own hash and size empty.")
+                continue
+            data = read_actual(name)
+            expected = "sha256=" + base64.urlsafe_b64encode(
+                hashlib.sha256(data).digest()).decode("ascii").rstrip("=")
+            if digest != expected or size != str(len(data)):
+                raise CheckError("Wheel RECORD hash or size differs from the member bytes.")
+        if seen != set(members):
+            raise CheckError("Wheel RECORD does not cover every archive member.")
+
+        metadata = BytesHeaderParser().parsebytes(read_actual(prefix + "METADATA"))
+        wheel = BytesHeaderParser().parsebytes(read_actual(prefix + "WHEEL"))
+        if (metadata.defects or wheel.defects or metadata.get_all("Name") != [DIST]
+                or metadata.get_all("Version") != [version]
+                or wheel.get_all("Wheel-Version") != ["1.0"]
+                or wheel.get_all("Root-Is-Purelib") != ["true"]
+                or wheel.get_all("Tag") != ["py3-none-any"]):
+            raise CheckError("Wheel identity or pure-Python metadata differs from the supported layout.")
+
+        config = tomllib.loads(_read_regular(source / "pyproject.toml").decode("utf-8"))
+        expected_scripts = config["project"]["scripts"]
+        entry_points = configparser.ConfigParser(interpolation=None, strict=True,
+                                                 delimiters=("=",), empty_lines_in_values=False)
+        entry_points.optionxform = str
+        entry_points.read_string(read_actual(prefix + "entry_points.txt").decode("utf-8"))
+        if (not isinstance(expected_scripts, dict) or not expected_scripts
+                or entry_points.defaults() or entry_points.sections() != ["console_scripts"]
+                or dict(entry_points["console_scripts"]) != expected_scripts):
+            raise CheckError("Wheel console entry points differ from the reviewed source.")
+    except (csv.Error, configparser.Error, KeyError, TypeError, UnicodeError) as exc:
+        raise CheckError("Could not verify wheel RECORD or supported metadata.") from exc
+
+
 def compare_wheel(wheel_path, *, sha256, source=SOURCE):
     """Check a digest-pinned, pure-Python ConfigWard wheel before installation."""
     if not isinstance(sha256, str) or not re.fullmatch(r"[a-fA-F0-9]{64}", sha256):
@@ -233,9 +287,13 @@ def compare_wheel(wheel_path, *, sha256, source=SOURCE):
                 return data
 
             report = _compare_payload(source, paths, extras, read_actual)
+            verified = report["status"] == "exact"
+            if verified:
+                _verify_wheel_integrity(source, prefix, name.group(1), members, read_actual)
     except (zipfile.BadZipFile, zlib.error, EOFError, UnicodeError, RuntimeError) as exc:
         raise CheckError("Could not read the supported wheel archive.") from exc
-    report.update(mode="wheel", archive_sha256=digest, notice=WHEEL_NOTICE)
+    report.update(mode="wheel", archive_sha256=digest, notice=WHEEL_NOTICE,
+                  record_verified=verified, entry_points_verified=verified)
     return report
 
 
