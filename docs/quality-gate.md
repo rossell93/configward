@@ -71,6 +71,11 @@ log elements. It deliberately refuses unsupported dialects, nested suites,
 ambiguous test identities, unknown testcase attributes, DTD/entity
 declarations, and conflicting counters or outcomes. A report containing
 zero passing tests cannot meet a positive threshold.
+Declaration-like text printed in a log (for example, an HTML doctype) is
+accepted when encoded as XML text or CDATA. Actual XML DTD declarations are
+rejected by the parser, including declarations with internal or external
+entities. Logs are never executed or included in the gate's output, and
+the evidence digest still binds the original unmodified report bytes.
 Some pytest 9 reports include successful unittest subtests in aggregate
 counts without emitting separate testcase elements. The gate refuses that
 inconsistency rather than inflating the passing count. Use an unambiguous
