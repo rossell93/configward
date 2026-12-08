@@ -79,6 +79,19 @@ not an all-record baseline or an asserted savings figure. Records
 outside the search/mandatory candidate set are counted among the
 considered snapshot but not automatically disclosed.
 
+### Context preparation work counts
+
+Each candidate is serialized once for its byte-budget check. If it fits,
+the exact same serialized text is used to assemble and tokenize the full
+Runtime prompt. No token estimates are substituted, and extraction still
+independently rebuilds and validates the payload and prompt.
+A synthetic regression test with one mandatory record, eight fitting
+candidates and one oversized candidate compares the former duplicate
+serialization path (18 calls) with the optimized path (10 calls), requiring
+identical reports and tokenization work counts. This is a deterministic
+operation-count check, not a measured wall-clock speedup or a claim of
+reduced provider token usage.
+
 ## Extract the exact reviewed context
 
 Do not rerun retrieval merely to obtain the selected payload. Extract
