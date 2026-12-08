@@ -23,6 +23,10 @@ input/access model, authentication, rate limits, privacy and logging policy,
 and explicit authorization for hosting costs. Do not expose the existing
 local project server to the Internet.
 
+For a separate **local-only** preview that reviews explicitly supplied UTF-8
+text without exposing it through the public MCP transport, see
+[local content review](mcp-content-review.md).
+
 ## Run locally
 
 From a reviewed checkout in a dedicated environment with Python 3.11+:
