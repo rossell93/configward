@@ -2,7 +2,7 @@
 
 Observed: **2026-12-08 UTC**, before merging this handoff update.
 Repository: [rossell93/configward](https://github.com/rossell93/configward).
-Observed `main`: `29a5928f4a38c1bc27fca5eac276a27b7f847e40`.
+Observed `main`: `210c15df319871f6410f3dd03f4feac4c6815b2f`.
 This record is dated evidence, not a branch lock, automatic synchronization,
 permission to spend money, or proof that a host installed the latest version.
 **Recheck GitHub and the current checkout before any edit.**
@@ -17,10 +17,11 @@ agreement is not a paid comparative agent study.
 
 Keep these separate:
 
-- Standalone skill metadata **0.3.0** in `skills/configward/`.
+- This handoff accompanies standalone skill metadata **0.4.0** in
+  `skills/configward/` (the observed main above had 0.3.0).
 - Optional Python engine source **0.5.0 alpha** (multiple source revisions may
   have the same version string).
-- Portable plugin package **0.1.1**; preparation and verification do not imply
+- Portable plugin candidate **0.1.2** (observed main: 0.1.1); preparation and verification do not imply
   public plugin-directory publication.
 - Host-native skill discovery, an installed Python CLI, and access to a
   previous chat are different checks. Neither GitHub updates nor a skill
@@ -75,30 +76,54 @@ Do not reset or delete old branches or modify another worker's checkout.
   comparison, and reviewer-authored acceptance-to-test evidence mapping.
   These evaluate selected evidence, not the semantic adequacy of assertions.
 
+- [PR #81](https://github.com/rossell93/configward/pull/81):
+  read-only quality gate failure diagnosis.
+- [PRs #82–#83](https://github.com/rossell93/configward/pull/83):
+  selective sequential and parallel advisory recovery proposals.
+- [PRs #84–#85](https://github.com/rossell93/configward/pull/85):
+  context serialization and lexical ranking work reductions, with
+  deterministic equivalence checks and a local synthetic timing comparison.
+- [PR #86](https://github.com/rossell93/configward/pull/86):
+  explicit bounded skill recommendations using lexical coverage and
+  original SKILL.md byte budgets, not semantic or safety certification.
+
 ### Verified baseline and current change
 
-[Post-merge main Tests](https://github.com/rossell93/configward/actions/runs/48043863119)
-completed **15/15 jobs successfully** for the observed main revision above.
-Its Linux/Python 3.13 unit test job reported 592 cases, 3 skipped and no
-failures. The matrix remains Windows, Linux and macOS Intel across Python
-3.11–3.13, plus package, web checker, VS Code and Action checks.
-No PR was open at the observation of this baseline. Do not treat this
-run as evidence for later revisions.
+[Main after PR #85](https://github.com/rossell93/configward/actions/runs/48058460633)
+completed **15/15 jobs successfully** for revision
+`3989771e44dd4f9e89b4b598683fc13747968436`.
+[PR #86 head CI](https://github.com/rossell93/configward/actions/runs/48059481708)
+completed **15/15 jobs successfully**. GitHub confirmed the merge into
+the observed main revision above. Its [post-merge CI](https://github.com/rossell93/configward/actions/runs/48060287963)
+had 14/15 successful jobs with macOS Intel/Python 3.13 still running at
+the observation; recheck the final result.
 
-The current focused change adds a read-only `quality_gate diagnose`
-command with fixed, prioritized guidance derived from a fresh quality
-gate evaluation. It does not infer a root cause or apply a fix. Verify its
-own current PR head and subsequent main CI; the prior baseline is not
-evidence that this new change passes.
+The current change connects existing optional engine commands to the
+standalone skill reference and bumps the skill and portable plugin versions
+without adding a new engine feature. Local checks used the checksum-verified
+PR #86 source archive and wheel. The changed skill passed strict metadata
+review, 79 focused skill/installer/plugin tests, and the 622-case full suite
+(5 optional dependency skips, no failures). A temporary project for each
+of Codex and Claude Code verified installation of the previous bundle,
+update to the candidate (all five resources exact), and rollback.
+The seven-entry plugin candidate matched the reproducible package. A
+synthetic local Git project produced actual failing and passing pytest
+JUnit reports; the installed engine's diagnose command returned blocked
+and passed respectively. No live agent ran, and no existing user's skill
+was changed. Verify this change's own PR and resulting main CI.
 
 ## Current development priorities
 
-1. **Finish validation of failure diagnostics:** inspect the actual PR and
-   its CI, resolve failures, integrate only a reviewed green revision, and
-   verify the resulting main. Use trusted reports for diagnosis.
-2. **Adaptive recovery:** design explicit, evidence-bound recovery proposals
-   for failed advisory tasks without automatically rerunning providers,
-   loosening permissions, or accepting stale approvals.
+1. **Finish and use the updated skill:** verify the actual PR and its CI,
+   integrate only the reviewed green revision, and verify post-merge CI.
+   Prepare a reviewed package from that revision; confirm native client
+   discovery and CLI availability separately on the intended host.
+2. **Practical evaluation:** use the existing
+   [competitive study design](bench/competitive-01/README.md) to compare
+   matched tasks and actual retained outcomes; start with offline fixture
+   pilots and do not invent live-agent results. Obtain authorization for
+   paid provider sessions. Prioritize improvements that address observed
+   failures or measured inefficiency instead of adding test counts alone.
 3. **Engine and skill installation evidence:** compare reviewed wheel and
    skill bytes, stage upgrades and explicitly select verified environments
    on a trusted host. See [engine integrity](docs/engine-integrity.md) and
