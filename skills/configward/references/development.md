@@ -199,13 +199,78 @@ raster at the same width is 50 PPI even if metadata says 300 DPI. For a
 measurement alone proves print fidelity. Use the actual final artwork and
 placement, not these illustrative values as defaults.
 
-### Keep the next step useful
+### Learning & Recovery
 
-For a continuing project, summarize the current deliverable, confirmed
-choices, completed checks and next unresolved action when useful. Preserve
-only authorized project state. The workflow cannot synchronize chats or
-remember information by itself. Avoid repeating a question already answered
-or restarting an approved task merely because the conversation continued.
+Use this workflow for interrupted work, an observed failure or a material
+correction. Keep it proportional: a simple correction needs no incident log.
+The workflow does not provide background execution, automatic retries, chat
+synchronization, model training or a new persistent memory service.
+
+#### Resume from current evidence
+
+1. Recover the goal, latest approved constraints, selected sources and actual
+   deliverables from the available context or authorized project handoff.
+   Inspect current files, version or external state before trusting a dated
+   status. A previous report is evidence about its observed revision, not
+   permission to overwrite newer work or repeat a consequential action.
+2. For each unresolved or dependent step distinguish **not started**,
+   **verified complete**, **failed**, **outcome unknown**, and **blocked**.
+   A tool call, plan or generated preview alone is not verified completion.
+   A changed input invalidates affected checks; preserve unaffected results.
+3. Reconcile unknown external outcomes by reading the exact target and its
+   current state. Confirmed completion means skip the write; confirmed absence
+   may permit a fresh authorized action. If neither can be established, stop
+   the write and continue independent work. Never replay an uncertain payment,
+   publication, message, filing or other side effect just to test access.
+4. Identify the first unresolved prerequisite and resume only the necessary
+   steps. For a batch, compare item identities, inputs and final outputs;
+   regenerate missing or failed items only when authorized and revalidate the
+   combined deliverable. For code, check the current branch, dirty changes and
+   evidence bound to that revision before editing or merging. Do not discard
+   another worker's changes. Reopen or recheck the final result after recovery.
+
+#### Change the investigation, not just the attempt
+
+Classify the failure using actual evidence: invalid input, unsupported
+capability, permission, transient service failure, changed state or incorrect
+output. State a specific hypothesis and the smallest check that can disprove
+it. A retry needs a changed input, method, environment or verified transient
+condition; respect cost, permissions and the user's limits. Do not repeat an
+identical failed operation without a reason. Stop a loop when no new evidence
+or safe alternative exists, and report the blocker with useful partial work.
+Distinguish a confirmed fix from a plausible workaround or unknown cause.
+
+#### Reuse a verified lesson
+
+A useful lesson contains the scoped task/condition, observed failure, change
+that corrected it, the actual verification and limits of applicability.
+Keep observations separate from inferred causes. Prefer a small prevention
+check or a reusable recipe over a transcript. Revalidate it on current inputs;
+retire or revise a stale lesson rather than applying it blindly. Only save
+persistent records in a user-authorized project or store, using the existing
+host controls. Do not automatically ingest chats, secrets, customer files,
+private logs or credentials, share lessons across projects, or write private
+context into a public repository. Where no authorized persistence exists,
+use the lesson in the current task and offer a concise handoff if useful.
+
+Examples for behavioral evaluation (not results of autonomous agent trials):
+- Six exports are already verified, two failed and one was never attempted:
+  inspect the six against current inputs, correct the failures and complete the
+  missing output without recreating the six unchanged items.
+- An upload timed out: read back the specific remote object. If its identity
+  and expected content are confirmed, retain it rather than uploading again.
+- A print revision failed the effective-resolution check: correct the actual
+  pixel dimensions and recheck final placement, preserving the approved layout.
+  Do not simply change the metadata or assume the same threshold for all print.
+- A prior repair succeeded: consult that scoped evidence, preview the current
+  candidate and verify the resulting copy; history is not approval.
+
+For substantial interrupted projects, keep a concise handoff with the current
+objective, confirmed decisions, exact artifact or revision identifiers,
+verified and unknown steps, unresolved dependencies and next action. Use the
+existing project record if one is authorized. Do not duplicate it or include
+personal data just to document progress. The next session must reconcile this
+record with live state; a handoff does not itself execute or synchronize work.
 
 ## Choose a useful work unit
 

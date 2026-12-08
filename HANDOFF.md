@@ -2,7 +2,7 @@
 
 Observed: **2026-12-08 UTC**, before merging this handoff update.
 Repository: [rossell93/configward](https://github.com/rossell93/configward).
-Observed `main`: `b174fe61fdbed6c38fb328ac1160c45c1ccef595`.
+Observed `main`: `d0a42043e84e8b1f1951964abc2111689a22d294`.
 This record is dated evidence, not a branch lock, automatic synchronization,
 permission to spend money, or proof that a host installed the latest version.
 **Recheck GitHub and the current checkout before any edit.**
@@ -17,11 +17,11 @@ agreement is not a paid comparative agent study.
 
 Keep these separate:
 
-- This handoff accompanies standalone skill metadata **0.7.0** in
-  `skills/configward/` (observed main: 0.6.0).
+- This handoff accompanies standalone skill metadata **0.8.0** in
+  `skills/configward/` (observed main: 0.7.0).
 - Optional Python engine source **0.5.0 alpha** (multiple source revisions may
   have the same version string).
-- Portable plugin candidate **0.1.6** (observed main: 0.1.5); preparation
+- Portable plugin candidate **0.1.7** (observed main: 0.1.6); preparation
   and private installation do not imply public plugin-directory publication.
 - Host-native skill discovery, an installed Python CLI, and access to a
   previous chat are different checks. Neither GitHub updates nor a skill
@@ -95,33 +95,38 @@ Do not reset or delete old branches or modify another worker's checkout.
   Intelligent Tool Selection, with output fidelity, authorized capabilities,
   purposeful fallback and uncertain-write reconciliation.
 
+- [PR #90](https://github.com/rossell93/configward/pull/90): skill 0.7.0
+  Artifact Quality Control, including final-file checks and explicit
+  distinction between measured, visual and unavailable evidence.
+
 ### Verified baseline and current change
 
-[PR #89 CI](https://github.com/rossell93/configward/actions/runs/48073463494)
-and [main after its merge](https://github.com/rossell93/configward/actions/runs/48083136835)
-each completed **15/15 jobs successfully**. The private ConfigWard skill
-0.6.0 was also discovered and read in ChatGPT; this does not establish
-availability of the optional local engine or improved agent quality.
+[PR #90 CI](https://github.com/rossell93/configward/actions/runs/48084877414)
+completed **15/15 jobs successfully** and was merged into main. The
+[post-merge run](https://github.com/rossell93/configward/actions/runs/48086357005)
+had 14/15 jobs successful at the time of this observation; recheck it.
+The private skill 0.7.0 was discovered and read in ChatGPT. This does not
+establish availability of the optional local engine or improved agent quality.
 
-The current candidate adds Artifact Quality Control instructions (skill 0.7.0,
-plugin 0.1.6) without changing the engine or five-resource install contract.
-Local verification used the SHA-256-checked PR #89 source distribution.
-Strict skill review had no findings; all 100 focused tests passed. The full
-suite ran 622 cases (617 passed, five optional dependency skips, zero failures).
-The synthetic configuration benchmark matched all 52 expected finding sets.
-The seven-entry plugin archive matched the reviewed source byte for byte.
+The current candidate adds Learning & Recovery instructions (skill 0.8.0,
+plugin 0.1.7) and a practical route to the existing optional learning module.
+It preserves the engine and five-resource skill bundle. Local verification
+used the checksum-verified PR #90 source distribution. The full suite ran
+622 cases (617 passed, five optional dependency skips, zero failures). After
+clarifying a destination-filename requirement exposed by the local CLI pilot,
+145 focused tests passed, strict skill review had no findings, and the final
+seven-entry ZIP matched the reviewed source byte for byte. The synthetic
+configuration regression benchmark matched 52/52 finding sets. The temporary
+Codex and Claude project-local upgrade and rollback checks verified all five
+resources before the final command-reference clarification.
 
-A separate local measurement pilot used 12 synthetic final artifacts:
-six valid and six with intentional defects. All six expected successes and
-all six expected failures were observed. It checked A4 versus letter page
-dimensions, effective raster PPI versus stored DPI, decoded QR payload,
-reopened spreadsheet formula/value versus independently computed totals,
-MP4 dimensions/duration/audio-stream presence and decodability, and ZIP
-member inventory/CRC. This is a demonstration of available host checks,
-not a new artifact validator, visual/audio quality certification, or
-independent agent comparison. Recheck the candidate's actual PR and CI
-before merging. Verify private plugin release contents and current host
-skill discovery separately.
+The corrected synthetic CLI pilot passed 15 selected assertions, including
+read-only inspection without store creation, source preservation, distinct
+verified repair history, duplicate detection, project isolation, rejection
+of stale source and tampered copies, and rejection of unsupported copy names.
+These are existing local engine capabilities, not autonomous assistant trials.
+No private conversation data or paid provider calls were used. Verify the
+candidate's PR and current host skill discovery separately.
 
 ## Current development priorities
 
@@ -140,9 +145,9 @@ skill discovery separately.
    on a trusted host. See [engine integrity](docs/engine-integrity.md) and
    [agent integration](docs/agent-integration.md). GitHub changes do not
    automatically update ChatGPT.
-4. **Next workflow improvement:** after Artifact Quality Control is verified,
-   improve learning and recovery from observed failures (proposed skill 0.8.0),
-   without automatically collecting private data or replaying side effects.
+4. **Next workflow improvement:** after Learning & Recovery is verified,
+   improve adaptive effort, progress checks and stop conditions (proposed
+   skill 0.9.0) without adding repetitive rituals or pretending to train a model.
    Native macOS ARM CI, the next version's host discovery and a full comparative
    agent study remain separate checks. Keep the existing matrix and thresholds.
    Moving engine modules to `src/` requires a separate compatibility plan.
