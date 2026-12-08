@@ -186,6 +186,47 @@ a JSON report. This comparison checks only the selected project's copy, not
 global skills, plugin installation, the client's native discovery, or whether
 an agent follows the skill. Verify those separately.
 
+### Preview a version-aware skill update (no writes)
+
+A new source revision is not automatically installed in Codex, Claude Code,
+or ChatGPT. The project installer intentionally refuses to overwrite an
+existing `configward` skill. Before deciding whether an installed project
+copy can be upgraded safely, compare it with **both** the previously reviewed
+bundle and the new reviewed candidate:
+
+~~~sh
+python -I -B scripts/plan_skill_update.py \
+  --project /path/to/project --client codex \
+  --previous-source /path/to/old-checkout/skills/configward \
+  --next-source /path/to/new-checkout/skills/configward
+~~~
+
+Both source arguments name the **skill directories**, not their repository
+roots. This preview reads only the five declared source resources and the
+selected client's local skill. It displays the old and new SHA-256 fingerprints
+and per-file hashes, without echoing file contents. A `ready-for-review`
+result means that the installed resources **exactly match** the previous
+reviewed bundle and the next bundle has different bytes. `unchanged` means
+both reviewed bundles have identical declared files. `blocked` means the
+installed copy is not an exact match: missing, linked, altered, CRLF-only,
+legacy or unexpected entries prevent treating the installation as untouched.
+A malformed or inaccessible source is an error.
+
+| Exit | Result | Meaning |
+| --- | --- | --- |
+| 0 | `ready-for-review` or `unchanged` | Read-only preview completed |
+| 1 | `blocked` | Preserve the installed copy and investigate drift |
+| 2 | Error | Inputs cannot be compared safely |
+
+This command **never** writes, swaps, backs up or deletes a skill and does
+not install an update. Do not interpret a preview as authorization to replace
+files. Preserve the old copy and any local customizations, decide separately
+how to stage a new copy, and verify native client discovery afterwards.
+A tested update/apply and rollback mechanism remains a separate next task.
+This preview cannot check host-global installations or update a ChatGPT
+plugin or skill. Use trusted, stable source trees and directory ancestors;
+it is not a filesystem sandbox or package authenticity check.
+
 ### General maintenance
 
 Use trusted local workspaces. The installer refuses linked destination
