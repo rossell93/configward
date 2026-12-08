@@ -92,6 +92,15 @@ identical reports and tokenization work counts. This is a deterministic
 operation-count check, not a measured wall-clock speedup or a claim of
 reduced provider token usage.
 
+Coverage-aware selection reuses query-term intersections from the lexical
+ranking pass, including empty intersections for mandatory or semantic-only
+records. It does not normalize the same record text again. When only one
+ranking has matches, its existing order is equivalent to reciprocal rank
+fusion; the fraction calculations and second sort are skipped. Hybrid
+retrieval with two nonempty rankings still uses exact fractional fusion.
+These optimizations are local to one preparation and preserve selection,
+coverage counts, and full prompt validation.
+
 ## Extract the exact reviewed context
 
 Do not rerun retrieval merely to obtain the selected payload. Extract
