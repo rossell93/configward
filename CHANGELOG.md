@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Prepare skill 0.9.0 and portable plugin 0.1.8 with Adaptive Intelligence: evidence-triggered escalation and de-escalation, optional reference loading for substantial work, targeted rechecks, budget-aware choices and explicit stop conditions. Preserve mandatory host checks, the five-resource install contract and the optional CLI. No model-setting changes, automatic cost savings or comparative agent-quality results are claimed.
+
 - Prepare skill 0.8.0 and portable plugin 0.1.7 with Learning & Recovery: reconcile current task state, distinguish unknown outcomes from failures, resume only unresolved work, use evidence-guided retries and scoped lessons, and document the existing explicit verified JSON repair history route. Preserve the five-resource skill contract and optional CLI. No automatic memory collection, retry, model training or new engine capability is provided.
 
 - Prepare skill 0.7.0 and portable plugin 0.1.6 with Artifact Quality Control: explicit acceptance criteria, inspection of final exported files, measured versus visual evidence, pass/fail/not-checked decisions, targeted rechecks after edits, and format-specific checks for documents, data, print, media and archives. Preserve the existing five-resource bundle and CLI. This is a workflow, not an embedded artifact validator or measured improvement in agent quality.

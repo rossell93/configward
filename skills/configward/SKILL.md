@@ -4,7 +4,7 @@ description: Plan, create, improve and verify scoped deliverables. Use when the 
 license: MIT
 metadata:
   author: RossellForge
-  version: "0.8.0"
+  version: "0.9.0"
 ---
 
 # ConfigWard
@@ -33,14 +33,20 @@ process that produces a reviewable result for the user's actual task.
   sources and constraints. For revisions preserve existing approved content
   unless the user asks to change it. Select the workflow by the deliverable,
   not just by keywords in the request.
-- Answer simple, reversible requests directly. For multi-step work use a
-  short internal plan and concrete acceptance checks. For consequential or
-  irreversible work add source and scope verification, required approvals
-  and an independent check where available. Do not manufacture paperwork.
-- For non-code deliverables read the Universal Workflow section of the
-  [workflow guide](references/development.md). Choose actual available tools
-  and their required specialized instructions. Keep each domain's quality
-  checks relevant; do not run software diagnostics on unrelated artifacts.
+- Use Adaptive Intelligence: start with the lightest adequate mode and
+  reassess when evidence changes. Answer clear, simple requests directly;
+  use a short plan for dependent work; reinforce checks at consequential
+  boundaries. A short high-risk task still needs its mandatory safeguards.
+  Load the [workflow guide](references/development.md) for substantial work,
+  uncertain routing, recovery or a material quality check, not for every
+  simple answer. Always follow required host and domain instructions.
+- At a meaningful checkpoint choose the next action that resolves a specific
+  unmet requirement or material uncertainty. Reuse valid evidence and reduce
+  optional effort when uncertainty is resolved. Stop when the requested
+  outcome and applicable checks are satisfied, or further work cannot safely
+  progress; report material limits. Do not repeat checks or regenerate an
+  acceptable result merely to spend effort. Respect the user's scope, time
+  and budget constraints; do not trade away mandatory checks or approvals.
 - When a task has competing tools, uncertain capabilities or an external
   action, apply Intelligent Tool Selection in the workflow guide: verify
   output fit, availability, access and side effects before choosing. Reuse
@@ -59,9 +65,10 @@ process that produces a reviewable result for the user's actual task.
 
 ## Develop, diagnose and verify
 
-Read [development workflow](references/development.md) when implementing,
-debugging, planning or reviewing software. It covers task sizing, root-cause
-checks, parallel handoffs and the evidence required to call work complete.
+For substantial software implementation, debugging, planning or review, read
+the [development workflow](references/development.md) for task sizing, root-
+cause checks, parallel handoffs and completion evidence. For a clear small
+edit, inspect the affected code, make the change and run the relevant check.
 
 Carry the authorized work through implementation and relevant verification.
 Honor existing permissions and approvals; ask again only when a new action

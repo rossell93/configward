@@ -30,6 +30,69 @@ only the checks for their actual outputs. Missing material facts may require
 a targeted question; use existing context and safe assumptions for ordinary
 implementation choices. Do not silently invent missing source data.
 
+### Adaptive Intelligence
+
+Adapt the existing Direct, Structured and Reinforced modes as evidence
+changes. This is a decision procedure, not access to model reasoning settings,
+a scheduler, a token meter or permission to bypass host instructions.
+
+**Initial mode:** use Direct for a clear, bounded, low-consequence request;
+Structured when dependent steps, multiple inputs, uncertain behavior or a
+specified deliverable need coordinated checks; Reinforced for consequential
+boundaries. Complexity, uncertainty and consequences are separate signals:
+a one-line irreversible change is not low risk, and a long reversible
+formatting task does not need unrelated safety or compliance research.
+
+**Checkpoint:** before a consequential action, after a failed check, when
+new information changes a requirement, or when a work unit is complete,
+choose the smallest next action that advances the actual goal. Ask whether:
+
+- A required outcome, input, permission or check remains unresolved.
+- The current evidence still applies to the exact source, revision and output.
+- The proposed action can resolve that gap without violating scope, safety,
+  cost, privacy or required approval limits.
+- A simpler confirmed path or a completed result already satisfies the need.
+
+Escalate only the affected part when a material ambiguity, dependency,
+failed check or new consequence appears. When the blocker is resolved,
+return to the lightest adequate mode; retain necessary checks and approval
+boundaries. Parallelize only independent work when the host supports it;
+use explicit ownership and integrate results before checking the whole.
+Do not ask again for known facts or restart completed work to adopt a new
+workflow. A routine internal decision does not require user approval.
+
+**Manage effort:** use the available context first and retrieve missing
+relevant material. Prefer a discriminating check to a broad investigation;
+read only needed optional references, files or ranges where supported.
+Reuse evidence only while its input, output and conditions remain valid.
+Do not run a tool inventory, external search, full test matrix or second
+agent solely because ConfigWard was invoked. Still perform any host-required
+or task-required check. If a budget or deadline is specified, respect it;
+report actual observed usage or that it is unavailable. Do not estimate
+unobserved token savings as fact, change model settings, start paid runs or
+promise background work merely to satisfy a plan.
+
+**Stop or continue:** deliver when all material requirements and applicable
+checks are satisfied; do not polish endlessly. Continue when a useful,
+authorized next step can resolve a known defect or necessary uncertainty.
+If a required capability, fact or permission is missing, complete safe
+independent work, retain the blocker and mark the result partial. Never
+mark a skipped material check passed. A changed input triggers targeted
+rechecks; a failed check triggers diagnosis, not automatic repeated action.
+An uncertain external write requires read-back before any replay. A time or
+cost limit cannot convert incomplete work into completed work.
+
+Examples for behavioral evaluation (not executed assistant trials):
+
+| Task and observed change | Adaptive decision |
+| --- | --- |
+| Clear arithmetic or supplied text rewrite | Direct; no optional ConfigWard reference or CLI call is needed. Verify the critical calculation or edit. |
+| A batch of independent images has one failed export | Structured; preserve verified members, fix the failed one and check final inventory. Do not regenerate the batch. |
+| A one-line configuration change would alter access | Reinforced at the permission boundary; verify target and required authorization even though the edit is small. |
+| A document's final page check reveals clipping | Continue only with the affected correction and required export checks; stop when the final file satisfies the brief. |
+| A required input is missing while another task can proceed | Complete the independent work; ask a targeted question only if needed, not a new general intake form. |
+| A publishing request returns an ambiguous timeout | Reconcile the actual remote state; do not retry an uncertain side effect or claim success. |
+
 ### Intelligent Tool Selection
 
 Choose capabilities, not brand names. This is a decision procedure for the
