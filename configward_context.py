@@ -62,27 +62,37 @@ def _terms(text):
     return set(_words(text))
 
 
-def _lexical(records, query):
-    """Rank exact Unicode word matches, without fuzzy rewriting or stopword assumptions."""
+def _lexical(records, query, *, matched_terms=None):
+    """Rank exact Unicode matches and optionally retain per-record query terms."""
     words = _words(query)
     terms = set(words)
     phrase_text = " " + " ".join(words) + " "
     matches = []
     for record in records:
         title, body = _words(record["title"]), _words(record["body"])
-        title_overlap = len(terms & set(title))
-        overlap = len(terms & (set(title) | set(body)))
-        phrase = any(phrase_text in (" " + " ".join(part) + " ")
-                     for part in (title, body))
-        if overlap:
-            matches.append(((-int(phrase), -overlap, -title_overlap, record["id"]), record["id"]))
+        title_terms = terms.intersection(title)
+        overlap_terms = title_terms | terms.intersection(body)
+        if matched_terms is not None:
+            matched_terms[record["id"]] = overlap_terms
+        if overlap_terms:
+            phrase = any(phrase_text in (" " + " ".join(part) + " ")
+                         for part in (title, body))
+            matches.append(((-int(phrase), -len(overlap_terms), -len(title_terms),
+                             record["id"]), record["id"]))
     return [identifier for _, identifier in sorted(matches)]
 
 
-def _rank(records, query, *, encoder, min_score):
-    lexical = {identifier: index for index, identifier in enumerate(_lexical(records, query), 1)}
+def _rank(records, query, *, encoder, min_score, matched_terms=None):
+    lexical = {identifier: index for index, identifier in
+               enumerate(_lexical(records, query, matched_terms=matched_terms), 1)}
     ranked = semantic._rank(records, query, encoder, min_score) if encoder is not None and records else []
     meaning = {record["id"]: index for index, (_, record) in enumerate(ranked, 1)}
+    # With one ranking, reciprocal rank is strictly decreasing with rank.
+    # Preserve its existing order without a redundant fraction/sort pass.
+    if not meaning:
+        return list(lexical), lexical, meaning
+    if not lexical:
+        return list(meaning), lexical, meaning
     scores = {}
     for identifier in lexical.keys() | meaning.keys():
         # Reciprocal rank fusion avoids equating a cosine score with a word
@@ -180,7 +190,9 @@ def prepare(plan, task, project, query, tokenizer_path, *, prompt_budget,
         path = semantic._model_path(model_dir)
         if records:
             encoder = semantic._load_model(path)
-    ranked, lexical, meaning = _rank(records, query, encoder=encoder, min_score=min_score)
+    matched = {} if prefer_coverage else None
+    ranked, lexical, meaning = _rank(records, query, encoder=encoder, min_score=min_score,
+                                     matched_terms=matched)
     # Pinned records are selected first in a deterministic order, including
     # pins outside the query results. The remaining records retain rank order.
     order = sorted(mandatory) + [identifier for identifier in ranked if identifier not in mandatory]
@@ -190,14 +202,11 @@ def prepare(plan, task, project, query, tokenizer_path, *, prompt_budget,
     if len(wire.encode("ascii")) > context_budget or measured > prompt_budget:
         raise memory.StoreError("The empty envelope or mandatory records exceed the selected budgets.")
     signatures = {_signature(record) for record in selected}
-    # Coverage is optional and lexical, not a semantic-quality guarantee.
-    # Cache the matched query terms once per candidate; mandatory records
-    # already contribute coverage before any optional selection is made.
+    # Reuse the lexical pass's term intersections for this snapshot only.
+    # Mandatory records already contribute before optional selection.
     uncovered = _terms(query) if prefer_coverage else set()
     total_terms = len(uncovered)
-    matched = ({identifier: uncovered & (_terms(by_id[identifier]["title"]) |
-                                          _terms(by_id[identifier]["body"]))
-                for identifier in order} if prefer_coverage else {})
+    matched = matched if matched is not None else {}
     for identifier in mandatory:
         uncovered.difference_update(matched.get(identifier, ()))
     decisions = []
