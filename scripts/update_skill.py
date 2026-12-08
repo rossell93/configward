@@ -130,7 +130,7 @@ def _read_record(path):
             "previous_payload_sha256", "next_payload_sha256", "state"} or
             any(not isinstance(x, str) or not x for x in result.values()) or
             result["format"] != FORMAT or
-            result["state"] not in {"prepared", "applied", "rolled-back"}):
+            result["state"] not in {"prepared", "applied", "rolled-back", "recovered"}):
         raise UpdateError("Unsupported backup record.")
     return result
 
