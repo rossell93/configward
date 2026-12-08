@@ -13,9 +13,9 @@ design, media, data and business deliverables using the host's available tools.
 
 | Component | Version | What it provides |
 | --- | --- | --- |
-| [Skill](docs/agent-integration.md) | 1.0.0-rc.1 | Release candidate: consolidated workflow, tool selection, quality and recovery |
+| [Skill](docs/agent-integration.md) | 1.0.0 | Consolidated workflow, tool selection, quality and recovery |
 | [CLI](docs/installation.md) | 0.5.0 alpha checkout | Local diagnostics, structured plans and optional supervised tools |
-| [Plugin](docs/plugin-distribution.md) | 0.1.9 | A portable skills-only package containing the 1.0.0-rc.1 skill |
+| [Plugin](docs/plugin-distribution.md) | 0.2.0 | A portable skills-only package containing the 1.0.0 skill |
 
 These versions are independent. The [installation guide](docs/installation.md#versions-and-recorded-release-status)
 distinguishes the prepared CLI from the recorded PyPI release. Building or
