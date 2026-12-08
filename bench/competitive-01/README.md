@@ -84,6 +84,21 @@ The kit checks fixed input bindings and regrades submissions; it cannot
 verify the operator's installation, isolation, timing or provider billing.
 No global ranking is produced.
 
+For an optional per-task view, extract the `observations` object from
+`results.json` into `observations.json` and score it against the same frozen
+study (no grading, agent execution or model calls):
+
+~~~sh
+python -c 'import json; print(json.dumps(json.load(open("results.json", encoding="utf-8"))["observations"]))' > observations.json
+python configward_agent_benchmark.py score study.json observations.json --by-task > by-task.json
+~~~
+
+The `by_task` array retains the declared task order, fixture/evaluator
+hashes, full scheduled-trial coverage, and pairwise metrics for each task.
+The default aggregate report is unchanged; unrun tasks remain visible and
+missing measurements remain null. This view does not alter the frozen study
+or establish superiority beyond the observed tasks.
+
 ## 4. Offline verification of the design
 
 ~~~sh

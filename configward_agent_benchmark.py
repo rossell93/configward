@@ -186,12 +186,9 @@ def _pair_resources(pairs):
     return result
 
 
-def compare(study, observations):
-    """Report quality and resource differences without choosing an overall winner."""
-    rows = validate_observations(study, observations)
+def _summarize_keys(study, rows, keys):
+    """Summarize already validated rows for the selected task/trial keys."""
     tools = [tool["id"] for tool in study["tools"]]
-    keys = [(task["id"], trial) for task in study["tasks"]
-            for trial in range(1, study["trials_per_task"] + 1)]
     summaries = {tool: _aggregate([rows[tool, task, trial] for task, trial in keys])
                  for tool in tools}
     pairs = []
@@ -214,14 +211,30 @@ def compare(study, observations):
                       "right_only_passed": right_only, "neither_passed": neither,
                       "resources_both_attempted": _pair_resources(attempted),
                       "resources_both_passed": _pair_resources(both_pass)})
-    return {"format": REPORT_FORMAT, "study_sha256": study_digest(study),
+    return {"tools": [{**tool, **summaries[tool["id"]]} for tool in study["tools"]],
+            "pairwise": pairs}
+
+
+def compare(study, observations, *, by_task=False):
+    """Report quality and resources, optionally broken down by declared task."""
+    rows = validate_observations(study, observations)
+    keys = [(task["id"], trial) for task in study["tasks"]
+            for trial in range(1, study["trials_per_task"] + 1)]
+    report = {"format": REPORT_FORMAT, "study_sha256": study_digest(study),
             "study_name": study["name"], "provenance": study["provenance"],
             "model": study["model"], "environment": study["environment"],
             "protocol_sha256": study["protocol_sha256"],
             "trials_per_task": study["trials_per_task"],
             "tasks": len(study["tasks"]),
-            "tools": [{**tool, **summaries[tool["id"]]} for tool in study["tools"]],
-            "pairwise": pairs, "notice": NOTICE}
+            **_summarize_keys(study, rows, keys), "notice": NOTICE}
+    if by_task:
+        report["by_task"] = [
+            {**task, **_summarize_keys(
+                study, rows, [(task["id"], trial)
+                              for trial in range(1, study["trials_per_task"] + 1)])}
+            for task in study["tasks"]
+        ]
+    return report
 
 
 def main(argv=None):
@@ -232,6 +245,8 @@ def main(argv=None):
         command.add_argument("study")
         if name == "score":
             command.add_argument("observations")
+            command.add_argument("--by-task", action="store_true",
+                                 help="Include separate summaries and paired metrics for each task.")
     args = parser.parse_args(argv)
     try:
         study = validate_study(benchmark._read_document(args.study))
@@ -240,7 +255,8 @@ def main(argv=None):
         elif args.command == "template":
             output = template(study)
         else:
-            output = compare(study, benchmark._read_document(args.observations))
+            output = compare(study, benchmark._read_document(args.observations),
+                             by_task=args.by_task)
         benchmark._write_json(output)
     except benchmark.BenchmarkError as exc:
         print("Agent comparison: " + str(exc), file=sys.stderr)
