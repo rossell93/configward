@@ -6,15 +6,16 @@
 
 [![PyPI](https://img.shields.io/pypi/v/rossellforge-configward)](https://pypi.org/project/rossellforge-configward/) [![Tests](https://github.com/rossell93/configward/actions/workflows/tests.yml/badge.svg)](https://github.com/rossell93/configward/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 
-ConfigWard provides a standalone coding-agent skill and an optional CLI for
-reviewing agent instructions, skills and MCP configuration. The skill guides
-scoped development, testing and review using the host agent's available tools.
+ConfigWard provides a standalone cross-domain skill and an optional CLI for
+reviewing agent instructions, skills and MCP configuration. Universal Workflow
+adapts the effort, tool choice and acceptance checks to software, documents,
+design, media, data and business deliverables using the host's available tools.
 
 | Component | Version | What it provides |
 | --- | --- | --- |
-| [Skill](docs/agent-integration.md) | 0.4.0 | A standalone workflow with optional evidence, recovery and context routes |
+| [Skill](docs/agent-integration.md) | 0.5.0 | Universal Workflow and optional evidence, recovery and context routes |
 | [CLI](docs/installation.md) | 0.5.0 alpha checkout | Local diagnostics, structured plans and optional supervised tools |
-| [Plugin](docs/plugin-distribution.md) | 0.1.2 | A portable skills-only package containing the 0.4.0 skill |
+| [Plugin](docs/plugin-distribution.md) | 0.1.4 | A portable skills-only package containing the 0.5.0 skill |
 
 These versions are independent. The [installation guide](docs/installation.md#versions-and-recorded-release-status)
 distinguishes the prepared CLI from the recorded PyPI release. Building or
