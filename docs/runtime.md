@@ -121,6 +121,42 @@ independence or verified implementation. The batch is not an OS sandbox.
 Use trusted, separately authenticated installations.
 
 
+### Review recovery of a stopped sequential batch
+
+Preserve the original plan, batch specification and complete result file.
+Use the same reviewed checkout, executable identities and context files;
+the original preview digest must still match. Inspect local process state
+and the failure before considering further model calls.
+
+~~~sh
+python -m configward_runtime_batch recovery-preview workflow.json batch.json previous-result.json
+~~~
+
+The command checks every result row in original order, including the
+sequential stop-on-error pattern and the task/provider/ticket/phase/snapshot
+and per-call approval bindings of retained responses. It proposes a
+`next_batch` containing only jobs that were not started. To explicitly
+include the failed call in the proposal, add `--retry-failed`. Existing
+review-required model responses remain in the original result file and
+are not copied into the proposed batch. If no jobs are selected, the
+report contains `next_batch: null`.
+
+Review the proposal and copy its `next_batch` object into a **new** batch
+specification file. Use the normal `preview` and explicit `run --approve`
+commands on that file. A recovery report does not authorize an invocation.
+A stale original plan, context, executable identity or mismatched prior
+result is refused; changed inputs need a separately reviewed new batch
+rather than automatic reconciliation. A failed call may already have
+incurred costs or left descendant processes, and proceeding with unstarted
+calls does not resolve the failure. No provider fallback, automatic retry,
+workflow advancement or previous response forwarding is performed.
+
+The recovery command supports only sequential batch results and returns
+0 for a valid proposal (including no selected jobs), or 2 for invalid
+inputs. The selected result file is bounded to 512,000 bytes. Keep it
+private. The result is caller-supplied, not signed proof of execution or
+quality; matching hashes and fields only check consistency.
+
 ## Supervised parallel batches (development preview)
 
 The separate `configward_runtime_parallel` module accepts the same explicit
