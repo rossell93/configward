@@ -26,6 +26,46 @@ testcases. A policy has 1–16 distinct check IDs. Set
 selected ConfigWard workflow plan with all phases recorded in dependency order.
 Recorded workflow evidence remains user-attested.
 
+### Require specific regression tests (policy v2)
+
+For critical acceptance or regression cases, opt into
+`configward-quality-policy-v2`. Each check must then also include a
+`required_passed_cases` list (empty if no named cases are required):
+
+~~~json
+{
+  "format": "configward-quality-policy-v2",
+  "require_workflow_complete": false,
+  "checks": [
+    {
+      "id": "unit",
+      "min_passed": 50,
+      "max_skipped": 0,
+      "required_passed_cases": [
+        {"suite": "pytest", "classname": "tests.test_example", "name": "test_regression"}
+      ]
+    }
+  ]
+}
+~~~
+
+Each entry is the exact JUnit testcase identity: its enclosing suite's
+`name`, testcase `classname` and testcase `name`. Use an empty string
+for an absent suite name or classname; testcase name is mandatory.
+Matching is literal and case-sensitive, with no globbing or normalization.
+Use the actual identities from an independently trusted reference report.
+Each check supports at most 128 distinct required identities, with up to
+512 UTF-8 bytes per field. Control characters are refused.
+
+The normal count and outcome thresholds still apply. A missing required
+case adds `required-case-missing`; a required case that is skipped, failed
+or errored adds `required-case-not-passed`, even when the skip allowance
+or minimum passing count would otherwise be satisfied. Only reason codes
+and normal counts are emitted, not the testcase identities. The v1 policy
+and its strict field contract remain supported; the evidence manifest
+format and revision/policy digest binding are unchanged. These checks do
+not establish that a test body, assertion quality or producer is trustworthy.
+
 ## Produce and bind the evidence
 
 First run the real tests in trusted CI or an otherwise controlled environment
