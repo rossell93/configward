@@ -1,5 +1,9 @@
 # ConfigWard MCP server (development preview)
 
+For the separate stateless HTTP experiment using fixed synthetic examples only,
+see the [MCP HTTP pilot](mcp-http-demo.md). Do not expose this project-scoped
+local server to the Internet.
+
 The optional native MCP server exposes five local tools using the official
 Python SDK v2 and the stdio transport. The host launches a local process;
 no HTTP listener, network endpoint, or model API is created.
