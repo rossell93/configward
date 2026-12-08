@@ -98,6 +98,13 @@ def run(plan, spec, *, approval):
             try:
                 result = runtime.run(plan, job["task"], approval=request["approval_sha256"],
                                      **_options(job))
+                if (not isinstance(result, dict)
+                        or result.get("format") != runtime.RESULT_FORMAT
+                        or result.get("status") != "needs-human-review"
+                        or any(result.get(key) != request[key] for key in
+                               ("task", "provider", "phase", "snapshot", "ticket",
+                                "approval_sha256"))):
+                    raise runtime.RuntimeError("Result does not match the reviewed invocation.")
             except (runtime.RuntimeError, workflow.WorkflowError, OSError, ValueError,
                     UnicodeError, RecursionError, TypeError):
                 # Do not expose paths, subprocess output, or possibly private error text.
