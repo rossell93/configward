@@ -351,6 +351,58 @@ def junit_counts(raw):
     return _junit_details(raw)[0]
 
 
+def compare(baseline_raw, candidate_raw, *, baseline_revision, candidate_revision,
+            baseline_sha256, candidate_sha256):
+    """Compare two explicit, digest-bound JUnit reports without exposing names."""
+    for revision in (baseline_revision, candidate_revision):
+        _hex(revision, (40, 64), "Revision")
+    for expected in (baseline_sha256, candidate_sha256):
+        _hex(expected, (64,), "Expected report digest")
+    if len(baseline_raw) > MAX_REPORT_BYTES or len(candidate_raw) > MAX_REPORT_BYTES:
+        raise GateError("JUnit report exceeds its byte limit.")
+    if (_digest(baseline_raw) != baseline_sha256
+            or _digest(candidate_raw) != candidate_sha256):
+        raise GateError("Selected report digest does not match expected evidence.")
+
+    baseline_counts, baseline = _junit_details(baseline_raw)
+    candidate_counts, candidate = _junit_details(candidate_raw)
+    if not baseline_counts["passed"]:
+        raise GateError("Regression comparison requires a baseline with passing tests.")
+
+    previous_passes = dict.fromkeys(("passed", "failures", "errors", "skipped", "missing"), 0)
+    for identity, outcome in baseline.items():
+        if outcome == "passed":
+            previous_passes[candidate.get(identity, "missing")] += 1
+    added = _counts()
+    newly_failed = 0
+    for identity, outcome in candidate.items():
+        if identity not in baseline:
+            added["tests"] += 1
+            added[outcome] += 1
+        if outcome in ("failures", "errors") and baseline.get(identity) not in ("failures", "errors"):
+            newly_failed += 1
+    lost = baseline_counts["passed"] - previous_passes["passed"]
+    return {
+        "format": "configward-quality-regression-v1",
+        "status": "regression-detected" if lost or newly_failed else "no-regression-detected",
+        "baseline": {"revision": baseline_revision, "report_sha256": baseline_sha256,
+                     "counts": baseline_counts},
+        "candidate": {"revision": candidate_revision, "report_sha256": candidate_sha256,
+                      "counts": candidate_counts},
+        "previously_passed": previous_passes,
+        "lost_passing_cases": lost,
+        "newly_failed_or_errored_cases": newly_failed,
+        "added_cases": added,
+        "removed_cases": len(baseline.keys() - candidate.keys()),
+        "notice": ("Comparison of declared report identities and outcomes only; "
+                   "revision and digest provenance are caller-supplied. Existing "
+                   "failures and newly skipped tests may remain even when no "
+                   "regression is detected. Require comparable test environments, "
+                   "trusted evidence and a separate quality gate; no tests, agents "
+                   "or commands are executed."),
+    }
+
+
 def _block(identifier, reasons, counts=None):
     return {"id": identifier, "status": "blocked", "reasons": reasons, "counts": counts}
 
@@ -445,15 +497,32 @@ def main(argv=None):
         cmd.add_argument("--revision", required=True, help="Expected complete Git revision")
         cmd.add_argument("--report", action="append", default=[], metavar="CHECK_ID=PATH")
         cmd.add_argument("--workflow", help="Explicit workflow plan required by policy")
+    comparison = commands.add_parser("compare", help="Compare trusted baseline and candidate JUnit reports")
+    comparison.add_argument("baseline", help="Baseline JUnit report")
+    comparison.add_argument("candidate", help="Candidate JUnit report")
+    for side in ("baseline", "candidate"):
+        comparison.add_argument("--" + side + "-revision", required=True,
+                                help="Complete Git revision recorded by the trusted producer")
+        comparison.add_argument("--" + side + "-sha256", required=True,
+                                help="Expected complete SHA-256 from trusted evidence")
     args = parser.parse_args(argv)
     try:
-        raw = _read(args.policy, MAX_METADATA_BYTES)
-        paths = _report_paths(args.report)
-        if args.command == "seal":
-            report = seal(raw, args.revision, paths, plan_path=args.workflow)
+        if args.command == "compare":
+            report = compare(
+                _read(args.baseline, MAX_REPORT_BYTES),
+                _read(args.candidate, MAX_REPORT_BYTES),
+                baseline_revision=args.baseline_revision,
+                candidate_revision=args.candidate_revision,
+                baseline_sha256=args.baseline_sha256,
+                candidate_sha256=args.candidate_sha256)
         else:
-            report = check(raw, _json(_read(args.evidence, MAX_METADATA_BYTES)),
-                           args.revision, paths, plan_path=args.workflow)
+            raw = _read(args.policy, MAX_METADATA_BYTES)
+            paths = _report_paths(args.report)
+            if args.command == "seal":
+                report = seal(raw, args.revision, paths, plan_path=args.workflow)
+            else:
+                report = check(raw, _json(_read(args.evidence, MAX_METADATA_BYTES)),
+                               args.revision, paths, plan_path=args.workflow)
         workflow._write_json(report)
     except GateError as exc:
         print("Quality gate: " + str(exc), file=sys.stderr)
@@ -461,7 +530,8 @@ def main(argv=None):
     except (OSError, ValueError, UnicodeError, RecursionError, TypeError):
         print("Quality gate: could not process the selected input.", file=sys.stderr)
         return 2
-    return int(args.command == "check" and report["status"] != "passed")
+    return int((args.command == "check" and report["status"] != "passed")
+               or (args.command == "compare" and report["status"] == "regression-detected"))
 
 
 if __name__ == "__main__":
