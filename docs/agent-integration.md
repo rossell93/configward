@@ -288,6 +288,56 @@ the same name. Neither the local record nor directory renames are a secure
 sandbox or concurrency lock. Verify native skill discovery in the intended
 client after applying or rolling back; no ChatGPT installation is implied.
 
+### Diagnose and restore an interrupted skill update
+
+If an update was interrupted between moving the previous directory into the
+backup and activating the staged replacement, the normal skill path may be
+missing. From the same trusted ConfigWard checkout and using the original
+two reviewed skill bundles, inspect the transaction **without writing**:
+
+~~~sh
+python -I -B scripts/recover_skill.py inspect \
+  --project /path/to/project --client codex --backup-name change-001 \
+  --previous-source /path/to/old/skills/configward \
+  --next-source /path/to/new/skills/configward
+~~~
+
+The inspector checks the bounded transaction record and exact copies. It
+does not execute either skill or print their contents. Only
+`status: restore-available` offers a narrowly scoped repair: the installed
+skill must be **absent**, the saved `previous/` copy must match the
+reviewed old bundle, the `staged/` copy must match the reviewed
+new bundle, and the unchanged record must show `state: prepared`.
+No extra recovery scratch record, conflicting installed directory or
+candidate may exist. Explicitly approve that **current** inspection digest:
+
+~~~sh
+python -I -B scripts/recover_skill.py restore \
+  --project /path/to/project --client codex --backup-name change-001 \
+  --previous-source /path/to/old/skills/configward \
+  --next-source /path/to/new/skills/configward \
+  --approve RECOVERY_APPROVAL_SHA256
+~~~
+
+The restore operation checks the record and files again, moves only the
+verified old skill back to its original path and marks the transaction
+`recovered`. The staged new version is retained; nothing is deleted.
+It does not complete the upgrade, automatically choose a version or activate
+an agent. If the record update fails after the directory move, the previous
+skill may already be live; the inspector reports
+`previous-live-manual-review`. Inspect the saved state manually rather
+than guessing whether the first activation ever happened. A successful
+recovery is not a reusable transaction; start a new backup name for any
+subsequent reviewed update.
+
+Other states, such as a changed backup, a conflicting installed skill, or an
+incomplete scratch record, require manual review. Do **not** forcibly rename
+or delete them. The digest is a review binding, not cryptographic authority,
+a lock, or race-resistant filesystem protection. Use stable trusted sources,
+paths and directory ancestors and stop active agents before working with
+skills. This applies only to project-local Codex and Claude Code copies, not
+to an installed ChatGPT skill.
+
 ### General maintenance
 
 Use trusted local workspaces. The installer refuses linked destination
