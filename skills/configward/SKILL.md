@@ -4,7 +4,7 @@ description: Plan, create, improve and verify scoped deliverables. Use when the 
 license: MIT
 metadata:
   author: RossellForge
-  version: "0.5.0"
+  version: "0.6.0"
 ---
 
 # ConfigWard
@@ -41,6 +41,12 @@ process that produces a reviewable result for the user's actual task.
   [workflow guide](references/development.md). Choose actual available tools
   and their required specialized instructions. Keep each domain's quality
   checks relevant; do not run software diagnostics on unrelated artifacts.
+- When a task has competing tools, uncertain capabilities or an external
+  action, apply Intelligent Tool Selection in the workflow guide: verify
+  output fit, availability, access and side effects before choosing. Reuse
+  an already confirmed suitable path; discover only missing capabilities.
+  Keep preparation separate from execution and reconcile uncertain writes
+  before attempting them again. Do not change format or destination silently.
 - Finish with the requested deliverable or an honest partial result. Inspect
   the actual final output before claiming verification; correct observable
   defects when authorized. Never claim rendered, sent, published, installed
