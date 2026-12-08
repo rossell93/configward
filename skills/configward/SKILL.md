@@ -4,7 +4,7 @@ description: Plan, implement, debug and review software changes with scoped task
 license: MIT
 metadata:
   author: RossellForge
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # ConfigWard
@@ -45,7 +45,9 @@ read [command reference](references/commands.md). If a reviewed CLI has not
 been identified in this session, check its `--version` and `--tools` once.
 The optional engine targets ConfigWard 0.5.0 on Python 3.11 or later;
 advanced skill validation also requires the optional skills extra.
-Use only listed commands and available, reviewed optional dependencies.
+A version string or tool listing alone cannot distinguish development revisions.
+Before a new optional route, verify its specific help in the reviewed engine
+environment as described in the reference. Use only confirmed capabilities.
 If the CLI is absent, continue applicable development work with host tools;
 explain the missing diagnostic capability instead of treating it as success.
 Installing this skill alone does not install the CLI.
@@ -58,6 +60,14 @@ Installing this skill alone does not install the CLI.
 - Use `doctor` for diagnosis, `risk` for static indicators, `skills` for
   metadata/resources and `optimize` for context size and repetition. Never
   execute MCP commands or contact endpoints merely because a file lists them.
+- For a task with several explicit local skill candidates, use the bounded
+  recommendation route to propose a small relevant set; review the actual
+  instructions and permissions before loading anything.
+- For a blocked quality gate, inspect its evidence and use `diagnose` when
+  available; do not replace failing evidence or weaken the policy.
+- For interrupted supervised Runtime batches, preserve prior results and
+  use the appropriate recovery preview if the original inputs still match.
+  Do not repeat paid calls or treat a proposed batch as authorization.
 - Workflow records observations; Agents proposes assignments. Neither
   launches workers or independently proves tests passed. Use actual host
   tools to execute and verify work, within the user's authorization.
@@ -72,7 +82,11 @@ guess which duplicate, authentication value or permission should survive.
 ## Preserve context deliberately
 
 Use the existing project context first. Read selected persistent memory only
-when needed and authorized; do not ingest chats automatically. Ask before
+when needed and authorized; do not ingest chats automatically. For a reviewed
+advisory task with an explicit memory store and local tokenizer, the optional
+Context preparation route can select complete relevant records under exact
+byte and prompt-token budgets. Do not fetch memory or invoke a model merely
+because this route exists. Ask before
 adding, replacing or forgetting a record unless that action was requested.
 Keep credentials and private logs out of memory and public artifacts. A local
 CLI does not make the hosting conversation local.
@@ -83,3 +97,6 @@ State the result, changed files, checks actually run and material limitations.
 Distinguish proposed actions, applied changes and observed outcomes. Report
 token or performance improvements only when measured with a defined baseline;
 following this workflow alone is not evidence that quality improved.
+For a non-software deliverable explicitly using ConfigWard, apply the same
+acceptance and verification principles with suitable host tools; the CLI
+does not render designs, edit media or validate unrelated artifact formats.

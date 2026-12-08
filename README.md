@@ -12,9 +12,9 @@ scoped development, testing and review using the host agent's available tools.
 
 | Component | Version | What it provides |
 | --- | --- | --- |
-| [Skill](docs/agent-integration.md) | 0.3.0 | A development workflow that works without the CLI or other skills |
+| [Skill](docs/agent-integration.md) | 0.4.0 | A standalone workflow with optional evidence, recovery and context routes |
 | [CLI](docs/installation.md) | 0.5.0 alpha checkout | Local diagnostics, structured plans and optional supervised tools |
-| [Plugin](docs/plugin-distribution.md) | 0.1.1 | A portable skills-only package containing the 0.3.0 skill |
+| [Plugin](docs/plugin-distribution.md) | 0.1.2 | A portable skills-only package containing the 0.4.0 skill |
 
 These versions are independent. The [installation guide](docs/installation.md#versions-and-recorded-release-status)
 distinguishes the prepared CLI from the recorded PyPI release. Building or

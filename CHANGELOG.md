@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Prepare standalone skill 0.4.0 and portable skills-only plugin 0.1.2. Connect the existing optional skill recommendation, evidence diagnosis, batch recovery and context preparation commands to practical capability-checked workflows. Preserve CLI-free use, explicit approvals and the five-resource install contract. This is not a native ChatGPT installation or proof of improved agent quality.
+
 - Fix false Quality Gate rejection of JUnit logs containing HTML doctype or entity-like text in CDATA and comments. Reject actual DTD declarations through the XML parser, including encoded declarations missed by the former text filter, while preserving original artifact digests, test outcome checks and log privacy.
 
 - Publish a privacy policy for the skills-only plugin, link it from the site and listing, and advance the plugin package to 0.1.1. Clarify host/tool processing, optional CLI use, public support and retention controls; this does not establish directory approval or publication.
