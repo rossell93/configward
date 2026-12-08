@@ -62,6 +62,20 @@ job count are retained. Successful Intel checks do not prove Apple Silicon
 compatibility. Complete native ARM validation remains a follow-up when
 runner capacity permits, including those two unexecuted checks.
 
+### CI runs for updated pull requests
+
+When several commits are pushed to the **same pull request**, the Tests
+workflow cancels its superseded in-progress or pending run and validates
+the latest head. This avoids spending runner capacity on old revisions;
+a cancelled run is **not** a successful test result. Require the complete
+matrix to pass on the final PR head before merging.
+
+Each `main` or tag push retains an independent run (it uses a unique
+workflow run ID rather than the PR number as its concurrency key).
+The 15-job matrix, test commands, Python versions, and macOS Intel runner
+selection are unchanged. GitHub Actions' cancellation only applies to
+superseded runs within the Tests workflow, not other workflows or PRs.
+
 ## Documentation changes
 
 Keep the root README focused on choosing and starting the skill or optional
