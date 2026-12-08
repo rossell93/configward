@@ -15,12 +15,15 @@ import configward_workflow as workflow
 
 
 POLICY_FORMAT = "configward-quality-policy-v1"
+REQUIRED_CASE_POLICY_FORMAT = "configward-quality-policy-v2"
 EVIDENCE_FORMAT = "configward-quality-evidence-v1"
 REPORT_FORMAT = "configward-quality-gate-v1"
 MAX_CHECKS = 16
 MAX_METADATA_BYTES = 256_000
 MAX_REPORT_BYTES = 1_000_000
 MAX_TESTS = 10_000
+MAX_REQUIRED_CASES = 128
+MAX_CASE_IDENTITY_BYTES = 512
 NOTICE = ("Gate verifies selected artifact bytes, supported JUnit structure and declared "
           "thresholds. Revision and evidence provenance are caller-supplied; a digest is "
           "not a signature or proof that tests ran. Workflow completion is user-attested. "
@@ -135,22 +138,59 @@ def _json(raw):
         raise GateError("Invalid, ambiguous or excessively nested JSON.") from None
 
 
+def _case_identity(case):
+    """Validate an explicit, literal JUnit identity without echoing its text."""
+    _fields(case, ("suite", "classname", "name"), "Required testcase")
+    identity = tuple(case[key] for key in ("suite", "classname", "name"))
+    for value in identity:
+        if not isinstance(value, str):
+            raise GateError("Required testcase identity fields must be strings.")
+        try:
+            size = len(value.encode("utf-8"))
+        except UnicodeError:
+            raise GateError("Required testcase identity must be valid UTF-8.") from None
+        if size > MAX_CASE_IDENTITY_BYTES or any(ord(char) < 32 or ord(char) == 127
+                                                  for char in value):
+            raise GateError("Invalid required testcase identity field.")
+    if not identity[2].strip():
+        raise GateError("Required testcase name must not be empty.")
+    return identity
+
+
+def _required_cases(cases):
+    if not isinstance(cases, list) or len(cases) > MAX_REQUIRED_CASES:
+        raise GateError("Provide at most 128 required testcase identities per check.")
+    identities = set()
+    for case in cases:
+        identity = _case_identity(case)
+        if identity in identities:
+            raise GateError("Repeated required testcase identity.")
+        identities.add(identity)
+    return identities
+
+
 def validate_policy(policy):
     _fields(policy, ("format", "require_workflow_complete", "checks"), "Policy")
-    if policy["format"] != POLICY_FORMAT or type(policy["require_workflow_complete"]) is not bool:
+    if (policy["format"] not in (POLICY_FORMAT, REQUIRED_CASE_POLICY_FORMAT)
+            or type(policy["require_workflow_complete"]) is not bool):
         raise GateError("Unsupported policy format or workflow option.")
     checks = policy["checks"]
     if not isinstance(checks, list) or not 1 <= len(checks) <= MAX_CHECKS:
         raise GateError("Policy requires 1–16 test checks.")
     seen = set()
     for check in checks:
-        _fields(check, ("id", "min_passed", "max_skipped"), "Check")
+        fields = ("id", "min_passed", "max_skipped")
+        if policy["format"] == REQUIRED_CASE_POLICY_FORMAT:
+            fields += ("required_passed_cases",)
+        _fields(check, fields, "Check")
         identifier = _id(check["id"])
         if identifier in seen:
             raise GateError("Repeated check ID.")
         seen.add(identifier)
         _integer(check["min_passed"], 1, MAX_TESTS, "Minimum passed")
         _integer(check["max_skipped"], 0, MAX_TESTS, "Maximum skipped")
+        if policy["format"] == REQUIRED_CASE_POLICY_FORMAT:
+            _required_cases(check["required_passed_cases"])
     return policy
 
 
@@ -237,7 +277,7 @@ def _metadata(element):
         raise GateError("Nested JUnit log elements are not supported.")
 
 
-def junit_counts(raw):
+def _junit_details(raw):
     """Inspect a bounded, deliberately strict subset of JUnit XML."""
     if len(raw) > MAX_REPORT_BYTES:
         raise GateError("JUnit report exceeds its byte limit.")
@@ -267,7 +307,7 @@ def junit_counts(raw):
     if not suites or len(suites) > MAX_TESTS:
         raise GateError("Invalid JUnit suite count.")
 
-    total, seen = _counts(), set()
+    total, outcomes_by_identity = _counts(), {}
     for suite in suites:
         counts = _counts()
         for case in suite:
@@ -282,10 +322,9 @@ def junit_counts(raw):
             name = case.attrib.get("name")
             classname = case.attrib.get("classname", "")
             identity = (suite.attrib.get("name", ""), classname, name)
-            if (not name or not name.strip() or identity in seen
-                    or len(seen) >= MAX_TESTS):
+            if (not name or not name.strip() or identity in outcomes_by_identity
+                    or len(outcomes_by_identity) >= MAX_TESTS):
                 raise GateError("Unnamed, repeated or excessive JUnit testcases.")
-            seen.add(identity)
             for child in case:
                 if child.tag in metadata:
                     _metadata(child)
@@ -297,13 +336,19 @@ def junit_counts(raw):
                 raise GateError("Ambiguous or unsupported JUnit testcase outcome.")
             outcome = {"failure": "failures", "error": "errors",
                        "skipped": "skipped"}.get(outcomes[0], "passed") if outcomes else "passed"
+            outcomes_by_identity[identity] = outcome
             counts["tests"] += 1
             counts[outcome] += 1
         _totals(suite, counts)
         for key in total:
             total[key] += counts[key]
     _totals(root, total)
-    return total
+    return total, outcomes_by_identity
+
+
+def junit_counts(raw):
+    """Return only recounted outcomes; testcase identities remain internal."""
+    return _junit_details(raw)[0]
 
 
 def _block(identifier, reasons, counts=None):
@@ -354,7 +399,7 @@ def check(policy_raw, manifest, revision, reports, *, plan_path=None):
                 if _digest(raw) != expected[identifier]:
                     rows.append(_block(identifier, ["report-digest-mismatch"]))
                     continue
-                counts = junit_counts(raw)
+                counts, outcomes = _junit_details(raw)
             except (OSError, ValueError, RecursionError, TypeError):
                 rows.append(_block(identifier, ["report-invalid"]))
                 continue
@@ -365,6 +410,12 @@ def check(policy_raw, manifest, revision, reports, *, plan_path=None):
                 failures.append("insufficient-passed")
             if counts["skipped"] > item["max_skipped"]:
                 failures.append("skip-limit-exceeded")
+            if policy["format"] == REQUIRED_CASE_POLICY_FORMAT:
+                required = _required_cases(item["required_passed_cases"])
+                if required - outcomes.keys():
+                    failures.append("required-case-missing")
+                if any(outcomes[identity] != "passed" for identity in required & outcomes.keys()):
+                    failures.append("required-case-not-passed")
             rows.append(_block(identifier, failures, counts) if failures else
                         {"id": identifier, "status": "passed", "reasons": [], "counts": counts})
     passed = not reasons and all(row["status"] == "passed" for row in rows)
