@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from configward_skills import RULES, main, review
+from configward_skills import RULES, main, recommend, review
 
 
 def skill(name="demo", description="Use for synthetic tests.", extra="", body="Review the example."):
@@ -141,6 +141,97 @@ class SkillsTests(unittest.TestCase):
              patch("subprocess.Popen", side_effect=AssertionError("Process executed")), \
              patch("socket.getaddrinfo", side_effect=AssertionError("DNS requested")):
             self.assertEqual(review(path)["findings"], [])
+
+    def test_recommend_covers_new_terms_with_deterministic_order(self):
+        paths = [self.write(skill(name=name, description=desc), name)
+                 for name, desc in (("pdf", "Create PDF documents."),
+                                    ("other-pdf", "Create PDF documents."),
+                                    ("spreadsheet", "Prepare spreadsheet data."),
+                                    ("irrelevant", "Review audio."))]
+        candidates = [p.relative_to(self.root).as_posix() for p in paths]
+        result = recommend(self.root, candidates, "pdf spreadsheet")
+        self.assertEqual(result, recommend(self.root, list(reversed(candidates)), "PDF SPREADSHEET"))
+        self.assertEqual(result["selected"], ["pdf/SKILL.md", "spreadsheet/SKILL.md"])
+        self.assertEqual(result["covered_query_terms"], 2)
+        self.assertEqual(result["selected_bytes"], paths[0].stat().st_size + paths[2].stat().st_size)
+        self.assertEqual({r["path"]: r["decision"] for r in result["candidates"]},
+                         {"pdf/SKILL.md": "selected", "other-pdf/SKILL.md": "no-new-query-terms",
+                          "spreadsheet/SKILL.md": "selected", "irrelevant/SKILL.md": "no-query-match"})
+
+    def test_recommend_enforces_budget_and_selection_limit(self):
+        large = self.write(skill(name="large", description="needle café", body="x" * 400), "large")
+        small = self.write(skill(name="small", description="needle"), "small")
+        cafe = self.write(skill(name="cafe", description="café"), "cafe")
+        candidates = [p.relative_to(self.root).as_posix() for p in (large, small, cafe)]
+        report = recommend(self.root, candidates, "needle cafe\u0301",
+                           byte_budget=small.stat().st_size + cafe.stat().st_size)
+        self.assertEqual(set(report["selected"]), {"small/SKILL.md", "cafe/SKILL.md"})
+        self.assertLessEqual(report["selected_bytes"], report["byte_budget"])
+        report = recommend(self.root, candidates, "needle café", limit=1,
+                           byte_budget=small.stat().st_size + cafe.stat().st_size)
+        self.assertEqual(len(report["selected"]), 1)
+        self.assertIn("selection-limit", {row["decision"] for row in report["candidates"]})
+        report = recommend(self.root, candidates, "needle café", byte_budget=1)
+        self.assertEqual(report["status"], "no-selection")
+        self.assertEqual(report["selected_bytes"], 0)
+        self.assertTrue(all(r["decision"] == "byte-budget" for r in report["candidates"]))
+
+    def test_recommend_withholds_duplicate_names_warnings_and_credentials(self):
+        secret = "ghp_" + "Z" * 30
+        paths = [self.write(skill(description="needle"), "a/demo"),
+                 self.write(skill(description="needle"), "b/demo"),
+                 self.write(skill(name="warn", description="needle", extra="allowed-tools: Bash\n"), "warn"),
+                 self.write(skill(name="bad", description="needle", body=secret), "bad"),
+                 self.write(skill(name="good", description="needle PRIVATE_DESCRIPTION"), "good")]
+        result = recommend(self.root, [p.relative_to(self.root).as_posix() for p in paths], "needle")
+        self.assertEqual(result["selected"], ["good/SKILL.md"])
+        self.assertEqual([r["decision"] for r in result["candidates"]].count("duplicate-name-review"), 2)
+        self.assertEqual([r["decision"] for r in result["candidates"]].count("review-required"), 2)
+        self.assertNotIn(secret, json.dumps(result))
+        self.assertNotIn("PRIVATE_DESCRIPTION", json.dumps(result))
+
+    def test_recommend_refuses_invalid_paths_and_options(self):
+        path = self.write(skill(description="needle"))
+        for candidates in ([], ["demo/SKILL.md"] * 2, ["../demo/SKILL.md"],
+                           [str(path)], ["demo//SKILL.md"], ["demo\\SKILL.md"]):
+            with self.subTest(candidates=candidates), self.assertRaises((ValueError, OSError)):
+                recommend(self.root, candidates, "needle")
+        for query in ("", "???", "ghp_" + "Z" * 30, "a" * 1025):
+            with self.assertRaises(ValueError):
+                recommend(self.root, ["demo/SKILL.md"], query)
+        for options in ({"limit": True}, {"byte_budget": 0}, {"limit": 65}):
+            with self.assertRaises(ValueError):
+                recommend(self.root, ["demo/SKILL.md"], "needle", **options)
+
+    def test_recommend_cli_reads_only_selected_candidate_and_never_executes(self):
+        path = self.write(skill(description="needle", body="[reference](guide.md)"))
+        reference = path.parent / "guide.md"
+        reference.write_text("PRIVATE_REFERENCE", encoding="utf-8")
+        omitted = self.write(skill(name="omitted", description="needle"), "omitted")
+        before = path.read_bytes(), reference.read_bytes(), omitted.read_bytes()
+        original_open = Path.open
+        def guarded_open(obj, *args, **kwargs):
+            if obj in (reference, omitted):
+                raise AssertionError("Read of unselected content")
+            return original_open(obj, *args, **kwargs)
+        with patch.object(Path, "open", guarded_open), \
+             patch("subprocess.Popen", side_effect=AssertionError("Process executed")), \
+             patch("socket.getaddrinfo", side_effect=AssertionError("DNS requested")):
+            code, raw = self.cli([str(self.root), "--recommend", "needle", "--candidate", "demo/SKILL.md"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(raw)["selected"], ["demo/SKILL.md"])
+        self.assertNotIn("PRIVATE_REFERENCE", raw)
+        self.assertEqual((path.read_bytes(), reference.read_bytes(), omitted.read_bytes()), before)
+
+    def test_recommend_rejects_linked_candidates(self):
+        target = self.write(skill(description="needle"))
+        link = self.root / "linked"
+        try:
+            link.symlink_to(target.parent, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlinks unavailable")
+        with self.assertRaises(ValueError):
+            recommend(self.root, ["linked/SKILL.md"], "needle")
 
     def test_redaction_and_exit_codes(self):
         synthetic = "ghp_" + "Z" * 30

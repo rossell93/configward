@@ -7,6 +7,7 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import stat
+import unicodedata
 from urllib.parse import unquote, urlsplit
 
 from configward import LIMIT, SECRET, SKIP, __version__
@@ -51,6 +52,8 @@ MAX_HEADER_BYTES = 65536
 MAX_YAML_DEPTH = 24
 MAX_YAML_EVENTS = 8192
 MAX_REFERENCES = 256
+MAX_CANDIDATES = 64
+RECOMMEND_FORMAT = "configward-skill-recommendation-v1"
 # Deliberately limited Markdown link syntax, not a CommonMark parser.
 LINK = re.compile(r"\[[^\[\]\r\n]{0,512}\]\(([^()\s<>]{1,4096})\)")
 FENCE = re.compile(r"^[ \t]{0,3}(\x60{3,}|~{3,})(.*)$")
@@ -163,7 +166,7 @@ def _reference_code(directory, target):
     return None
 
 
-def _inspect_skill(path, rel, yaml):
+def _inspect_skill(path, rel, yaml, *, metadata=None):
     findings = []
     complete = True
     name = None
@@ -216,6 +219,8 @@ def _inspect_skill(path, rel, yaml):
     node = fields.get("description")
     if not _nonempty(node, 1024):
         add("SKILLS_DESCRIPTION", _node_line(node) if node is not None else 2)
+    elif metadata is not None:
+        metadata.update(description=node.value, bytes=len(data))
     for field, maximum, code in (
         ("compatibility", 500, "SKILLS_COMPATIBILITY"),
         ("license", None, "SKILLS_LICENSE"),
@@ -334,13 +339,128 @@ def review(path):
     }
 
 
+def _query_terms(value):
+    folded = unicodedata.normalize("NFC", unicodedata.normalize("NFC", value).casefold())
+    return set(re.findall(r"[^\W_]+", folded))
+
+
+def _candidate_path(root, value):
+    if (not isinstance(value, str) or not value or len(value) > 512
+            or "\\" in value or ":" in value or SECRET.search(value)
+            or any(ord(char) < 32 or ord(char) == 127 for char in value)):
+        raise ValueError("Invalid candidate path.")
+    relative = PurePosixPath(value)
+    if (relative.is_absolute() or relative.as_posix() != value
+            or ".." in relative.parts or relative.name != "SKILL.md"
+            or len(relative.parts) < 2
+            or any(part.endswith((" ", ".")) for part in relative.parts)):
+        raise ValueError("Use a relative candidate path inside the selected root.")
+    path = root
+    for part in relative.parts:
+        path = path / part
+        if _is_linklike(path):
+            raise ValueError("Linked candidates are not supported.")
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise ValueError("Candidate must be a regular, nonlinked file.")
+    return path
+
+
+def recommend(root, candidates, query, *, limit=3, byte_budget=16000):
+    """Propose a bounded set from explicitly chosen local skill files."""
+    if (not isinstance(query, str) or len(query.encode("utf-8")) > 1024
+            or SECRET.search(query) or not _query_terms(query)):
+        raise ValueError("Select a nonsecret query containing words or numbers.")
+    if (type(limit) is not int or not 1 <= limit <= MAX_CANDIDATES
+            or type(byte_budget) is not int or not 1 <= byte_budget <= LIMIT):
+        raise ValueError("Invalid recommendation limit or byte budget.")
+    if (not isinstance(candidates, (list, tuple)) or not 1 <= len(candidates) <= MAX_CANDIDATES
+            or any(not isinstance(value, str) for value in candidates)
+            or len(set(candidates)) != len(candidates)):
+        raise ValueError("Select one to 64 distinct candidate paths.")
+    root = Path(root).absolute()
+    if _is_linklike(root) or not root.is_dir():
+        raise ValueError("Select an accessible, nonlinked directory.")
+    paths = [(rel, _candidate_path(root, rel)) for rel in sorted(candidates)]
+    try:
+        import yaml
+    except ImportError:
+        raise RuntimeError("Install the optional skills extra in a reviewed environment.") from None
+    terms = _query_terms(query)
+    rows, names, matches, name_matches = {}, {}, {}, {}
+    for rel, path in paths:
+        meta = {}
+        findings, complete, name, _ = _inspect_skill(path, rel, yaml, metadata=meta)
+        codes = sorted({item["code"] for item in findings})
+        row = {"path": rel, "bytes": None, "matched_terms": 0,
+               "findings": codes, "decision": "review-required"}
+        rows[rel] = row
+        if name is not None:
+            names.setdefault(name, []).append(rel)
+        if complete and not codes and name is not None and meta:
+            name_matches[rel] = terms & _query_terms(name)
+            matches[rel] = name_matches[rel] | (terms & _query_terms(meta["description"]))
+            row.update(bytes=meta["bytes"], matched_terms=len(matches[rel]),
+                       decision="candidate" if matches[rel] else "no-query-match")
+    for paths_with_name in names.values():
+        if len(paths_with_name) > 1:
+            for rel in paths_with_name:
+                rows[rel]["decision"] = "duplicate-name-review"
+                rows[rel]["findings"] = sorted(set(rows[rel]["findings"]) | {"SKILLS_DUPLICATE_NAME"})
+    pending = {rel for rel, row in rows.items() if row["decision"] == "candidate"}
+    selected, uncovered, remaining = [], set(terms), byte_budget
+    while pending and len(selected) < limit:
+        eligible = [rel for rel in pending if rows[rel]["bytes"] <= remaining and matches[rel] & uncovered]
+        if not eligible:
+            break
+        rel = min(eligible, key=lambda rel: (-len(matches[rel] & uncovered),
+                  -len(name_matches[rel] & uncovered), rows[rel]["bytes"], rel))
+        selected.append(rel)
+        pending.remove(rel)
+        uncovered.difference_update(matches[rel])
+        remaining -= rows[rel]["bytes"]
+        rows[rel]["decision"] = "selected"
+    for rel in pending:
+        rows[rel]["decision"] = ("no-new-query-terms" if not matches[rel] & uncovered
+                                 else "selection-limit" if len(selected) == limit
+                                 else "byte-budget")
+    return {
+        "format": RECOMMEND_FORMAT,
+        "status": "proposed" if selected else "no-selection",
+        "selected": selected, "candidates": list(rows.values()),
+        "byte_budget": byte_budget, "selected_bytes": byte_budget - remaining,
+        "selection_limit": limit, "distinct_query_terms": len(terms),
+        "covered_query_terms": len(terms) - len(uncovered),
+        "notice": ("Lexical metadata overlap only, not semantic quality, compatibility or safety. "
+                   "Bytes count selected SKILL.md files, not referenced resources or provider tokens. "
+                   "No skill is installed, loaded or executed; review permissions and instructions locally."),
+    }
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path", nargs="?", help="SKILL.md or directory (default: current directory)")
     parser.add_argument("--json", action="store_true", help="Machine-readable findings")
     parser.add_argument("--strict", action="store_true", help="Fail on warnings as well as errors")
     parser.add_argument("--list-rules", action="store_true", help="List validation and review rules")
+    parser.add_argument("--recommend", metavar="QUERY", help="Propose relevant explicitly selected skills as JSON")
+    parser.add_argument("--candidate", action="append", default=[], metavar="RELATIVE_SKILL_MD")
+    parser.add_argument("--max-selected", type=int, help="Maximum selected skills (default 3)")
+    parser.add_argument("--byte-budget", type=int, help="Maximum selected SKILL.md bytes (default 16000)")
     args = parser.parse_args(argv)
+    if args.recommend is not None:
+        if args.path is None or args.strict or args.list_rules:
+            parser.error("--recommend requires an explicit root and cannot be combined with --strict or --list-rules")
+        try:
+            result = recommend(args.path, args.candidate, args.recommend,
+                               limit=3 if args.max_selected is None else args.max_selected,
+                               byte_budget=16000 if args.byte_budget is None else args.byte_budget)
+        except (RuntimeError, ValueError, OSError, UnicodeError):
+            parser.error("Invalid recommendation inputs or missing skills dependency; review local files and options")
+        print(json.dumps(result, indent=2))
+        return 0
+    if args.candidate or args.max_selected is not None or args.byte_budget is not None:
+        parser.error("Selection options require --recommend")
     if args.list_rules:
         if args.path is not None or args.strict:
             parser.error("--list-rules cannot be combined with a path or --strict")

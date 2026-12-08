@@ -31,6 +31,34 @@ These checks are informed by the [Agent Skills specification](https://agentskill
 Recommendations are not presented as mandatory format requirements.
 Client-specific extensions and permission semantics need manual review.
 
+## Recommend a bounded skill set
+
+Select a directory and explicitly list the candidate files, relative to that
+root. This does not discover installed skills or read unselected files.
+
+~~~sh
+configward-skills ./skills --recommend "review test risks" --candidate configward/SKILL.md --max-selected 3 --byte-budget 16000
+~~~
+
+The JSON report uses the same bounded metadata and simple-link validation.
+Only fully reviewed candidates without findings are eligible. Duplicate
+names within the selected set are withheld for manual resolution. Ranking
+uses NFC-normalized, case-folded distinct word overlap in names and
+descriptions (not instruction bodies). Prefer the candidate covering the
+most remaining query terms; ties prefer name matches, then smaller files,
+then relative path. Stop at the count or byte budget, or when no fitting
+candidate contributes another term. Query text, descriptions and body text
+are not included in the report. Relative paths may still be sensitive.
+
+Select at most 64 candidate files, with a nonsecret query of at most 1024
+UTF-8 bytes. `--max-selected` defaults to 3 and `--byte-budget` to 16000;
+the latter counts exact original SKILL.md bytes only, including metadata,
+not linked resources or provider tokens. Recommendation exit code 0 means
+a valid proposal, even when nothing is selected; 2 means invalid inputs.
+It does not establish semantic relevance, functional equivalence, actual
+client compatibility, permissions or safety. No skill is installed,
+loaded or executed. Review the selected files before use.
+
 ## Boundaries
 
 The validator uses safe YAML parsing and node inspection, without constructing
