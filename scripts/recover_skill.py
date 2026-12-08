@@ -132,7 +132,8 @@ def restore(project, client, backup_name, *, previous_source, next_source, appro
         root, target, backup, client, PLANNER["_fingerprint"](old_bundle),
         PLANNER["_fingerprint"](new_bundle))
     # Recheck every condition just before the only directory move.
-    if (record != {**identity, "state": "prepared"} or
+    if (approve != UPDATER["_approval"](identity, "restore-interrupted-apply") or
+            record != {**identity, "state": "prepared"} or
             UPDATER["_info"](target) is not None or
             not UPDATER["_exact_tree"](backup / "previous", old_bundle) or
             not UPDATER["_exact_tree"](backup / "staged", new_bundle) or
