@@ -2,7 +2,7 @@
 
 Observed: **2026-12-08 UTC**, before merging this handoff update.
 Repository: [rossell93/configward](https://github.com/rossell93/configward).
-Observed `main`: `d0a42043e84e8b1f1951964abc2111689a22d294`.
+Observed `main`: `aab3c3377ea300798887901a7683487f829dd3d4`.
 This record is dated evidence, not a branch lock, automatic synchronization,
 permission to spend money, or proof that a host installed the latest version.
 **Recheck GitHub and the current checkout before any edit.**
@@ -17,11 +17,11 @@ agreement is not a paid comparative agent study.
 
 Keep these separate:
 
-- This handoff accompanies standalone skill metadata **0.8.0** in
-  `skills/configward/` (observed main: 0.7.0).
+- This handoff accompanies standalone skill metadata **0.9.0** in
+  `skills/configward/` (observed main: 0.8.0).
 - Optional Python engine source **0.5.0 alpha** (multiple source revisions may
   have the same version string).
-- Portable plugin candidate **0.1.7** (observed main: 0.1.6); preparation
+- Portable plugin candidate **0.1.8** (observed main: 0.1.7); preparation
   and private installation do not imply public plugin-directory publication.
 - Host-native skill discovery, an installed Python CLI, and access to a
   previous chat are different checks. Neither GitHub updates nor a skill
@@ -99,34 +99,35 @@ Do not reset or delete old branches or modify another worker's checkout.
   Artifact Quality Control, including final-file checks and explicit
   distinction between measured, visual and unavailable evidence.
 
+- [PR #91](https://github.com/rossell93/configward/pull/91): skill 0.8.0
+  Learning & Recovery, including selective resumption, scoped lessons and
+  the existing explicitly verified JSON repair history route.
+
 ### Verified baseline and current change
 
-[PR #90 CI](https://github.com/rossell93/configward/actions/runs/48084877414)
-completed **15/15 jobs successfully** and was merged into main. The
-[post-merge run](https://github.com/rossell93/configward/actions/runs/48086357005)
-had 14/15 jobs successful at the time of this observation; recheck it.
-The private skill 0.7.0 was discovered and read in ChatGPT. This does not
-establish availability of the optional local engine or improved agent quality.
+[PR #91 CI](https://github.com/rossell93/configward/actions/runs/48087226991)
+completed **15/15 jobs successfully** and was merged into main. Check the
+post-merge run separately. The private skill 0.8.0 was discovered and read
+in ChatGPT. This does not establish access to a local engine or improved
+agent quality.
 
-The current candidate adds Learning & Recovery instructions (skill 0.8.0,
-plugin 0.1.7) and a practical route to the existing optional learning module.
-It preserves the engine and five-resource skill bundle. Local verification
-used the checksum-verified PR #90 source distribution. The full suite ran
-622 cases (617 passed, five optional dependency skips, zero failures). After
-clarifying a destination-filename requirement exposed by the local CLI pilot,
-145 focused tests passed, strict skill review had no findings, and the final
-seven-entry ZIP matched the reviewed source byte for byte. The synthetic
-configuration regression benchmark matched 52/52 finding sets. The temporary
-Codex and Claude project-local upgrade and rollback checks verified all five
-resources before the final command-reference clarification.
-
-The corrected synthetic CLI pilot passed 15 selected assertions, including
-read-only inspection without store creation, source preservation, distinct
-verified repair history, duplicate detection, project isolation, rejection
-of stale source and tampered copies, and rejection of unsupported copy names.
-These are existing local engine capabilities, not autonomous assistant trials.
-No private conversation data or paid provider calls were used. Verify the
-candidate's PR and current host skill discovery separately.
+The current candidate adds Adaptive Intelligence instructions (skill 0.9.0,
+plugin 0.1.8). It refines the existing effort modes with evidence-triggered
+escalation and de-escalation, targeted rechecks, optional-reference loading
+and stop conditions. It preserves required checks, permissions, the engine
+and the five-resource skill bundle. Local verification used the previous
+reviewed candidate source with its relevant Git blob hashes checked against
+PR #91. The full suite ran 622 cases (617 passed, five optional dependency
+skips, zero failures). Strict skill review had no findings; the synthetic
+configuration regression benchmark matched 52/52 finding sets. The
+seven-entry ZIP matched the reviewed source byte for byte. Temporary Codex
+and Claude project-local installation, upgrade and rollback checks verified
+all five resources at each stage. The optional development guide is larger
+(28,004 versus 23,760 bytes); the new entry point instructs simple tasks
+to avoid reading it unnecessarily. Actual token savings, model performance,
+and independent assistant behavior have not been measured. No paid provider
+calls were made. Verify this candidate's PR, subsequent main CI and private
+plugin discovery separately.
 
 ## Current development priorities
 
@@ -145,9 +146,11 @@ candidate's PR and current host skill discovery separately.
    on a trusted host. See [engine integrity](docs/engine-integrity.md) and
    [agent integration](docs/agent-integration.md). GitHub changes do not
    automatically update ChatGPT.
-4. **Next workflow improvement:** after Learning & Recovery is verified,
-   improve adaptive effort, progress checks and stop conditions (proposed
-   skill 0.9.0) without adding repetitive rituals or pretending to train a model.
+4. **Next workflow improvement:** after Adaptive Intelligence is verified,
+   review the combined skill for redundant instructions and contradictions,
+   validate representative practical tasks, and prepare a stable 1.0 release
+   candidate only if its acceptance requirements are met. Do not equate
+   passing regression checks with independently measured agent quality.
    Native macOS ARM CI, the next version's host discovery and a full comparative
    agent study remain separate checks. Keep the existing matrix and thresholds.
    Moving engine modules to `src/` requires a separate compatibility plan.
