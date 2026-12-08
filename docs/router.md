@@ -105,6 +105,25 @@ policy and request. Exit 0 means every requested task received a proposal;
 exit 1 means partial or unrouted; exit 2 means invalid input. A proposal is
 not an approval, signature, authenticated measurement or executable batch.
 
+### Optional budget diagnostics
+
+Add `--explain-budget` to the command to include a read-only
+`budget_diagnostics` section. It enumerates cost/timeout budget pairs for
+covering every currently compatible task, ignoring only the two caller-set
+budget constraints during this additional calculation. It preserves all
+phase, risk, complexity, context, permission and current assignment checks.
+Tasks failing those checks appear separately in `excluded_tasks`.
+
+The frontier lists nondominated pairs of minimum estimated cost budget
+and minimum summed requested timeout budget, sorted by cost. Each pair
+indicates whether it fits the current policy. Alternatives cannot exceed
+the Router's hard maximum policy cost or the Runtime's 600-second total
+timeout limit. An empty frontier distinguishes no compatible tasks from
+compatible tasks that cannot all fit within these hard limits.
+The normal route, selected providers, snapshot and exit code remain
+unchanged. This diagnostic is not an approval, spending recommendation,
+measurement of elapsed time or provider quality comparison.
+
 ## 4. Review and invoke separately
 
 To act on a proposal, explicitly choose a reviewed executable and context,

@@ -235,6 +235,65 @@ class RouterTests(unittest.TestCase):
         self.assertEqual(count, 720)
         self.assertEqual(self.plan, before)
 
+    def test_budget_diagnostics_explains_tradeoffs_without_changing_route(self):
+        self.add_review_task()
+        self.policy["profiles"][0]["timeout_seconds"] = 60
+        self.policy["max_estimated_cost_usd_micros"] = 200
+        self.policy["max_total_timeout_seconds"] = 120
+        baseline = self.route()
+        before = copy.deepcopy((self.plan, self.policy, self.request))
+        with patch("subprocess.Popen", side_effect=AssertionError("Process launched")), \
+             patch("socket.getaddrinfo", side_effect=AssertionError("Network requested")):
+            result = router.route(self.plan, self.policy, self.request, explain_budget=True)
+        diagnostic = result.pop("budget_diagnostics")
+        self.assertEqual(result, baseline)
+        self.assertEqual((self.plan, self.policy, self.request), before)
+        self.assertEqual(diagnostic["target_tasks"], ["task-1", "task-2"])
+        self.assertEqual(diagnostic["excluded_tasks"], [])
+        self.assertEqual(diagnostic["status"], "available")
+        self.assertEqual([(p["min_estimated_cost_budget_usd_micros"],
+                           p["min_requested_timeout_budget_seconds"],
+                           p["within_current_budget"]) for p in diagnostic["frontier"]],
+                         [(200, 240, False), (400, 180, False), (600, 120, False)])
+        self.policy["max_total_timeout_seconds"] = 240
+        result = router.route(self.plan, self.policy, self.request, explain_budget=True)
+        self.assertTrue(result["budget_diagnostics"]["frontier"][0]["within_current_budget"])
+
+    def test_budget_diagnostics_respects_permissions_and_capabilities(self):
+        self.add_review_task()
+        self.request["tasks"][1]["allow_external_model"] = False
+        self.request["tasks"][0]["risk"] = "high"
+        self.policy["max_estimated_cost_usd_micros"] = 0
+        result = router.route(self.plan, self.policy, self.request, explain_budget=True)
+        diagnostic = result["budget_diagnostics"]
+        self.assertEqual(diagnostic["target_tasks"], ["task-1"])
+        self.assertEqual(diagnostic["excluded_tasks"], ["task-2"])
+        self.assertEqual(diagnostic["frontier"], [{
+            "min_estimated_cost_budget_usd_micros": 300,
+            "min_requested_timeout_budget_seconds": 120,
+            "within_current_budget": False}])
+        self.request["tasks"][0]["allow_external_model"] = False
+        diagnostic = router.route(self.plan, self.policy, self.request,
+                                  explain_budget=True)["budget_diagnostics"]
+        self.assertEqual(diagnostic["status"], "no-compatible-tasks")
+        self.assertEqual(diagnostic["frontier"], [])
+
+    def test_budget_diagnostics_does_not_exceed_hard_router_limits(self):
+        self.add_review_task()
+        for profile in self.policy["profiles"]:
+            profile["timeout_seconds"] = 400
+        diagnostic = router.route(self.plan, self.policy, self.request,
+                                  explain_budget=True)["budget_diagnostics"]
+        self.assertEqual(diagnostic["status"], "unattainable-within-router-limits")
+        self.assertEqual(diagnostic["frontier"], [])
+        for profile in self.policy["profiles"]:
+            profile["timeout_seconds"] = 120
+            profile["estimated_cost_usd_micros"] = router.MAX_ESTIMATE
+        diagnostic = router.route(self.plan, self.policy, self.request,
+                                  explain_budget=True)["budget_diagnostics"]
+        self.assertEqual(diagnostic["status"], "unattainable-within-router-limits")
+        self.assertEqual(diagnostic["frontier"], [])
+
     def test_route_ticket_matches_runtime_preview_without_launch(self):
         self.add_review_task()
         result = self.route()

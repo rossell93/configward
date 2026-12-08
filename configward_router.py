@@ -140,7 +140,51 @@ def _best_combination(choices, policy):
     return best
 
 
-def route(plan, policy, request):
+def _budget_diagnostics(rows, policy):
+    """Minimum cost/timeout trade-offs for currently compatible tasks only."""
+    budget_reasons = {"cost-exceeds-batch-budget", "timeout-exceeds-batch-budget"}
+    targets, excluded, choices = [], [], []
+    for row in rows:
+        candidates = [candidate for candidate in row["candidates"]
+                      if set(candidate["reasons"]) <= budget_reasons]
+        if candidates:
+            targets.append(row["task"])
+            choices.append(candidates)
+        else:
+            excluded.append(row["task"])
+    pairs = set()
+    if choices:
+        for combination in product(*choices):
+            cost = sum(p["estimated_cost_usd_micros"] for p in combination)
+            timeout = sum(p["timeout_seconds"] for p in combination)
+            if cost <= MAX_ESTIMATE and timeout <= runtime_batch.MAX_TOTAL_TIMEOUT:
+                pairs.add((cost, timeout))
+    frontier = []
+    best_timeout = runtime_batch.MAX_TOTAL_TIMEOUT + 1
+    for cost, timeout in sorted(pairs):
+        if timeout >= best_timeout:
+            continue
+        best_timeout = timeout
+        frontier.append({
+            "min_estimated_cost_budget_usd_micros": cost,
+            "min_requested_timeout_budget_seconds": timeout,
+            "within_current_budget": (
+                cost <= policy["max_estimated_cost_usd_micros"]
+                and timeout <= policy["max_total_timeout_seconds"]),
+        })
+    return {
+        "target_tasks": targets, "excluded_tasks": excluded,
+        "status": ("available" if frontier else
+                   "unattainable-within-router-limits" if targets else
+                   "no-compatible-tasks"),
+        "frontier": frontier,
+        "notice": ("Planning alternatives for the listed compatible tasks only, "
+                   "not approvals or measured costs or elapsed time. All other "
+                   "constraints and hard Router limits remain unchanged."),
+    }
+
+
+def route(plan, policy, request, *, explain_budget=False):
     """Return read-only proposals tied to the exact plan, policy and requirements."""
     validate_policy(policy)
     validate_request(request)
@@ -202,7 +246,7 @@ def route(plan, policy, request):
             if len(options) > 1:
                 row["reasons"].append("batch-budget-or-request-priority")
     count = sum(row["status"] == "proposed" for row in rows)
-    return {
+    result = {
         "format": REPORT_FORMAT,
         "snapshot_sha256": agents._digest({"plan": plan, "policy": policy, "request": request}),
         "workflow_schedule_snapshot": schedule["snapshot"],
@@ -218,6 +262,9 @@ def route(plan, policy, request):
         "tasks": rows,
         "notice": NOTICE,
     }
+    if explain_budget:
+        result["budget_diagnostics"] = _budget_diagnostics(rows, policy)
+    return result
 
 
 def main(argv=None):
@@ -225,10 +272,13 @@ def main(argv=None):
     parser.add_argument("plan", help="Existing validated workflow JSON")
     parser.add_argument("policy", help="Explicit reviewed routing policy JSON")
     parser.add_argument("request", help="Explicit task requirements JSON, in priority order")
+    parser.add_argument("--explain-budget", action="store_true",
+                        help="Show minimal estimated budget trade-offs; no policy changes")
     args = parser.parse_args(argv)
     try:
         plan = workflow.read_plan(args.plan)
-        result = route(plan, agents._read_document(args.policy), agents._read_document(args.request))
+        result = route(plan, agents._read_document(args.policy), agents._read_document(args.request),
+                       explain_budget=args.explain_budget)
         workflow._write_json(result)
     except (RouterError, workflow.WorkflowError) as exc:
         print("Router: " + str(exc), file=sys.stderr)
