@@ -37,6 +37,10 @@ PKCE, resource binding, key lifecycle, resource limits and log redaction is
 required before any remote private-data operation. The existing public pilot
 and installed plugins are unchanged.
 
+The separate [OAuth discovery preflight](mcp-oauth-preflight.md) checks public
+metadata for a proposed predefined public-client profile without contacting
+a provider or establishing a real login.
+
 ## Tests
 
 From the reviewed source checkout in an isolated Python environment:
