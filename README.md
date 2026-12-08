@@ -13,9 +13,9 @@ design, media, data and business deliverables using the host's available tools.
 
 | Component | Version | What it provides |
 | --- | --- | --- |
-| [Skill](docs/agent-integration.md) | 0.5.0 | Universal Workflow and optional evidence, recovery and context routes |
+| [Skill](docs/agent-integration.md) | 0.6.0 | Universal Workflow, Intelligent Tool Selection and optional evidence, recovery and context routes |
 | [CLI](docs/installation.md) | 0.5.0 alpha checkout | Local diagnostics, structured plans and optional supervised tools |
-| [Plugin](docs/plugin-distribution.md) | 0.1.4 | A portable skills-only package containing the 0.5.0 skill |
+| [Plugin](docs/plugin-distribution.md) | 0.1.5 | A portable skills-only package containing the 0.6.0 skill |
 
 These versions are independent. The [installation guide](docs/installation.md#versions-and-recorded-release-status)
 distinguishes the prepared CLI from the recorded PyPI release. Building or
