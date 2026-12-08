@@ -227,6 +227,67 @@ This preview cannot check host-global installations or update a ChatGPT
 plugin or skill. Use trusted, stable source trees and directory ancestors;
 it is not a filesystem sandbox or package authenticity check.
 
+### Apply a reviewed skill update with a retained rollback copy
+
+For **project-local Codex or Claude Code skills only**, the standalone
+`scripts/update_skill.py` implements a separate, opt-in transaction. Do not
+run it on the ChatGPT plugin store, a global skills directory, or an active
+project with concurrent file writers. The current installed skill must be an
+**exact** match to the previous reviewed bundle (not merely CRLF equivalent).
+A second reviewed bundle must contain an actual change. Preview and rollback
+preview are read-only.
+
+From a reviewed ConfigWard source checkout, use two **independent,
+trusted, stable source directories** of the complete skill bundle:
+
+~~~sh
+python -I -B scripts/update_skill.py preview --project /path/to/project --client codex --backup-name change-001 --previous-source /path/to/old/skills/configward --next-source /path/to/new/skills/configward
+python -I -B scripts/update_skill.py apply --project /path/to/project --client codex --backup-name change-001 --previous-source /path/to/old/skills/configward --next-source /path/to/new/skills/configward --approve DIGEST_FROM_PREVIEW
+~~~
+
+Replace `DIGEST_FROM_PREVIEW` with the **current** output's
+`approval_sha256`. This digest ties the operation to the selected client,
+project, backup name and old/new file fingerprints. It is not a signature or
+authorization to use untrusted sources. The backup name must use letters,
+numbers, underscores or hyphens, beginning with a letter/number, and may be
+up to 64 characters. Select a fresh, unique name for every update. The
+transaction creates `.configward-skill-backups/<name>/` at the selected
+project root, **outside** either client's discoverable skills directory.
+The backup is private working state: do not commit, publish or casually
+remove it.
+
+The tool stages the reviewed new copy before activating it, writes a local
+transaction record, moves the existing skill to `previous/`, and
+moves the staged skill into the original path. It checks the resulting files
+against the reviewed candidate. It does not execute an agent, add
+dependencies, change permissions, contact network services or modify
+another project skill. A successful response reports `state: applied`.
+
+If needed, inspect the rollback preview and explicitly approve it **while the
+installed copy still matches the reviewed newer source**:
+
+~~~sh
+python -I -B scripts/update_skill.py rollback-preview --project /path/to/project --client codex --backup-name change-001 --previous-source /path/to/old/skills/configward --next-source /path/to/new/skills/configward
+python -I -B scripts/update_skill.py rollback --project /path/to/project --client codex --backup-name change-001 --previous-source /path/to/old/skills/configward --next-source /path/to/new/skills/configward --approve ROLLBACK_DIGEST
+~~~
+
+The rollback moves the new installed copy to `candidate/` in the
+backup folder, restores `previous/` to the canonical skill location,
+and records `state: rolled-back`. This is a **one-shot** rollback:
+to update again, use a new reviewed transaction and backup name. An
+unexpected local edit, incomplete backup, unsafe linked file, or changed
+record blocks rollback rather than overwriting work. Use
+`--client claude` to manage the project-local Claude Code copy.
+
+A normal failed operation attempts to restore the prior live copy and never
+deletes the preserved skill trees. **An abrupt process or power interruption
+between the two directory moves can leave the live skill path temporarily
+missing.** Inspect the transaction directory and the `record.json` state
+manually before recovery or trying again; do not delete the backup or reuse
+the same name. Neither the local record nor directory renames are a secure
+sandbox or concurrency lock. Verify native skill discovery in the intended
+client after applying or rolling back; no ChatGPT installation is implied.
+
 ### General maintenance
 
 Use trusted local workspaces. The installer refuses linked destination
