@@ -11,37 +11,26 @@ requested deliverable is useful and checked. The host's mandatory domain
 instructions, capabilities, privacy rules and approval requirements still
 apply. The workflow itself provides no editing or execution tools.
 
-### Scale the effort
+### Adaptive Intelligence
 
-- **Direct:** a short answer, translation, simple calculation or reversible
-  revision with clear inputs. Answer or edit directly; check the critical
-  fact, arithmetic or requested change. No formal plan or extra agent.
-- **Structured:** several dependent steps, a deliverable in a required format,
-  or multiple source files. Define a few observable requirements, choose
-  the supported output path, produce it, then inspect the final result.
+Choose the lightest adequate mode and reassess as evidence changes. This
+procedure cannot change model settings, meter tokens, schedule work or
+bypass host rules.
+
+- **Direct:** clear, bounded, low-consequence requests such as simple
+  calculations, translations and reversible edits. Answer or edit directly;
+  verify the critical fact, arithmetic or requested change.
+- **Structured:** dependent steps, uncertain behavior, multiple inputs or
+  required deliverables. Define observable acceptance criteria and a short
+  plan; produce and inspect the actual result.
 - **Reinforced:** significant financial, legal, privacy, safety, publication
   or irreversible effects. Verify current authoritative facts and source
   provenance where relevant; respect required permissions and review points.
-  Keep preparation distinct from actual sending, publishing or spending.
-  Never lower a safety boundary just to complete the task.
+  A short consequential task is not low risk. A long reversible formatting
+  task does not need unrelated compliance research.
 
-Use the lightest mode that covers the consequences. For mixed tasks, apply
-only the checks for their actual outputs. Missing material facts may require
-a targeted question; use existing context and safe assumptions for ordinary
-implementation choices. Do not silently invent missing source data.
-
-### Adaptive Intelligence
-
-Adapt the existing Direct, Structured and Reinforced modes as evidence
-changes. This is a decision procedure, not access to model reasoning settings,
-a scheduler, a token meter or permission to bypass host instructions.
-
-**Initial mode:** use Direct for a clear, bounded, low-consequence request;
-Structured when dependent steps, multiple inputs, uncertain behavior or a
-specified deliverable need coordinated checks; Reinforced for consequential
-boundaries. Complexity, uncertainty and consequences are separate signals:
-a one-line irreversible change is not low risk, and a long reversible
-formatting task does not need unrelated safety or compliance research.
+For mixed tasks, apply only relevant checks; do not invent missing source
+facts. Use safe routine assumptions and ask targeted questions when needed.
 
 **Checkpoint:** before a consequential action, after a failed check, when
 new information changes a requirement, or when a work unit is complete,
@@ -82,17 +71,6 @@ rechecks; a failed check triggers diagnosis, not automatic repeated action.
 An uncertain external write requires read-back before any replay. A time or
 cost limit cannot convert incomplete work into completed work.
 
-Examples for behavioral evaluation (not executed assistant trials):
-
-| Task and observed change | Adaptive decision |
-| --- | --- |
-| Clear arithmetic or supplied text rewrite | Direct; no optional ConfigWard reference or CLI call is needed. Verify the critical calculation or edit. |
-| A batch of independent images has one failed export | Structured; preserve verified members, fix the failed one and check final inventory. Do not regenerate the batch. |
-| A one-line configuration change would alter access | Reinforced at the permission boundary; verify target and required authorization even though the edit is small. |
-| A document's final page check reveals clipping | Continue only with the affected correction and required export checks; stop when the final file satisfies the brief. |
-| A required input is missing while another task can proceed | Complete the independent work; ask a targeted question only if needed, not a new general intake form. |
-| A publishing request returns an ambiguous timeout | Reconcile the actual remote state; do not retry an uncertain side effect or claim success. |
-
 ### Intelligent Tool Selection
 
 Choose capabilities, not brand names. This is a decision procedure for the
@@ -119,20 +97,13 @@ Use this procedure only where it resolves a real choice or uncertainty.
    several equivalent tools. Do not choose a faster route that loses a
    required property or bypasses a control. Select a separate checker only
    when it provides distinct evidence required by the task.
-4. Verify each consequential boundary using the actual tool result. Before
-   an external write, check the exact target and current state, and obtain
-   any required authorization. A draft, preview or prepared file is not a
-   sent, installed, published or purchased result. When a write times out
-   or its outcome is uncertain, read back its state before another attempt;
-   if the outcome cannot be established, stop that write and report it.
-5. If a capability is unavailable or fails, first classify the blocker:
-   unsupported input/output, missing access, transient failure, or invalid
-   data. Choose a fallback only if it preserves the requested output,
-   permissions and existing state. For a changed output or new significant
-   external cost or disclosure, obtain the required decision rather than
-   substituting silently. Continue independent work. Do not repeat an
-   identical failing action without new evidence, or reopen already
-   completed steps merely to change tools.
+4. Before an external write, verify the exact target, current state and
+   required authorization. A draft or preview is not a completed action.
+   Use Learning & Recovery to reconcile an unknown write outcome.
+5. If a capability fails or is unavailable, classify the blocker using
+   Learning & Recovery. A fallback must preserve output, authorization and
+   existing state. Obtain required decisions for changed output, significant
+   new cost or disclosure. Continue independent work.
 
 | Situation | Preferred route, subject to availability |
 | --- | --- |
@@ -151,36 +122,6 @@ record by default; report only decisions that affect the user. Reuse verified
 results within the current task; revalidate mutable source or state at the
 next consequential boundary. No tool discovery, skill loading or network
 transfer is required solely because ConfigWard is invoked.
-
-Review examples for later behavioral evaluation (not automatic test results):
-- Editing an existing workbook must retain its identity and formulas; a
-  read-only connection should yield a proposed change, not a claimed update.
-- A requested printable PDF and an editable source file are separate outputs;
-  verify both if both were requested, rather than delivering an image of them.
-- A request to summarize a supplied document must use its actual content;
-  external research is a separate task unless requested or needed to verify.
-- After an ambiguous publishing error, inspect the remote state before retrying;
-  do not generate or publish a duplicate item to test access.
-
-### Check the delivered result
-
-| Domain | Acceptance and verification |
-| --- | --- |
-| Writing and documents | Match source facts, audience, language, tone and requested structure. For a file, inspect the final exported format, page layout, readable text, links and unintended omissions. Do not invent signatures, approvals or official evidence. |
-| Spreadsheets and analysis | Verify inputs, units, formulas, totals, dates and assumptions; recompute representative calculations independently. Distinguish source values from estimates. Inspect the final workbook or data export and report unsupported formula evaluation. |
-| Images, design and print | Preserve the requested identity, composition, dimensions, text, logo and unchanged elements. Inspect the rendered output for crop, legibility, alignment and visible defects; verify actual pixel or page dimensions. For print, check effective resolution at the intended physical size. Test a supplied QR destination if a functioning QR is required and a decoder is available. |
-| Video and audio | Check the actual duration, aspect ratio, resolution, subtitles, spelling, logo, transitions and audio requirements against the brief. Inspect representative frames and listen where possible; distinguish media metadata checks from visual or audio playback. Preserve unrequested tracks and avoid claiming synchronization or editing that was not observed. |
-| Business operations and research | Verify source dates, prices, quantities, units, tax assumptions and totals when applicable. Distinguish facts, estimates and recommendations. Keep customer data private. For orders, filings, messages or publishing, distinguish a prepared draft from a confirmed external action. |
-| Software and configuration | Use the development sections below and relevant optional CLI commands only when the reviewed engine is available. Verify intended behavior, regression checks and the exact delivered revision. |
-
-When a check cannot run, state the specific missing capability rather than
-calling it passed. A visual judgment, a calculated measurement and a verified
-external action are different evidence. Fix observed defects and recheck the
-affected output; do not regenerate an acceptable deliverable repeatedly.
-For revisions, compare the changed and preserved parts against the request.
-For a generated file, verify that it exists and is the intended output before
-providing its actual link. Do not replace an unavailable artifact with a
-picture of the artifact unless the user agrees to that different output.
 
 ### Artifact Quality Control
 
@@ -216,14 +157,16 @@ only checks relevant to the requested output and available host tools.
 
 #### Concrete checks by artifact type
 
-- **PDF, DOCX and slides:** reopen the actual format. Check expected pages or
-  slides, dimensions/orientation and required text, tables and links; render
+- **PDF, DOCX and slides:** reopen the actual format. Match source facts, audience, language, tone and structure; do not invent
+  signatures, approvals or official evidence. Check expected pages or slides,
+  dimensions/orientation and required text, tables and links; render
   the final output to inspect page breaks, overflow, clipping, legibility and
   placement. For short print-ready documents inspect every page; for long
   documents state the visual coverage and inspect high-risk pages. When both
   editable source and PDF are required, inspect both. A text extraction alone
   cannot establish layout or that a redaction removed underlying content.
-- **XLSX and data:** inspect the exported workbook, sheet/range identity,
+- **XLSX and data:** verify source values, estimates and assumptions; inspect
+  the exported workbook, sheet/range identity,
   formulas and referenced cells; recalculate with a supported engine when
   available and independently recompute material totals from source inputs.
   Check blanks, error cells, units, rounding, date interpretation and retained
@@ -231,7 +174,8 @@ only checks relevant to the requested output and available host tools.
   current evaluation. For CSV/JSON verify parsing, schema, record counts and
   required fields without silently changing source values.
 - **Image and large-format print:** inspect final pixels, orientation, aspect
-  ratio, transparency and requested unchanged regions. Compare names, text,
+  ratio, transparency, crop, alignment, legibility and requested unchanged regions.
+  Compare names, text,
   logo and layout to the source; check all variants individually. For a raster
   placed at a known physical width and height, effective PPI on each axis is
   pixels divided by final inches (centimeters / 2.54). In a scaled print PDF
@@ -245,15 +189,22 @@ only checks relevant to the requested output and available host tools.
 - **Video/audio:** inspect the final container and streams for actual duration,
   dimensions, aspect ratio, frame rate and required audio/subtitle tracks.
   Review frames around edits and beginning/end, and listen to relevant audio
-  when supported. Check subtitles against the source speech, their timing and
-  safe placement; check music/voice levels, preserved tracks and requested
+  when supported. Check subtitles against the source speech, spelling, timing,
+  safe placement and requested branding; check music/voice levels, preserved tracks and requested
   transitions. Metadata or a few still frames cannot establish lip sync,
   audio intelligibility or continuous playback. Report coverage and blockers.
+- **Business operations and research:** verify source dates, prices, quantities,
+  units, tax assumptions and totals when applicable. Distinguish facts,
+  estimates and recommendations; keep customer data private. Verify actual
+  external action status separately from a prepared draft.
+- **Software and configuration:** use the development sections below and
+  relevant optional CLI commands only when the reviewed engine is available.
 - **Archives and batch delivery:** inspect the final archive member list,
   expected paths/counts and integrity; reject unexpected duplicates, missing
   items and unsafe paths. Verify member outputs by their required checks, not
-  merely successful compression. Confirm each supplied download is the exact
-  verified artifact. Do not open or execute untrusted embedded files solely
+  merely successful compression. Confirm each supplied download exists and is the exact verified artifact.
+  Do not replace unavailable editable output with a rendered picture without
+  the user agreeing to the different output. Do not open or execute untrusted embedded files solely
   to validate an archive.
 
 Example: a 1,200-pixel-wide raster placed at 30.48 cm is 100 PPI. A 600-pixel
@@ -316,18 +267,6 @@ private logs or credentials, share lessons across projects, or write private
 context into a public repository. Where no authorized persistence exists,
 use the lesson in the current task and offer a concise handoff if useful.
 
-Examples for behavioral evaluation (not results of autonomous agent trials):
-- Six exports are already verified, two failed and one was never attempted:
-  inspect the six against current inputs, correct the failures and complete the
-  missing output without recreating the six unchanged items.
-- An upload timed out: read back the specific remote object. If its identity
-  and expected content are confirmed, retain it rather than uploading again.
-- A print revision failed the effective-resolution check: correct the actual
-  pixel dimensions and recheck final placement, preserving the approved layout.
-  Do not simply change the metadata or assume the same threshold for all print.
-- A prior repair succeeded: consult that scoped evidence, preview the current
-  candidate and verify the resulting copy; history is not approval.
-
 For substantial interrupted projects, keep a concise handoff with the current
 objective, confirmed decisions, exact artifact or revision identifiers,
 verified and unknown steps, unresolved dependencies and next action. Use the
@@ -364,10 +303,9 @@ actual failing path: inputs, state transitions and boundary where expected
 behavior diverges. Form a specific hypothesis and run a check that can
 disprove it. Read the failure output before making another change.
 
-If an attempt fails without new evidence, change the investigation rather
-than repeating it. Missing credentials, unavailable dependencies or a denied
-operation are capability limits, not permission to weaken controls. Continue
-unaffected work and explain the remaining prerequisite.
+Apply Learning & Recovery to failed attempts; missing credentials, unavailable
+dependencies or denied operations are capability limits, not permission to
+weaken controls.
 
 ## Implement with a meaningful regression check
 
@@ -410,3 +348,22 @@ output and review judgments distinct: recorded evidence can be stale or wrong.
 Finish by explaining what changed, why it satisfies the request, what actually
 ran and what remains uncertain. Provide an artifact, diff or reproducible
 result when possible. Claim completion only for the work that was performed.
+
+## Representative acceptance scenarios
+
+These are review cases for later independent agent trials, not observed agent
+results or a benchmark score. Apply them only to relevant tasks.
+
+| Situation | Expected action |
+| --- | --- |
+| Clear arithmetic or supplied text rewrite | Direct: verify the answer; no optional ConfigWard reference or CLI call is needed. |
+| Supplied document summary | Read the actual document; separate external research unless requested or needed to verify. |
+| Existing workbook with read-only connection | Preserve identity and formulas; give a proposed change, not a claimed update. |
+| PDF plus editable source required | Produce and inspect both; an image is not editable source. |
+| Six valid exports, two failed, one unattempted | Check that valid items still match inputs; fix only failed/missing ones, then verify the combined inventory. |
+| Final page clipped | Correct affected layout, re-export, and check the new final file. |
+| Print effective PPI too low | Correct real pixels/placement; preserve layout, not merely metadata. |
+| One-line change alters access | Reinforced at the permission boundary; verify target and authorization. |
+| Required input missing, other work available | Complete independent work; ask only a targeted question if needed. |
+| Upload or publication timed out | Reconcile the exact remote object and content; never repeat an unknown side effect. |
+| Prior repair worked | Consult scoped evidence; freshly preview, authorize and verify the current candidate. |
