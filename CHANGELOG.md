@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Prepare skill 0.7.0 and portable plugin 0.1.6 with Artifact Quality Control: explicit acceptance criteria, inspection of final exported files, measured versus visual evidence, pass/fail/not-checked decisions, targeted rechecks after edits, and format-specific checks for documents, data, print, media and archives. Preserve the existing five-resource bundle and CLI. This is a workflow, not an embedded artifact validator or measured improvement in agent quality.
+
 - Prepare skill 0.6.0 and portable plugin 0.1.5 with Intelligent Tool Selection: capability and authorization checks, exact output and source preservation, context-aware tool discovery, purposeful fallback and uncertain-write reconciliation. Keep the existing five-resource bundle and CLI unchanged. These are reusable assistant instructions, not a new executable router or measured improvement in agent quality.
 
 - Prepare standalone skill 0.5.0 and portable plugin 0.1.4 with Universal Workflow: direct, structured and reinforced modes, domain-specific acceptance checks, capability-aware tool selection, and honest partial completion. Retain the five-resource install contract and existing development/CLI routes. The skill supplies instructions, not new artifact tools or demonstrated improvements in model quality.

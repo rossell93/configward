@@ -2,8 +2,8 @@
 
 [Project overview](../README.md) · [Interactive browser demo](https://rossell93.github.io/configward/) · [Changelog](../CHANGELOG.md)
 
-Choose the component and task you need. The standalone skill is **0.6.0**,
-the development CLI is **0.5.0 alpha**, and the skills-only plugin is **0.1.5**.
+Choose the component and task you need. The standalone skill is **0.7.0**,
+the development CLI is **0.5.0 alpha**, and the skills-only plugin is **0.1.6**.
 They have separate versions and installation paths. See the
 [recorded CLI release status](installation.md#versions-and-recorded-release-status)
 before applying development examples to an installed package.

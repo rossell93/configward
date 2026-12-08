@@ -1,7 +1,8 @@
 # Install and use the ConfigWard skill
 
 The bundled [`configward`](../skills/configward/SKILL.md) skill, version
-**0.6.0**, provides Universal Workflow and Intelligent Tool Selection for a compatible assistant:
+**0.7.0**, provides Universal Workflow, Intelligent Tool Selection and
+Artifact Quality Control for a compatible assistant:
 understand the task, scale effort to complexity and consequences, choose
 suitable tools, produce scoped deliverables and check observed results.
 It supports software, documents, design, media, data and business work.
@@ -9,12 +10,15 @@ It requires neither Superpowers nor the ConfigWard CLI. The agent uses its
 existing tools under the user's scope and the host's permissions. Selection
 checks output fit, available capabilities, authorization and side effects;
 it does not install or activate tools, change permissions or guarantee
-that an assistant follows the selected route.
+that an assistant follows the selected route. Artifact Quality Control adds
+format-specific final-file checks, measured and visual evidence, and a
+fail/not-checked distinction; it uses host tools, not an embedded renderer
+or artifact validator.
 
 The optional ConfigWard 0.5.0 CLI adds configuration checks and structured
 reports. Skill and CLI versions are separate. Installing the skill does not
 install the CLI, start an agent, grant permissions or establish improved model
-performance. The 0.6.0 skill retains the optional local skill recommendation,
+performance. The 0.7.0 skill retains the optional local skill recommendation,
 quality-gate diagnosis, task-bound context and sequential/parallel recovery
 routes. Check the actual command help in the reviewed interpreter; older
 0.5.0 source revisions can lack these commands.

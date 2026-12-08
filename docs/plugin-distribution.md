@@ -1,7 +1,7 @@
 # Package ConfigWard as a plugin
 
 ConfigWard has a portable Agent Plugins manifest at [`plugin.json`](../plugin.json).
-The plugin package is **0.1.5** and contains the **0.6.0**
+The plugin package is **0.1.6** and contains the **0.7.0**
 skill. These versions are separate from the optional **0.5.0** CLI. The plugin
 contains instructions, references and branding; it does not bundle an MCP
 server, lifecycle hooks, the CLI, credentials or a package installer.
@@ -18,12 +18,12 @@ directory. Python 3.11 or later is sufficient; no third-party package or
 network connection is required. Preview without writing, then create the ZIP:
 
 ~~~sh
-python scripts/package_plugin.py --output /existing/output/configward-plugin-0.1.5.zip
-python scripts/package_plugin.py --output /existing/output/configward-plugin-0.1.5.zip --apply
+python scripts/package_plugin.py --output /existing/output/configward-plugin-0.1.6.zip
+python scripts/package_plugin.py --output /existing/output/configward-plugin-0.1.6.zip --apply
 ~~~
 
 Quote paths containing spaces. On Windows, use an appropriate path such as
-`C:/work/output/configward-plugin-0.1.5.zip`. The command refuses an existing
+`C:/work/output/configward-plugin-0.1.6.zip`. The command refuses an existing
 destination rather than replacing it. The JSON report includes archive size,
 SHA-256 and the paths and hashes of its seven entries:
 
@@ -58,7 +58,7 @@ for the exact reviewed commit. These are CI artifacts, not directory releases.
 From the reviewed checkout that should have produced the package, run:
 
 ~~~sh
-python scripts/package_plugin.py --check /existing/output/configward-plugin-0.1.5.zip
+python scripts/package_plugin.py --check /existing/output/configward-plugin-0.1.6.zip
 ~~~
 
 The verifier reconstructs the deterministic reference ZIP in memory and
