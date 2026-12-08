@@ -83,6 +83,50 @@ class InterruptedSkillRecoveryTests(unittest.TestCase):
         with self.assertRaises(recover_skill.RecoveryError):
             self.restore(report["approval_sha256"])
 
+    def test_changed_transaction_after_inspection_refuses_old_approval(self):
+        backup = self.interrupt()
+        report = self.inspect()
+        original_inspect = recover_skill.inspect
+
+        def inspect_then_change(*args, **kwargs):
+            result = original_inspect(*args, **kwargs)
+            data = b"Different reviewed skill\n"
+            (self.old / "SKILL.md").write_bytes(data)
+            (backup / "previous/SKILL.md").write_bytes(data)
+            record_path = backup / "record.json"
+            record = json.loads(record_path.read_text(encoding="utf-8"))
+            bundle = recover_skill.INSTALLER["_bundle"](self.old)
+            record["previous_payload_sha256"] = recover_skill.PLANNER["_fingerprint"](bundle)
+            record_path.write_text(json.dumps(record), encoding="utf-8")
+            return result
+
+        with patch.object(recover_skill, "inspect", side_effect=inspect_then_change):
+            with self.assertRaises(recover_skill.RecoveryError):
+                self.restore(report["approval_sha256"])
+        self.assertFalse(self.target("codex").exists())
+        self.assertEqual((backup / "previous/SKILL.md").read_bytes(),
+                         b"Different reviewed skill\n")
+        self.assertEqual(self.inspect()["status"], "restore-available")
+        self.assertNotEqual(self.inspect()["approval_sha256"], report["approval_sha256"])
+
+    def test_changed_staged_copy_after_inspection_refuses_restore(self):
+        backup = self.interrupt()
+        report = self.inspect()
+        original_inspect = recover_skill.inspect
+
+        def inspect_then_change(*args, **kwargs):
+            result = original_inspect(*args, **kwargs)
+            (backup / "staged/SKILL.md").write_bytes(b"Changed after inspection\n")
+            return result
+
+        with patch.object(recover_skill, "inspect", side_effect=inspect_then_change):
+            with self.assertRaises(recover_skill.RecoveryError):
+                self.restore(report["approval_sha256"])
+        self.assertFalse(self.target("codex").exists())
+        self.assertEqual((backup / "previous/SKILL.md").read_bytes(),
+                         (self.old / "SKILL.md").read_bytes())
+        self.assertEqual(self.inspect()["status"], "manual-review")
+
     def test_inspection_is_read_only_without_process_or_network(self):
         self.interrupt()
         before = (self.backup("first") / "record.json").read_bytes()
