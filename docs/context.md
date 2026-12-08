@@ -37,6 +37,9 @@ Options:
   title and body to a record already selected. Mandatory IDs are never
   deduplicated. Different timestamps and IDs may carry provenance, so
   inspect the omissions before use.
+- `--prefer-coverage`: optionally favor records covering distinct query terms
+  not yet present in the selected records. This can diversify lexical context
+  under a tight record or token budget. Mandatory records count first.
 - `--model-dir`: optional reviewed local Sentence Transformers model
   directory. Install the separate semantic extra when needed. The
   embedding threshold is set by `--min-score` (default 0.25).
@@ -53,7 +56,15 @@ bounded local semantic engine documented in [Memory](memory.md).
 No automatic model download or network call is requested.
 
 Selection starts with mandatory records in ID order, then tries ranked
-candidates in deterministic order. It retains complete records without
+candidates in deterministic order by default. With `--prefer-coverage`, it
+tries the candidate matching the most still-uncovered distinct query terms,
+using original rank to break ties. Only successfully selected records add
+coverage; a rejected candidate never does. After all terms are covered,
+or none of the remaining candidates covers another term, original rank
+breaks ties, including for semantic-only candidates. The optional report
+contains counts of distinct and covered terms, not their text. This is a
+lexical diversity heuristic, not a guarantee of better relevance or fewer
+provider-billed tokens. It retains complete records without
 rewriting or truncating their bodies. Both exact context bytes and
 token counts of the entire assembled Runtime prompt are checked for
 each candidate. The same prompt builder is used by Runtime. The
