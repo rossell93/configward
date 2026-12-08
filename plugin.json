@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "configward",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "A standalone workflow for software, documents, design, media, data and business tasks, with optional ConfigWard configuration diagnostics.",
   "author": {
     "name": "RossellForge",
@@ -16,7 +16,7 @@
       "interface": {
         "displayName": "ConfigWard",
         "shortDescription": "Create and verify work",
-        "longDescription": "ConfigWard helps assistants complete scoped software, document, design, media, data and business tasks with relevant checks. Its Universal Workflow adapts effort to task complexity and consequences. Intelligent Tool Selection checks real capabilities, output fit, access and side effects before selecting a route. Artifact Quality Control checks the final exported deliverable against explicit requirements and separates measured, visual and unavailable evidence. Existing software development guidance and optional ConfigWard configuration diagnostics remain available. This package supplies instructions only; it does not install the CLI, provide editing or MCP tools, or establish improved model performance.",
+        "longDescription": "ConfigWard helps assistants complete scoped software, document, design, media, data and business tasks with relevant checks. Its Universal Workflow adapts effort to task complexity and consequences. Intelligent Tool Selection checks real capabilities, output fit, access and side effects before selecting a route. Artifact Quality Control checks the final exported deliverable against explicit requirements and separates measured, visual and unavailable evidence. Learning & Recovery reconciles interrupted work, preserves verified results and uses scoped, verified lessons without automatic persistence or retries. Existing software development guidance and optional ConfigWard configuration diagnostics remain available. This package supplies instructions only; it does not install the CLI, provide editing or MCP tools, or establish improved model performance.",
         "developerName": "RossellForge",
         "category": "Developer Tools",
         "capabilities": [],
