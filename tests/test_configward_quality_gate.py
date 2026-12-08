@@ -212,6 +212,74 @@ class QualityGateTests(unittest.TestCase):
         self.assertEqual(result["checks"][0]["counts"]["passed"], 2)
         self.assertEqual(self.report.read_bytes(), PASS)
 
+    def require_cases(self, *cases):
+        self.policy["format"] = gate.REQUIRED_CASE_POLICY_FORMAT
+        self.policy["checks"][0]["required_passed_cases"] = list(cases)
+
+    def test_required_passing_testcase_blocks_substitution_despite_equal_totals(self):
+        required = {"suite": "", "classname": "", "name": "a"}
+        self.require_cases(required)
+        self.assertEqual(self.check()["status"], "passed")
+        self.report.write_bytes(PASS.replace(b'name="a"', b'name="replacement"'))
+        result = self.check()
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual(result["checks"][0]["counts"]["passed"], 2)
+        self.assertEqual(result["checks"][0]["reasons"], ["required-case-missing"])
+
+    def test_required_testcase_must_pass_even_when_skip_threshold_allows_it(self):
+        self.require_cases({"suite": "", "classname": "", "name": "PRIVATE_REQUIRED"})
+        self.policy["checks"][0].update(min_passed=2, max_skipped=1)
+        self.report.write_bytes(b'<testsuite><testcase name="a"/><testcase name="b"/>'
+                                b'<testcase name="PRIVATE_REQUIRED"><skipped/></testcase></testsuite>')
+        result = self.check()
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual(result["checks"][0]["reasons"], ["required-case-not-passed"])
+        self.assertNotIn("PRIVATE_REQUIRED", json.dumps(result))
+
+    def test_required_identity_distinguishes_suite_and_classname(self):
+        required = {"suite": "critical", "classname": "Example", "name": "a"}
+        self.require_cases(required)
+        self.report.write_bytes(b'<testsuites><testsuite name="other">'
+                                b'<testcase name="a" classname="Example"/></testsuite>'
+                                b'<testsuite name="critical">'
+                                b'<testcase name="a" classname="Different"/></testsuite></testsuites>')
+        self.assertEqual(self.check()["checks"][0]["reasons"], ["required-case-missing"])
+        self.report.write_bytes(self.report.read_bytes().replace(b'classname="Different"',
+                                                                 b'classname="Example"'))
+        self.assertEqual(self.check()["status"], "passed")
+
+    def test_required_policy_validation_and_v1_compatibility(self):
+        valid = {"suite": "", "classname": "", "name": "a"}
+        self.require_cases(valid)
+        original = copy.deepcopy(self.policy)
+        for cases in (None, {}, [valid, valid], [valid] * 129,
+                      [{**valid, "name": ""}], [{**valid, "suite": 1}],
+                      [{**valid, "classname": "x" * 513}],
+                      [{**valid, "name": "a\n"}],
+                      [{**valid, "extra": "value"}]):
+            candidate = copy.deepcopy(original)
+            candidate["checks"][0]["required_passed_cases"] = cases
+            with self.assertRaises(gate.GateError):
+                gate.validate_policy(candidate)
+        self.policy["checks"][0]["required_passed_cases"] = []
+        self.assertEqual(self.check()["status"], "passed")
+        self.policy["format"] = gate.POLICY_FORMAT
+        with self.assertRaises(gate.GateError):
+            gate.validate_policy(self.policy)
+        del self.policy["checks"][0]["required_passed_cases"]
+        self.assertEqual(self.check()["status"], "passed")
+        self.policy["format"] = gate.REQUIRED_CASE_POLICY_FORMAT
+        with self.assertRaises(gate.GateError):
+            gate.validate_policy(self.policy)
+
+    def test_required_policy_is_bound_to_original_evidence(self):
+        self.require_cases({"suite": "", "classname": "", "name": "a"})
+        evidence = self.seal()
+        self.policy["checks"][0]["required_passed_cases"][0]["name"] = "b"
+        with patch.object(gate, "_read", side_effect=AssertionError("Unexpected read")):
+            result = self.check(evidence)
+        self.assertEqual(result["reasons"], ["policy-digest-mismatch"])
+
     def test_revision_and_policy_mismatch_block_before_reading_reports(self):
         manifest = self.seal()
         raw = self.raw() + b"\n"
