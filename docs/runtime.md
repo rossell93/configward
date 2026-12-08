@@ -211,6 +211,49 @@ children must rendezvous before either returns. It verifies concurrent
 subprocesses and separate working directories without launching real
 agents or calling external model providers.
 
+### Review recovery of a stopped parallel batch
+
+Preserve the original plan, batch specification and complete parallel
+result. With the original reviewed context files and executable identities,
+use the read-only command:
+
+~~~sh
+python -m configward_runtime_parallel recovery-preview workflow.json batch.json previous-parallel-result.json
+~~~
+
+The original worker count and wave schedule must match a freshly rebuilt
+preview. Every row must match its original job, wave, task, provider and
+ticket; retained responses must also match phase, snapshot and per-call
+approval. The command distinguishes a failed preflight (no calls submitted
+in that wave), a failed invocation in a submitted wave, and later waves
+that never started. It refuses contradictory result sequences.
+
+By default, the proposal contains only `not-started` jobs in original
+order. Review failed calls and add `--retry-failed` only if you want to
+include them. Successful advisory responses remain in the original result
+file for independent human review, even if another call in their wave
+failed. No response text is copied into the proposed batch.
+
+Copy the `next_batch` object into a new private batch JSON file. If
+`next_execution` is `parallel`, use the normal parallel preview and run
+commands with the proposed `next_workers` (the smaller of the original
+worker count and remaining job count). If it is `sequential`, use the
+sequential batch commands for the single remaining job. If nothing is
+selected, all three next-batch fields are null. In either execution mode,
+review the exact new preview and explicitly authorize it before running.
+The recovery command itself never executes anything or grants approval.
+
+As with sequential recovery, changed original inputs are refused rather
+than automatically reconciled. A context change that caused the original
+preflight failure therefore needs a separately reviewed new batch unless
+the exact original inputs are restored. Inspect local process state, usage
+charges and failure details before continuing. A failed call can already
+have incurred costs. The previous result is caller-supplied, not signed
+proof of execution. This command supports the parallel result format
+only, accepts a result file up to 512,000 bytes, and returns 0 for a valid
+proposal or 2 for invalid inputs. It does not forward model responses,
+modify workflows or automatically retry providers.
+
 ## Boundaries
 
 The adapter runs one foreground invocation with fixed arguments, no shell
