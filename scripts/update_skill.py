@@ -223,6 +223,9 @@ def apply(project, client, backup_name, *, previous_source, next_source, approve
     if _info(backups) is None:
         backups.mkdir()
     backup.mkdir()  # Exclusive new transaction; never reuse an old backup.
+    # Ignore all transaction contents even when the target project has its own Git rules.
+    with (backup / ".gitignore").open("xb") as stream:
+        stream.write(b"*\n")
     previous, staged = backup / "previous", backup / "staged"
     moved_previous = moved_new = False
     record = _identity(root, target, backup, client,
