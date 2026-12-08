@@ -200,6 +200,53 @@ cases, report comparison and reviewer-authored mappings, consult the
 for the reviewed revision; the `compare` and `acceptance-check` routes have
 different meanings. Never generate a new seal simply to hide a failure.
 
+## Learn from explicitly verified configuration repairs
+
+This optional route is limited to supported strict JSON/Gemini trailing-comma
+repairs and the selected local project. It is not generic artifact learning or
+model training. Check the reviewed interpreter's module and subcommand help;
+use it only if the required capability and authorization are present. History
+and recommendation do not create a store or repair a file.
+
+For a user-selected project containing a supported source, with an existing
+separate review directory (these paths are illustrative):
+
+~~~sh
+python -m configward_learning --help
+python -m configward_learning --project project history
+python -m configward_learning --project project recommend project/.mcp.json review/.mcp.json
+python -m configward_heal preview project/.mcp.json review/.mcp.json
+~~~
+
+Read `status`, `preview_status`, and `verified_examples`: `no-history` means
+no verified examples of the current supported kind; `previously-verified`
+means one; `recurring` means multiple distinct inputs; `no-match` means the
+current preview is clean or blocked. A fresh preview takes precedence over
+historical examples. Only a reviewed ready preview is eligible for export.
+After explicit approval of that preview, substitute its actual digest for
+`DIGEST`; the destination must be a separate new copy with the same supported
+filename and configuration kind, in an existing directory. Verify the copy:
+
+~~~sh
+python -m configward_heal export project/.mcp.json review/.mcp.json --approve DIGEST
+python -m configward_heal verify project/.mcp.json review/.mcp.json --approve DIGEST
+~~~
+
+Only if the user separately authorizes recording the verified repair, use:
+
+~~~sh
+python -m configward_learning --project project record project/.mcp.json review/.mcp.json --approve DIGEST
+~~~
+
+`record` rechecks the current source, approval and exact copy bytes before
+saving a distinct fingerprint. Repeating identical source content in the same
+kind/project does not increase the count. The local history is bounded and
+project-scoped; changed input or output needs fresh review. The optional store
+is unencrypted. Do not read it, record, or transfer it automatically. Never
+reuse an earlier digest for a different repair, overwrite the source, or infer
+runtime compatibility from static repair verification. See the reviewed
+[Learning guide](https://github.com/rossell93/configward/blob/main/docs/learning.md).
+
 ## Recover a supervised advisory batch
 
 This route is only for an existing explicit sequential or parallel Runtime
