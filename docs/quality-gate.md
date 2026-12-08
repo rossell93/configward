@@ -134,6 +134,55 @@ digests establish provenance. Keep the environment, selection and test
 runner comparable; retain original reports independently. Do not treat
 comparison as verification that test bodies or assertions stayed unchanged.
 
+## Map acceptance criteria to required test evidence
+
+A passing quality gate does not show which task requirements are covered.
+For testable criteria, prepare an explicit mapping from a reviewed
+Workflow definition to a separately controlled v2 quality policy.
+Use `require_workflow_complete: false` for this policy so acceptance can
+be reviewed before completing the workflow; check recorded workflow
+completion separately afterward.
+
+~~~sh
+python -m configward_quality_gate acceptance-template workflow.json policy.json --revision "$REVISION" > acceptance.json
+~~~
+
+The template contains an empty `cases` list for every criterion, identified
+by task ID and its one-based position in the task's `acceptance` array.
+An empty list does not satisfy a criterion. Review the original criteria
+and fill each list with up to eight distinct testcases already required
+by the corresponding policy check. For example, a mapping row may be:
+
+~~~json
+{"task":"task-1","criterion_index":1,"cases":[{"check":"unit","suite":"pytest","classname":"tests.test_example","name":"test_regression"}]}
+~~~
+
+Keep every criterion row exactly once. The mapping is bound to the
+workflow definition digest, policy bytes and expected revision; regenerate
+and review it after any of these changes. Maintain the mapping, policy
+and evidence under independent trusted control. Do not assign arbitrary
+passing tests to a requirement simply to satisfy the gate.
+
+~~~sh
+python -m configward_quality_gate acceptance-check workflow.json policy.json acceptance.json evidence.json --revision "$REVISION" --report unit=unit.xml
+~~~
+
+All the normal quality checks must pass. A criterion is reported as
+`supported-by-reports` only if it maps to at least one required case
+and every referenced check passes. This is intentionally conservative:
+a different failed case in the same check also blocks the mapped
+criterion. Unmapped criteria or any blocked quality check prevent a
+successful overall result. Exit 0 means the supplied mapping and reports
+support every criterion within this limited definition, 1 means blocked,
+and 2 means invalid input. The output includes criterion positions,
+check IDs, counts and digests, not criterion text or testcase names.
+
+This does not infer a mapping, judge the semantic adequacy of a test,
+authenticate the producer or prove that requirements were fulfilled.
+Non-testable requirements and the quality of test assertions still need
+independent review. The command does not run tests, modify the plan or
+advance a workflow phase.
+
 ## Supported test reports and limits
 
 The parser supports UTF-8 JUnit XML with a testsuite root or a testsuites
