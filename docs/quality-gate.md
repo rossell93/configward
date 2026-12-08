@@ -100,6 +100,40 @@ statuses as failure. A missing required report, digest mismatch, malformed
 report, failure, error, too few passed tests, excessive skipped tests, or
 an incomplete required workflow blocks the gate.
 
+## Compare test outcomes between revisions
+
+The optional `compare` command detects changed outcomes without treating
+an equal or higher total passing count as proof of unchanged test coverage.
+Select comparable baseline and candidate JUnit reports from trusted CI,
+with their independently recorded full Git revisions and SHA-256 digests:
+
+~~~sh
+python -m configward_quality_gate compare baseline.xml candidate.xml \
+  --baseline-revision "$BASE_REVISION" --baseline-sha256 "$BASE_REPORT_SHA256" \
+  --candidate-revision "$NEW_REVISION" --candidate-sha256 "$NEW_REPORT_SHA256"
+~~~
+
+The same strict bounded parser validates both reports. A baseline must
+contain at least one passing testcase. The comparison uses the exact
+suite, classname and testcase name tuple, not file order or total counts.
+It reports how previously passing cases now pass, fail, error, skip or
+are missing, and counts new and removed identities. It detects a regression
+if a previously passing case no longer passes or if any candidate case
+newly fails or errors (including a new case or one previously skipped).
+An existing failure changing to an error remains an existing problem, not
+a newly failing case. Renamed or moved identities count as removed and
+added; review legitimate changes against the original baseline.
+
+Exit 0 means no regression was detected within this limited definition;
+exit 1 means a regression was detected; exit 2 means invalid input.
+A no-regression result can still contain preexisting failures and newly
+skipped tests, so require a separate `check` quality gate as appropriate.
+No raw testcase identities or logs are emitted. No tests run, no baseline
+is created or overwritten, and neither the revisions nor the supplied
+digests establish provenance. Keep the environment, selection and test
+runner comparable; retain original reports independently. Do not treat
+comparison as verification that test bodies or assertions stayed unchanged.
+
 ## Supported test reports and limits
 
 The parser supports UTF-8 JUnit XML with a testsuite root or a testsuites
