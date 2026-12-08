@@ -168,13 +168,12 @@ class InterruptedSkillRecoveryTests(unittest.TestCase):
             if value.get("state") == "recovered":
                 raise OSError("synthetic filesystem error")
             return real_writer(path, value, first=first)
-        with patch.dict(recover_skill.UPDATER["restore"].__globals__,
-                        {"_write_record": fail_record}):
+        with patch.dict(recover_skill.UPDATER, {"_write_record": fail_record}):
             with self.assertRaises(recover_skill.RecoveryError):
                 self.restore(self.inspect()["approval_sha256"])
         self.assertEqual((self.target("codex") / "SKILL.md").read_bytes(),
                          (self.old / "SKILL.md").read_bytes())
-        self.assertEqual(self.inspect()["status"], "already-restored-needs-review")
+        self.assertEqual(self.inspect()["status"], "previous-live-manual-review")
 
     def test_claude_client_recovery(self):
         install_skill.install(self.project, "claude", source=self.old, apply=True)
