@@ -279,6 +279,132 @@ else:
             with self.assertRaises(ValueError):
                 dashboard._runtime_result(path)
 
+    def stopped_parallel(self, workers=2):
+        def capture(argv, prompt, cwd, timeout):
+            provider = provider_of(argv)
+            if provider == "codex":
+                raise OSError("PRIVATE_LOCAL_FAILURE")
+            return response(provider, "PRIVATE_PRIOR_RESPONSE")
+
+        with patch.object(runtime, "_capture", side_effect=capture):
+            return self.run_batch(workers=workers)
+
+    def test_recovery_retains_same_wave_success_and_proposes_unstarted(self):
+        previous = self.stopped_parallel()
+        before = copy.deepcopy((self.plan, self.spec, previous))
+        with patch("subprocess.Popen", side_effect=AssertionError("Process launched")), \
+             patch("socket.getaddrinfo", side_effect=AssertionError("Network requested")):
+            result = parallel.recovery_preview(self.plan, self.spec, previous)
+        self.assertEqual(result["next_batch"]["jobs"], self.spec["jobs"][2:])
+        self.assertEqual(result["next_workers"], 2)
+        self.assertEqual(result["next_execution"], "parallel")
+        self.assertEqual([r["decision"] for r in result["decisions"]],
+                         ["inspect-failed-call", "retain-for-human-review",
+                          "propose-unstarted", "propose-unstarted"])
+        self.assertNotIn("PRIVATE_", json.dumps(result))
+        self.assertEqual((self.plan, self.spec, previous), before)
+
+    def test_recovery_explicit_retry_uses_fresh_preview_and_preserves_order(self):
+        previous = self.stopped_parallel()
+        result = parallel.recovery_preview(self.plan, self.spec, previous, retry_failed=True)
+        spec, workers = result["next_batch"], result["next_workers"]
+        self.assertEqual(spec["jobs"], [self.spec["jobs"][i] for i in (0, 2, 3)])
+        preview = parallel.preview(self.plan, spec, workers=workers)
+        self.assertNotEqual(preview["approval_sha256"], previous["approval_sha256"])
+        with patch.object(runtime, "_capture", side_effect=lambda argv, *_: response(provider_of(argv))) as capture:
+            recovered = parallel.run(self.plan, spec, approval=preview["approval_sha256"],
+                                     workers=workers)
+        self.assertEqual(recovered["status"], "needs-human-review")
+        self.assertEqual(capture.call_count, 3)
+        self.assertEqual([(r["task"], r["provider"]) for r in recovered["results"]],
+                         [("task-1", "codex"), ("task-2", "codex"), ("task-2", "claude")])
+
+    def test_single_remaining_job_uses_sequential_runtime(self):
+        previous = self.stopped_parallel(workers=3)
+        result = parallel.recovery_preview(self.plan, self.spec, previous)
+        self.assertEqual(result["next_batch"]["jobs"], self.spec["jobs"][3:])
+        self.assertEqual(result["next_workers"], 1)
+        self.assertEqual(result["next_execution"], "sequential")
+        spec = result["next_batch"]
+        approval = sequential.preview(self.plan, spec)["approval_sha256"]
+        with patch.object(runtime, "_capture", side_effect=lambda argv, *_: response(provider_of(argv))) as capture:
+            recovered = sequential.run(self.plan, spec, approval=approval)
+        self.assertEqual(capture.call_count, 1)
+        self.assertEqual(recovered["status"], "needs-human-review")
+
+    def test_recovery_validates_preflight_failure_and_does_not_repeat_failed_call(self):
+        with patch.object(parallel, "_preflight", side_effect=[True, True, False, True]), \
+             patch.object(runtime, "_capture", side_effect=lambda argv, *_: response(provider_of(argv))) as capture:
+            previous = self.run_batch()
+        self.assertEqual(capture.call_count, 2)
+        self.assertEqual([r["status"] for r in previous["results"]],
+                         ["needs-human-review", "needs-human-review", "failed", "not-started"])
+        result = parallel.recovery_preview(self.plan, self.spec, previous)
+        self.assertEqual(result["next_batch"]["jobs"], self.spec["jobs"][3:])
+        self.assertEqual(result["next_execution"], "sequential")
+        result = parallel.recovery_preview(self.plan, self.spec, previous, retry_failed=True)
+        self.assertEqual(result["next_batch"]["jobs"], self.spec["jobs"][2:])
+        self.assertEqual(result["next_execution"], "parallel")
+        changed = copy.deepcopy(previous)
+        changed["results"][3]["reason"] = "previous-wave-failed"
+        with self.assertRaises(runtime.RuntimeError):
+            parallel.recovery_preview(self.plan, self.spec, changed)
+
+    def test_recovery_all_success_returns_no_new_batch(self):
+        with patch.object(runtime, "_capture", side_effect=lambda argv, *_: response(provider_of(argv))):
+            previous = self.run_batch()
+        result = parallel.recovery_preview(self.plan, self.spec, previous, retry_failed=True)
+        self.assertEqual(result["status"], "nothing-selected")
+        for key in ("next_batch", "next_workers", "next_execution"):
+            self.assertIsNone(result[key])
+
+    def test_recovery_refuses_stale_inputs_and_inconsistent_rows(self):
+        context = self.root / "context.txt"
+        context.write_text("Original context.", encoding="utf-8")
+        self.spec["jobs"][0]["context"] = str(context)
+        previous = self.stopped_parallel()
+        for modify in (
+            lambda r: r.update(workers=True),
+            lambda r: r.update(waves=[[True, 2], [3, 4]]),
+            lambda r: r.update(status="needs-human-review"),
+            lambda r: r["results"].reverse(),
+            lambda r: r["results"][0].update(job=True),
+            lambda r: r["results"][0].update(status="not-started"),
+            lambda r: r["results"][1]["result"].update(ticket="wrong"),
+            lambda r: r["results"][2].update(reason="wave-preflight-failed"),
+            lambda r: r["results"][2].update(result={"unexpected": True}),
+        ):
+            changed = copy.deepcopy(previous)
+            modify(changed)
+            with self.assertRaises((runtime.RuntimeError, workflow.WorkflowError)):
+                parallel.recovery_preview(self.plan, self.spec, changed)
+        with self.assertRaises(runtime.RuntimeError):
+            parallel.recovery_preview(self.plan, self.spec, previous, retry_failed=1)
+        context.write_text("Changed context.", encoding="utf-8")
+        with self.assertRaisesRegex(runtime.RuntimeError, "original inputs"):
+            parallel.recovery_preview(self.plan, self.spec, previous)
+
+    def test_recovery_cli_is_read_only_and_refuses_duplicate_json_keys(self):
+        previous = self.stopped_parallel()
+        plan, spec, result_path = [self.root / name for name in
+                                  ("plan.json", "batch.json", "result.json")]
+        for path, value in zip((plan, spec, result_path), (self.plan, self.spec, previous)):
+            path.write_bytes(workflow._encode(value).encode("ascii"))
+        before = [path.read_bytes() for path in (plan, spec, result_path)]
+        out = io.StringIO()
+        args = ["recovery-preview", str(plan), str(spec), str(result_path)]
+        with contextlib.redirect_stdout(out), \
+             patch("subprocess.Popen", side_effect=AssertionError("Process launched")), \
+             patch("socket.getaddrinfo", side_effect=AssertionError("Network requested")):
+            self.assertEqual(parallel.main(args), 0)
+        result = json.loads(out.getvalue())
+        self.assertEqual(result["next_batch"]["jobs"], self.spec["jobs"][2:])
+        self.assertNotIn("approval_sha256", result)
+        self.assertEqual([path.read_bytes() for path in (plan, spec, result_path)], before)
+        result_path.write_bytes(b'{"format":1,"format":2}')
+        with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(parallel.main(args), 2)
+
     def test_cli_preview_and_invalid_approval_leave_input_files_unchanged(self):
         plan = self.root / "plan.json"
         spec = self.root / "batch.json"
