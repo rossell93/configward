@@ -83,6 +83,7 @@ class SkillUpdateTransactionTests(unittest.TestCase):
              for name in original}, original)
         self.assertEqual(json.loads((self.backup / "record.json").read_text())["state"],
                          "applied")
+        self.assertEqual((self.backup / ".gitignore").read_bytes(), b"*\n")
         self.assertFalse((self.backup / "staged").exists())
         preview = self.rollback_preview()
         self.assertEqual(preview["status"], "ready-for-review")
