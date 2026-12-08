@@ -46,6 +46,9 @@ malformed inputs and absent configuration. The dedicated CI job installs and
 imports the required crypto libraries before running the focused suite.
 No external identity provider or real user account is involved.
 
+The separate [authenticated HTTP transport preview](mcp-secure-http.md)
+connects this policy to the SDK for isolated tests, not production hosting.
+
 ## Next security gate
 
 Use an actual reviewed OAuth 2.1 identity provider, verify issuer discovery,
