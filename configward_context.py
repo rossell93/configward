@@ -112,10 +112,15 @@ def _count(tokenizer, text):
         raise memory.StoreError("Local tokenization failed.") from None
 
 
+def _measure_wire(packet, wire, tokenizer):
+    prompt = runtime._build_prompt(packet, wire)
+    return prompt, _count(tokenizer, prompt)
+
+
 def _measure(packet, payload, tokenizer):
     wire = _wire(payload)
-    prompt = runtime._build_prompt(packet, wire)
-    return wire, prompt, _count(tokenizer, prompt)
+    prompt, measured = _measure_wire(packet, wire, tokenizer)
+    return wire, prompt, measured
 
 
 def _signature(record):
@@ -218,7 +223,9 @@ def prepare(plan, task, project, query, tokenizer_path, *, prompt_budget,
             if len(trial_wire.encode("ascii")) > context_budget:
                 reason = "context-byte-budget"
             else:
-                trial_wire, trial_prompt, trial_tokens = _measure(packet, trial, tokenizer)
+                # Tokenize the exact wire already checked against the byte
+                # budget. Do not serialize the same candidate a second time.
+                trial_prompt, trial_tokens = _measure_wire(packet, trial_wire, tokenizer)
                 if trial_tokens > prompt_budget:
                     reason = "prompt-token-budget"
                 else:
