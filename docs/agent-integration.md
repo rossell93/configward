@@ -1,7 +1,7 @@
 # Install and use the ConfigWard skill
 
 The bundled [`configward`](../skills/configward/SKILL.md) skill, version
-**0.9.0**, provides Universal Workflow, Intelligent Tool Selection,
+**1.0.0-rc.1**, provides Universal Workflow, Intelligent Tool Selection,
 Artifact Quality Control, Learning & Recovery and Adaptive Intelligence for
 a compatible assistant:
 understand the task, scale effort to complexity and consequences, choose
@@ -24,11 +24,23 @@ model reasoning settings or guarantee lower token use.
 The optional ConfigWard 0.5.0 CLI adds configuration checks and structured
 reports. Skill and CLI versions are separate. Installing the skill does not
 install the CLI, start an agent, grant permissions or establish improved model
-performance. The 0.9.0 skill retains the optional local skill recommendation,
+performance. The 1.0.0-rc.1 skill retains the optional local skill recommendation,
 quality-gate diagnosis, task-bound context and sequential/parallel recovery
 routes and documents the existing explicitly verified trailing-comma repair
 learning route. Check the actual command help in the reviewed interpreter; older
 0.5.0 source revisions can lack these commands.
+
+## Release candidate acceptance
+
+The 1.0.0-rc.1 skill consolidates the 0.5–0.9 workflows; the command reference
+and five-resource installation contract remain unchanged. The portable plugin
+version is independent (0.1.9). Candidate checks are not a claim of a stable
+release or improved assistant performance. Review the representative cases
+in the [workflow guide](../skills/configward/references/development.md#representative-acceptance-scenarios).
+Before declaring 1.0 stable, require exact source/package integrity, successful
+regression and CI checks, install/upgrade/rollback, native discovery of the
+candidate and observed acceptance of representative tasks. Record untested
+conditions and separately report any comparative agent study.
 
 ## Install from GitHub
 
