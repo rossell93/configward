@@ -26,6 +26,46 @@ testcases. A policy has 1–16 distinct check IDs. Set
 selected ConfigWard workflow plan with all phases recorded in dependency order.
 Recorded workflow evidence remains user-attested.
 
+### Require specific regression tests (policy v2)
+
+For critical acceptance or regression cases, opt into
+`configward-quality-policy-v2`. Each check must then also include a
+`required_passed_cases` list (empty if no named cases are required):
+
+~~~json
+{
+  "format": "configward-quality-policy-v2",
+  "require_workflow_complete": false,
+  "checks": [
+    {
+      "id": "unit",
+      "min_passed": 50,
+      "max_skipped": 0,
+      "required_passed_cases": [
+        {"suite": "pytest", "classname": "tests.test_example", "name": "test_regression"}
+      ]
+    }
+  ]
+}
+~~~
+
+Each entry is the exact JUnit testcase identity: its enclosing suite's
+`name`, testcase `classname` and testcase `name`. Use an empty string
+for an absent suite name or classname; testcase name is mandatory.
+Matching is literal and case-sensitive, with no globbing or normalization.
+Use the actual identities from an independently trusted reference report.
+Each check supports at most 128 distinct required identities, with up to
+512 UTF-8 bytes per field. Control characters are refused.
+
+The normal count and outcome thresholds still apply. A missing required
+case adds `required-case-missing`; a required case that is skipped, failed
+or errored adds `required-case-not-passed`, even when the skip allowance
+or minimum passing count would otherwise be satisfied. Only reason codes
+and normal counts are emitted, not the testcase identities. The v1 policy
+and its strict field contract remain supported; the evidence manifest
+format and revision/policy digest binding are unchanged. These checks do
+not establish that a test body, assertion quality or producer is trustworthy.
+
 ## Produce and bind the evidence
 
 First run the real tests in trusted CI or an otherwise controlled environment
@@ -59,6 +99,89 @@ are blocked, and exit 2 means invalid input. CI must treat both nonzero
 statuses as failure. A missing required report, digest mismatch, malformed
 report, failure, error, too few passed tests, excessive skipped tests, or
 an incomplete required workflow blocks the gate.
+
+## Compare test outcomes between revisions
+
+The optional `compare` command detects changed outcomes without treating
+an equal or higher total passing count as proof of unchanged test coverage.
+Select comparable baseline and candidate JUnit reports from trusted CI,
+with their independently recorded full Git revisions and SHA-256 digests:
+
+~~~sh
+python -m configward_quality_gate compare baseline.xml candidate.xml \
+  --baseline-revision "$BASE_REVISION" --baseline-sha256 "$BASE_REPORT_SHA256" \
+  --candidate-revision "$NEW_REVISION" --candidate-sha256 "$NEW_REPORT_SHA256"
+~~~
+
+The same strict bounded parser validates both reports. A baseline must
+contain at least one passing testcase. The comparison uses the exact
+suite, classname and testcase name tuple, not file order or total counts.
+It reports how previously passing cases now pass, fail, error, skip or
+are missing, and counts new and removed identities. It detects a regression
+if a previously passing case no longer passes or if any candidate case
+newly fails or errors (including a new case or one previously skipped).
+An existing failure changing to an error remains an existing problem, not
+a newly failing case. Renamed or moved identities count as removed and
+added; review legitimate changes against the original baseline.
+
+Exit 0 means no regression was detected within this limited definition;
+exit 1 means a regression was detected; exit 2 means invalid input.
+A no-regression result can still contain preexisting failures and newly
+skipped tests, so require a separate `check` quality gate as appropriate.
+No raw testcase identities or logs are emitted. No tests run, no baseline
+is created or overwritten, and neither the revisions nor the supplied
+digests establish provenance. Keep the environment, selection and test
+runner comparable; retain original reports independently. Do not treat
+comparison as verification that test bodies or assertions stayed unchanged.
+
+## Map acceptance criteria to required test evidence
+
+A passing quality gate does not show which task requirements are covered.
+For testable criteria, prepare an explicit mapping from a reviewed
+Workflow definition to a separately controlled v2 quality policy.
+Use `require_workflow_complete: false` for this policy so acceptance can
+be reviewed before completing the workflow; check recorded workflow
+completion separately afterward.
+
+~~~sh
+python -m configward_quality_gate acceptance-template workflow.json policy.json --revision "$REVISION" > acceptance.json
+~~~
+
+The template contains an empty `cases` list for every criterion, identified
+by task ID and its one-based position in the task's `acceptance` array.
+An empty list does not satisfy a criterion. Review the original criteria
+and fill each list with up to eight distinct testcases already required
+by the corresponding policy check. For example, a mapping row may be:
+
+~~~json
+{"task":"task-1","criterion_index":1,"cases":[{"check":"unit","suite":"pytest","classname":"tests.test_example","name":"test_regression"}]}
+~~~
+
+Keep every criterion row exactly once. The mapping is bound to the
+workflow definition digest, policy bytes and expected revision; regenerate
+and review it after any of these changes. Maintain the mapping, policy
+and evidence under independent trusted control. Do not assign arbitrary
+passing tests to a requirement simply to satisfy the gate.
+
+~~~sh
+python -m configward_quality_gate acceptance-check workflow.json policy.json acceptance.json evidence.json --revision "$REVISION" --report unit=unit.xml
+~~~
+
+All the normal quality checks must pass. A criterion is reported as
+`supported-by-reports` only if it maps to at least one required case
+and every referenced check passes. This is intentionally conservative:
+a different failed case in the same check also blocks the mapped
+criterion. Unmapped criteria or any blocked quality check prevent a
+successful overall result. Exit 0 means the supplied mapping and reports
+support every criterion within this limited definition, 1 means blocked,
+and 2 means invalid input. The output includes criterion positions,
+check IDs, counts and digests, not criterion text or testcase names.
+
+This does not infer a mapping, judge the semantic adequacy of a test,
+authenticate the producer or prove that requirements were fulfilled.
+Non-testable requirements and the quality of test assertions still need
+independent review. The command does not run tests, modify the plan or
+advance a workflow phase.
 
 ## Supported test reports and limits
 

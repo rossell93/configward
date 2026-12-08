@@ -15,12 +15,15 @@ import configward_workflow as workflow
 
 
 POLICY_FORMAT = "configward-quality-policy-v1"
+REQUIRED_CASE_POLICY_FORMAT = "configward-quality-policy-v2"
 EVIDENCE_FORMAT = "configward-quality-evidence-v1"
 REPORT_FORMAT = "configward-quality-gate-v1"
 MAX_CHECKS = 16
 MAX_METADATA_BYTES = 256_000
 MAX_REPORT_BYTES = 1_000_000
 MAX_TESTS = 10_000
+MAX_REQUIRED_CASES = 128
+MAX_CASE_IDENTITY_BYTES = 512
 NOTICE = ("Gate verifies selected artifact bytes, supported JUnit structure and declared "
           "thresholds. Revision and evidence provenance are caller-supplied; a digest is "
           "not a signature or proof that tests ran. Workflow completion is user-attested. "
@@ -135,22 +138,59 @@ def _json(raw):
         raise GateError("Invalid, ambiguous or excessively nested JSON.") from None
 
 
+def _case_identity(case):
+    """Validate an explicit, literal JUnit identity without echoing its text."""
+    _fields(case, ("suite", "classname", "name"), "Required testcase")
+    identity = tuple(case[key] for key in ("suite", "classname", "name"))
+    for value in identity:
+        if not isinstance(value, str):
+            raise GateError("Required testcase identity fields must be strings.")
+        try:
+            size = len(value.encode("utf-8"))
+        except UnicodeError:
+            raise GateError("Required testcase identity must be valid UTF-8.") from None
+        if size > MAX_CASE_IDENTITY_BYTES or any(ord(char) < 32 or ord(char) == 127
+                                                  for char in value):
+            raise GateError("Invalid required testcase identity field.")
+    if not identity[2].strip():
+        raise GateError("Required testcase name must not be empty.")
+    return identity
+
+
+def _required_cases(cases):
+    if not isinstance(cases, list) or len(cases) > MAX_REQUIRED_CASES:
+        raise GateError("Provide at most 128 required testcase identities per check.")
+    identities = set()
+    for case in cases:
+        identity = _case_identity(case)
+        if identity in identities:
+            raise GateError("Repeated required testcase identity.")
+        identities.add(identity)
+    return identities
+
+
 def validate_policy(policy):
     _fields(policy, ("format", "require_workflow_complete", "checks"), "Policy")
-    if policy["format"] != POLICY_FORMAT or type(policy["require_workflow_complete"]) is not bool:
+    if (policy["format"] not in (POLICY_FORMAT, REQUIRED_CASE_POLICY_FORMAT)
+            or type(policy["require_workflow_complete"]) is not bool):
         raise GateError("Unsupported policy format or workflow option.")
     checks = policy["checks"]
     if not isinstance(checks, list) or not 1 <= len(checks) <= MAX_CHECKS:
         raise GateError("Policy requires 1–16 test checks.")
     seen = set()
     for check in checks:
-        _fields(check, ("id", "min_passed", "max_skipped"), "Check")
+        fields = ("id", "min_passed", "max_skipped")
+        if policy["format"] == REQUIRED_CASE_POLICY_FORMAT:
+            fields += ("required_passed_cases",)
+        _fields(check, fields, "Check")
         identifier = _id(check["id"])
         if identifier in seen:
             raise GateError("Repeated check ID.")
         seen.add(identifier)
         _integer(check["min_passed"], 1, MAX_TESTS, "Minimum passed")
         _integer(check["max_skipped"], 0, MAX_TESTS, "Maximum skipped")
+        if policy["format"] == REQUIRED_CASE_POLICY_FORMAT:
+            _required_cases(check["required_passed_cases"])
     return policy
 
 
@@ -237,7 +277,7 @@ def _metadata(element):
         raise GateError("Nested JUnit log elements are not supported.")
 
 
-def junit_counts(raw):
+def _junit_details(raw):
     """Inspect a bounded, deliberately strict subset of JUnit XML."""
     if len(raw) > MAX_REPORT_BYTES:
         raise GateError("JUnit report exceeds its byte limit.")
@@ -267,7 +307,7 @@ def junit_counts(raw):
     if not suites or len(suites) > MAX_TESTS:
         raise GateError("Invalid JUnit suite count.")
 
-    total, seen = _counts(), set()
+    total, outcomes_by_identity = _counts(), {}
     for suite in suites:
         counts = _counts()
         for case in suite:
@@ -282,10 +322,9 @@ def junit_counts(raw):
             name = case.attrib.get("name")
             classname = case.attrib.get("classname", "")
             identity = (suite.attrib.get("name", ""), classname, name)
-            if (not name or not name.strip() or identity in seen
-                    or len(seen) >= MAX_TESTS):
+            if (not name or not name.strip() or identity in outcomes_by_identity
+                    or len(outcomes_by_identity) >= MAX_TESTS):
                 raise GateError("Unnamed, repeated or excessive JUnit testcases.")
-            seen.add(identity)
             for child in case:
                 if child.tag in metadata:
                     _metadata(child)
@@ -297,13 +336,71 @@ def junit_counts(raw):
                 raise GateError("Ambiguous or unsupported JUnit testcase outcome.")
             outcome = {"failure": "failures", "error": "errors",
                        "skipped": "skipped"}.get(outcomes[0], "passed") if outcomes else "passed"
+            outcomes_by_identity[identity] = outcome
             counts["tests"] += 1
             counts[outcome] += 1
         _totals(suite, counts)
         for key in total:
             total[key] += counts[key]
     _totals(root, total)
-    return total
+    return total, outcomes_by_identity
+
+
+def junit_counts(raw):
+    """Return only recounted outcomes; testcase identities remain internal."""
+    return _junit_details(raw)[0]
+
+
+def compare(baseline_raw, candidate_raw, *, baseline_revision, candidate_revision,
+            baseline_sha256, candidate_sha256):
+    """Compare two explicit, digest-bound JUnit reports without exposing names."""
+    for revision in (baseline_revision, candidate_revision):
+        _hex(revision, (40, 64), "Revision")
+    for expected in (baseline_sha256, candidate_sha256):
+        _hex(expected, (64,), "Expected report digest")
+    if len(baseline_raw) > MAX_REPORT_BYTES or len(candidate_raw) > MAX_REPORT_BYTES:
+        raise GateError("JUnit report exceeds its byte limit.")
+    if (_digest(baseline_raw) != baseline_sha256
+            or _digest(candidate_raw) != candidate_sha256):
+        raise GateError("Selected report digest does not match expected evidence.")
+
+    baseline_counts, baseline = _junit_details(baseline_raw)
+    candidate_counts, candidate = _junit_details(candidate_raw)
+    if not baseline_counts["passed"]:
+        raise GateError("Regression comparison requires a baseline with passing tests.")
+
+    previous_passes = dict.fromkeys(("passed", "failures", "errors", "skipped", "missing"), 0)
+    for identity, outcome in baseline.items():
+        if outcome == "passed":
+            previous_passes[candidate.get(identity, "missing")] += 1
+    added = _counts()
+    newly_failed = 0
+    for identity, outcome in candidate.items():
+        if identity not in baseline:
+            added["tests"] += 1
+            added[outcome] += 1
+        if outcome in ("failures", "errors") and baseline.get(identity) not in ("failures", "errors"):
+            newly_failed += 1
+    lost = baseline_counts["passed"] - previous_passes["passed"]
+    return {
+        "format": "configward-quality-regression-v1",
+        "status": "regression-detected" if lost or newly_failed else "no-regression-detected",
+        "baseline": {"revision": baseline_revision, "report_sha256": baseline_sha256,
+                     "counts": baseline_counts},
+        "candidate": {"revision": candidate_revision, "report_sha256": candidate_sha256,
+                      "counts": candidate_counts},
+        "previously_passed": previous_passes,
+        "lost_passing_cases": lost,
+        "newly_failed_or_errored_cases": newly_failed,
+        "added_cases": added,
+        "removed_cases": len(baseline.keys() - candidate.keys()),
+        "notice": ("Comparison of declared report identities and outcomes only; "
+                   "revision and digest provenance are caller-supplied. Existing "
+                   "failures and newly skipped tests may remain even when no "
+                   "regression is detected. Require comparable test environments, "
+                   "trusted evidence and a separate quality gate; no tests, agents "
+                   "or commands are executed."),
+    }
 
 
 def _block(identifier, reasons, counts=None):
@@ -354,7 +451,7 @@ def check(policy_raw, manifest, revision, reports, *, plan_path=None):
                 if _digest(raw) != expected[identifier]:
                     rows.append(_block(identifier, ["report-digest-mismatch"]))
                     continue
-                counts = junit_counts(raw)
+                counts, outcomes = _junit_details(raw)
             except (OSError, ValueError, RecursionError, TypeError):
                 rows.append(_block(identifier, ["report-invalid"]))
                 continue
@@ -365,12 +462,107 @@ def check(policy_raw, manifest, revision, reports, *, plan_path=None):
                 failures.append("insufficient-passed")
             if counts["skipped"] > item["max_skipped"]:
                 failures.append("skip-limit-exceeded")
+            if policy["format"] == REQUIRED_CASE_POLICY_FORMAT:
+                required = _required_cases(item["required_passed_cases"])
+                if required - outcomes.keys():
+                    failures.append("required-case-missing")
+                if any(outcomes[identity] != "passed" for identity in required & outcomes.keys()):
+                    failures.append("required-case-not-passed")
             rows.append(_block(identifier, failures, counts) if failures else
                         {"id": identifier, "status": "passed", "reasons": [], "counts": counts})
     passed = not reasons and all(row["status"] == "passed" for row in rows)
     return {"format": REPORT_FORMAT, "revision": revision, "policy_sha256": _digest(policy_raw),
             "status": "passed" if passed else "blocked", "reasons": reasons,
             "workflow": plan_status, "checks": rows, "notice": NOTICE}
+
+
+ACCEPTANCE_MAP_FORMAT = "configward-acceptance-map-v1"
+ACCEPTANCE_REPORT_FORMAT = "configward-acceptance-report-v1"
+MAX_CASES_PER_CRITERION = 8
+
+
+def acceptance_template(plan, policy_raw, revision):
+    """Emit an unfilled mapping bound to the reviewed definition and policy."""
+    workflow.validate(plan)
+    policy = _policy(policy_raw)
+    _hex(revision, (40, 64), "Revision")
+    if policy["format"] != REQUIRED_CASE_POLICY_FORMAT:
+        raise GateError("Acceptance mapping requires a v2 quality policy.")
+    if policy["require_workflow_complete"]:
+        raise GateError("Use a separate workflow completion gate after acceptance review.")
+    return {
+        "format": ACCEPTANCE_MAP_FORMAT,
+        "definition_sha256": workflow._definition_digest(plan),
+        "policy_sha256": _digest(policy_raw),
+        "revision": revision,
+        "criteria": [{"task": task["id"], "criterion_index": index, "cases": []}
+                     for task in plan["tasks"]
+                     for index in range(1, len(task["acceptance"]) + 1)],
+    }
+
+
+def check_acceptance(plan, policy_raw, manifest, revision, reports, mapping):
+    """Check explicit criterion-to-required-test mappings using the quality gate."""
+    template = acceptance_template(plan, policy_raw, revision)
+    _fields(mapping, tuple(template), "Acceptance mapping")
+    if any(mapping[key] != template[key] for key in template if key != "criteria"):
+        raise GateError("Acceptance mapping does not match the definition, revision or policy.")
+    entries = mapping["criteria"]
+    expected = [(row["task"], row["criterion_index"]) for row in template["criteria"]]
+    if not isinstance(entries, list) or len(entries) != len(expected):
+        raise GateError("Acceptance mapping must contain every criterion exactly once.")
+    allowed = {item["id"]: _required_cases(item["required_passed_cases"])
+               for item in _policy(policy_raw)["checks"]}
+    references = {}
+    for entry in entries:
+        _fields(entry, ("task", "criterion_index", "cases"), "Mapped criterion")
+        key = (_id(entry["task"]), _integer(entry["criterion_index"], 1,
+                                             workflow.MAX_CRITERIA, "Criterion index"))
+        if key not in expected or key in references:
+            raise GateError("Unknown or repeated mapped criterion.")
+        cases = entry["cases"]
+        if not isinstance(cases, list) or len(cases) > MAX_CASES_PER_CRITERION:
+            raise GateError("Map at most eight required testcases per criterion.")
+        refs = set()
+        for case in cases:
+            _fields(case, ("check", "suite", "classname", "name"), "Mapped testcase")
+            check_id = _id(case["check"])
+            identity = _case_identity({key: case[key] for key in ("suite", "classname", "name")})
+            ref = (check_id, identity)
+            if check_id not in allowed or identity not in allowed[check_id] or ref in refs:
+                raise GateError("Mapped testcase must be unique and required by the named check.")
+            refs.add(ref)
+        references[key] = refs
+    if len(workflow._encode(mapping).encode("ascii")) > MAX_METADATA_BYTES:
+        raise GateError("Acceptance mapping exceeds its size limit.")
+
+    quality = check(policy_raw, manifest, revision, reports)
+    outcomes = {row["id"]: row["status"] for row in quality["checks"]}
+    rows = []
+    for task, index in expected:
+        refs = references[(task, index)]
+        check_ids = sorted({check_id for check_id, _ in refs})
+        status = ("unmapped" if not refs else "blocked"
+                  if any(outcomes[check_id] != "passed" for check_id in check_ids)
+                  else "supported-by-reports")
+        rows.append({"task": task, "criterion_index": index,
+                     "status": status, "check_ids": check_ids,
+                     "required_case_count": len(refs)})
+    supported = sum(row["status"] == "supported-by-reports" for row in rows)
+    return {
+        "format": ACCEPTANCE_REPORT_FORMAT,
+        "status": "supported-by-reports" if supported == len(rows) and quality["status"] == "passed" else "blocked",
+        "revision": revision, "definition_sha256": template["definition_sha256"],
+        "policy_sha256": template["policy_sha256"],
+        "mapping_sha256": _digest(workflow._encode(mapping, canonical=True).encode("ascii")),
+        "criteria_count": len(rows), "supported_criteria": supported,
+        "criteria": rows, "quality_gate": quality,
+        "notice": ("Explicit reviewer-authored mappings and selected test reports only. "
+                   "This does not establish that a mapped testcase proves the criterion, "
+                   "that tests ran, or that a revision or evidence producer is authentic. "
+                   "Non-test requirements need separate review. No tests, agents, "
+                   "commands or workflow changes are executed."),
+    }
 
 
 def _report_paths(values):
@@ -394,15 +586,51 @@ def main(argv=None):
         cmd.add_argument("--revision", required=True, help="Expected complete Git revision")
         cmd.add_argument("--report", action="append", default=[], metavar="CHECK_ID=PATH")
         cmd.add_argument("--workflow", help="Explicit workflow plan required by policy")
+    comparison = commands.add_parser("compare", help="Compare trusted baseline and candidate JUnit reports")
+    comparison.add_argument("baseline", help="Baseline JUnit report")
+    comparison.add_argument("candidate", help="Candidate JUnit report")
+    for side in ("baseline", "candidate"):
+        comparison.add_argument("--" + side + "-revision", required=True,
+                                help="Complete Git revision recorded by the trusted producer")
+        comparison.add_argument("--" + side + "-sha256", required=True,
+                                help="Expected complete SHA-256 from trusted evidence")
+    for name in ("acceptance-template", "acceptance-check"):
+        command = commands.add_parser(name, help="Prepare or check explicit acceptance-to-test mappings")
+        command.add_argument("plan", help="Reviewed workflow plan")
+        command.add_argument("policy", help="Separately controlled v2 quality policy")
+        command.add_argument("--revision", required=True, help="Expected complete Git revision")
+        if name == "acceptance-check":
+            command.add_argument("mapping", help="Reviewed criterion-to-test mapping")
+            command.add_argument("evidence", help="Trusted producer's evidence manifest")
+            command.add_argument("--report", action="append", default=[], metavar="CHECK_ID=PATH")
     args = parser.parse_args(argv)
     try:
-        raw = _read(args.policy, MAX_METADATA_BYTES)
-        paths = _report_paths(args.report)
-        if args.command == "seal":
-            report = seal(raw, args.revision, paths, plan_path=args.workflow)
+        if args.command in ("acceptance-template", "acceptance-check"):
+            plan = _json(_read(args.plan, workflow.MAX_BYTES))
+            raw = _read(args.policy, MAX_METADATA_BYTES)
+            if args.command == "acceptance-template":
+                report = acceptance_template(plan, raw, args.revision)
+            else:
+                report = check_acceptance(
+                    plan, raw, _json(_read(args.evidence, MAX_METADATA_BYTES)),
+                    args.revision, _report_paths(args.report),
+                    _json(_read(args.mapping, MAX_METADATA_BYTES)))
+        elif args.command == "compare":
+            report = compare(
+                _read(args.baseline, MAX_REPORT_BYTES),
+                _read(args.candidate, MAX_REPORT_BYTES),
+                baseline_revision=args.baseline_revision,
+                candidate_revision=args.candidate_revision,
+                baseline_sha256=args.baseline_sha256,
+                candidate_sha256=args.candidate_sha256)
         else:
-            report = check(raw, _json(_read(args.evidence, MAX_METADATA_BYTES)),
-                           args.revision, paths, plan_path=args.workflow)
+            raw = _read(args.policy, MAX_METADATA_BYTES)
+            paths = _report_paths(args.report)
+            if args.command == "seal":
+                report = seal(raw, args.revision, paths, plan_path=args.workflow)
+            else:
+                report = check(raw, _json(_read(args.evidence, MAX_METADATA_BYTES)),
+                               args.revision, paths, plan_path=args.workflow)
         workflow._write_json(report)
     except GateError as exc:
         print("Quality gate: " + str(exc), file=sys.stderr)
@@ -410,7 +638,9 @@ def main(argv=None):
     except (OSError, ValueError, UnicodeError, RecursionError, TypeError):
         print("Quality gate: could not process the selected input.", file=sys.stderr)
         return 2
-    return int(args.command == "check" and report["status"] != "passed")
+    return int((args.command == "check" and report["status"] != "passed")
+               or (args.command == "compare" and report["status"] == "regression-detected")
+               or (args.command == "acceptance-check" and report["status"] != "supported-by-reports"))
 
 
 if __name__ == "__main__":
