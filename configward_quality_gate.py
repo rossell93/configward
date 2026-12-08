@@ -476,6 +476,59 @@ def check(policy_raw, manifest, revision, reports, *, plan_path=None):
             "workflow": plan_status, "checks": rows, "notice": NOTICE}
 
 
+DIAGNOSIS_FORMAT = "configward-quality-diagnosis-v1"
+# Fixed guidance, not inferred root causes. Binding and evidence checks take
+# precedence over outcome interpretation and workflow completion.
+_DIAGNOSTIC_ACTIONS = {
+    "revision-mismatch": (0, "binding", "Locate trusted evidence for the intended revision; do not relabel an older report."),
+    "policy-digest-mismatch": (0, "binding", "Recover the reviewed policy and its matching trusted evidence; investigate unexpected changes."),
+    "binding-mismatch": (0, "binding", "Resolve the global revision or policy mismatch before assessing this check."),
+    "report-digest-mismatch": (1, "evidence", "Recover the original trusted report or rerun the authorized checks for the intended revision."),
+    "report-missing": (1, "evidence", "Collect the missing required report and its trusted manifest entry."),
+    "report-invalid": (1, "evidence", "Inspect report availability, file safety, format and declared counts; an invalid report does not establish a test failure."),
+    "workflow-digest-mismatch": (1, "evidence", "Recover the matching reviewed workflow artifact; do not reseal unexpected changes."),
+    "workflow-missing": (1, "evidence", "Collect the required workflow artifact and matching trusted digest."),
+    "workflow-invalid": (1, "evidence", "Inspect the workflow artifact and its validation errors before proceeding."),
+    "test-failure-or-error": (2, "test-outcome", "Inspect the trusted failure details, reproduce the relevant failure and distinguish code defects from environment problems."),
+    "required-case-not-passed": (2, "test-outcome", "Review the required testcase outcome and restore a genuine passing result."),
+    "required-case-missing": (3, "coverage", "Check test selection, renames and removed cases against the reviewed required identities."),
+    "insufficient-passed": (3, "coverage", "Check collection, failures and omissions against the required passing threshold."),
+    "skip-limit-exceeded": (3, "coverage", "Investigate skipped tests and their prerequisites without weakening the reviewed threshold."),
+    "workflow-incomplete": (4, "workflow", "Review the outstanding phases and record actual evidence in dependency order."),
+}
+
+
+def diagnose(policy_raw, manifest, revision, reports, *, plan_path=None):
+    """Classify a fresh gate evaluation and suggest bounded next review actions."""
+    quality = check(policy_raw, manifest, revision, reports, plan_path=plan_path)
+    actions = []
+
+    def add(reason, check_id):
+        priority, category, guidance = _DIAGNOSTIC_ACTIONS.get(
+            reason, (0, "unclassified", "Inspect the unsupported diagnostic condition locally before proceeding."))
+        # Never pass through unknown reason text or report content.
+        code = reason if reason in _DIAGNOSTIC_ACTIONS else "unclassified-condition"
+        actions.append((priority, {"check_id": check_id, "reason": code,
+                                   "category": category, "guidance": guidance}))
+
+    for reason in quality["reasons"]:
+        add(reason, None)
+    for row in quality["checks"]:
+        for reason in row["reasons"]:
+            add(reason, row["id"])
+    actions.sort(key=lambda item: item[0])
+    return {
+        "format": DIAGNOSIS_FORMAT,
+        "status": quality["status"],
+        "quality_gate": quality,
+        "actions": [action for _, action in actions],
+        "notice": ("Guidance is deterministic and based on observed gate reason codes, "
+                   "not a verified root cause or permission to change source, policy or "
+                   "evidence. Review the trusted artifacts and rerun the checks after "
+                   "an authorized correction. No commands, tests, agents or repairs are executed."),
+    }
+
+
 ACCEPTANCE_MAP_FORMAT = "configward-acceptance-map-v1"
 ACCEPTANCE_REPORT_FORMAT = "configward-acceptance-report-v1"
 MAX_CASES_PER_CRITERION = 8
@@ -578,10 +631,10 @@ def _report_paths(values):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("seal", "check"):
+    for name in ("seal", "check", "diagnose"):
         cmd = commands.add_parser(name)
         cmd.add_argument("policy", help="Separately controlled quality policy JSON")
-        if name == "check":
+        if name in ("check", "diagnose"):
             cmd.add_argument("evidence", help="Trusted producer's evidence manifest")
         cmd.add_argument("--revision", required=True, help="Expected complete Git revision")
         cmd.add_argument("--report", action="append", default=[], metavar="CHECK_ID=PATH")
@@ -629,8 +682,9 @@ def main(argv=None):
             if args.command == "seal":
                 report = seal(raw, args.revision, paths, plan_path=args.workflow)
             else:
-                report = check(raw, _json(_read(args.evidence, MAX_METADATA_BYTES)),
-                               args.revision, paths, plan_path=args.workflow)
+                evaluate = diagnose if args.command == "diagnose" else check
+                report = evaluate(raw, _json(_read(args.evidence, MAX_METADATA_BYTES)),
+                                  args.revision, paths, plan_path=args.workflow)
         workflow._write_json(report)
     except GateError as exc:
         print("Quality gate: " + str(exc), file=sys.stderr)
@@ -638,7 +692,7 @@ def main(argv=None):
     except (OSError, ValueError, UnicodeError, RecursionError, TypeError):
         print("Quality gate: could not process the selected input.", file=sys.stderr)
         return 2
-    return int((args.command == "check" and report["status"] != "passed")
+    return int((args.command in ("check", "diagnose") and report["status"] != "passed")
                or (args.command == "compare" and report["status"] == "regression-detected")
                or (args.command == "acceptance-check" and report["status"] != "supported-by-reports"))
 

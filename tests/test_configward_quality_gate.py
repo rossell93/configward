@@ -397,6 +397,90 @@ class QualityGateTests(unittest.TestCase):
         with self.assertRaises(gate.GateError):
             gate._read(link, gate.MAX_REPORT_BYTES)
 
+    def test_diagnose_passes_without_actions_and_preserves_original_gate(self):
+        manifest = self.seal()
+        result = gate.diagnose(self.raw(), manifest, self.revision, self.paths)
+        self.assertEqual(result["format"], gate.DIAGNOSIS_FORMAT)
+        self.assertEqual(result["status"], "passed")
+        self.assertEqual(result["quality_gate"], self.check(manifest))
+        self.assertEqual(result["actions"], [])
+        self.assertEqual(self.report.read_bytes(), PASS)
+
+    def test_diagnose_prioritizes_evidence_and_does_not_expose_failure_logs(self):
+        self.policy["checks"].append({"id": "integration", "min_passed": 1, "max_skipped": 0})
+        self.report.write_bytes(FAIL)
+        manifest = self.seal()
+        result = gate.diagnose(self.raw(), manifest, self.revision, self.paths)
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual(result["quality_gate"], self.check(manifest))
+        self.assertEqual([(a["check_id"], a["reason"], a["category"]) for a in result["actions"]],
+                         [("integration", "report-missing", "evidence"),
+                          ("unit", "test-failure-or-error", "test-outcome"),
+                          ("unit", "insufficient-passed", "coverage"),
+                          ("unit", "skip-limit-exceeded", "coverage")])
+        self.assertNotIn("PRIVATE_", json.dumps(result))
+        self.assertNotIn(str(self.report), json.dumps(result))
+
+    def test_diagnose_binding_mismatch_does_not_read_reports(self):
+        manifest = self.seal()
+        with patch.object(gate, "_read", side_effect=AssertionError("Unexpected read")):
+            result = gate.diagnose(self.raw() + b"\n", manifest, "b" * 40, self.paths)
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual([a["reason"] for a in result["actions"]],
+                         ["revision-mismatch", "policy-digest-mismatch", "binding-mismatch"])
+        self.assertTrue(all(a["category"] == "binding" for a in result["actions"]))
+
+    def test_diagnose_required_cases_distinguishes_missing_and_not_passing(self):
+        self.policy["format"] = gate.REQUIRED_CASE_POLICY_FORMAT
+        self.policy["checks"][0].update(min_passed=1, max_skipped=1, required_passed_cases=[
+            {"suite": "", "classname": "", "name": "PRIVATE_MISSING"},
+            {"suite": "", "classname": "", "name": "PRIVATE_SKIPPED"}])
+        self.report.write_bytes(b'<testsuite><testcase name="a"/>'
+                                b'<testcase name="PRIVATE_SKIPPED"><skipped/></testcase></testsuite>')
+        result = gate.diagnose(self.raw(), self.seal(), self.revision, self.paths)
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual([a["reason"] for a in result["actions"]],
+                         ["required-case-not-passed", "required-case-missing"])
+        self.assertNotIn("PRIVATE_", json.dumps(result))
+
+    def test_diagnose_invalid_report_is_not_a_test_failure(self):
+        self.report.write_bytes(b"<testsuite>")
+        result = gate.diagnose(self.raw(), self.seal(), self.revision, self.paths)
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual([a["reason"] for a in result["actions"]], ["report-invalid"])
+        self.assertEqual(result["actions"][0]["category"], "evidence")
+        self.assertIsNone(result["quality_gate"]["checks"][0]["counts"])
+
+    def test_diagnose_workflow_incomplete_after_report_validation(self):
+        self.policy["require_workflow_complete"] = True
+        plan = workflow.new_plan("Synthetic task", acceptance=["Review changes."])
+        path = self.write("workflow.json", workflow._encode(plan).encode("ascii"))
+        manifest = self.seal(plan_path=path)
+        result = gate.diagnose(self.raw(), manifest, self.revision, self.paths, plan_path=path)
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual([a["reason"] for a in result["actions"]], ["workflow-incomplete"])
+        self.assertEqual(result["actions"][0]["category"], "workflow")
+        self.assertEqual(result["quality_gate"]["checks"][0]["status"], "passed")
+
+    def test_diagnose_cli_is_read_only_and_preserves_exit_codes(self):
+        policy = str(self.write("policy.json", self.raw()))
+        evidence = str(self.write("evidence.json", workflow._encode(self.seal()).encode("ascii")))
+        args = ["diagnose", policy, evidence, "--revision", self.revision,
+                "--report", "unit=" + str(self.report)]
+        paths = [Path(policy), Path(evidence), self.report]
+        before = [p.read_bytes() for p in paths]
+        with patch("subprocess.Popen", side_effect=AssertionError("Process launched")), \
+             patch("socket.getaddrinfo", side_effect=AssertionError("Network requested")):
+            code, out, err = self.cli(args)
+            self.assertEqual((code, err), (0, ""))
+            self.assertEqual(json.loads(out)["actions"], [])
+            code, out, err = self.cli(args[:-2])
+            self.assertEqual((code, err), (1, ""))
+            self.assertEqual(json.loads(out)["actions"][0]["reason"], "report-missing")
+            code, out, _ = self.cli(args + ["--report", "unit=" + str(self.report)])
+            self.assertEqual((code, out), (2, ""))
+        self.assertEqual([p.read_bytes() for p in paths], before)
+
     def test_cli_exit_codes_and_no_commands_or_network(self):
         policy = str(self.write("policy.json", self.raw()))
         args = ["--revision", self.revision, "--report", "unit=" + str(self.report)]

@@ -2,7 +2,7 @@
 
 Observed: **2026-12-08 UTC**, before merging this handoff update.
 Repository: [rossell93/configward](https://github.com/rossell93/configward).
-Observed `main`: `47b879bda0bc6c732f45d5d5e7a8cbfcf2cd9dec`.
+Observed `main`: `29a5928f4a38c1bc27fca5eac276a27b7f847e40`.
 This record is dated evidence, not a branch lock, automatic synchronization,
 permission to spend money, or proof that a host installed the latest version.
 **Recheck GitHub and the current checkout before any edit.**
@@ -60,35 +60,54 @@ Do not reset or delete old branches or modify another worker's checkout.
   completed **15/15 jobs successfully** for
   `cf02d6646e7a02a5e493a3b4e6ff5142f1fd16c2`.
 
-### CI follow-up, not a code regression claim
+- [PRs #69–#74](https://github.com/rossell93/configward/pulls?q=is%3Apr+is%3Amerged):
+  reviewed skill update/rollback, interrupted update recovery and fresh
+  approval binding. The skill update and recovery scripts are project-local,
+  not a ChatGPT host upgrade.
+- [PR #75](https://github.com/rossell93/configward/pull/75):
+  sequential Runtime result binding.
+- [PR #76](https://github.com/rossell93/configward/pull/76):
+  optional Router cost/timeout budget diagnostics.
+- [PR #77](https://github.com/rossell93/configward/pull/77):
+  optional Context selection favoring complementary lexical query coverage.
+- [PRs #78–#80](https://github.com/rossell93/configward/pull/78):
+  required passing testcase identities, report-to-report regression
+  comparison, and reviewer-authored acceptance-to-test evidence mapping.
+  These evaluate selected evidence, not the semantic adequacy of assertions.
 
-[Post-merge `main` Tests](https://github.com/rossell93/configward/actions/runs/47949675901)
-attempt 1 finished 14/15 green: macOS Intel/Python 3.11 failed **while
-installing build dependencies**, before unit tests ran. Its log shows DNS
-resolution failure for `files.pythonhosted.org` when retrieving
-`setuptools>=77`. A **failed-jobs-only rerun was requested** (attempt 2).
-Check its live conclusion; do not call the post-merge revision green until
-the rerun succeeds. Preserve the macOS matrix and test thresholds.
+### Verified baseline and current change
+
+[Post-merge main Tests](https://github.com/rossell93/configward/actions/runs/48043863119)
+completed **15/15 jobs successfully** for the observed main revision above.
+Its Linux/Python 3.13 unit test job reported 592 cases, 3 skipped and no
+failures. The matrix remains Windows, Linux and macOS Intel across Python
+3.11–3.13, plus package, web checker, VS Code and Action checks.
+No PR was open at the observation of this baseline. Do not treat this
+run as evidence for later revisions.
+
+The current focused change adds a read-only `quality_gate diagnose`
+command with fixed, prioritized guidance derived from a fresh quality
+gate evaluation. It does not infer a root cause or apply a fix. Verify its
+own current PR head and subsequent main CI; the prior baseline is not
+evidence that this new change passes.
 
 ## Current development priorities
 
-1. **Verify the post-merge CI rerun** and record its actual result. A repeated
-   network/DNS failure is an infrastructure investigation, not justification
-   to remove macOS/Python 3.11 coverage.
-2. **Skill update workflow:** `scripts/install_skill.py` currently previews
-   installation, installs a new project copy without overwrite, or checks an
-   existing copy. It intentionally refuses an existing `configward` skill.
-   Design and test a separate, explicitly reviewed upgrade/rollback path
-   that preserves local changes and previous copies. Do not silently
-   overwrite or claim automatic ChatGPT skill updates.
-3. **Engine installation evidence:** use
-   [the engine integrity guide](docs/engine-integrity.md) to compare reviewed
-   wheels, staged environments and explicit selections on a trusted host.
-   A source version string does not identify installed byte-level content.
-4. **Architecture and evaluation gaps:** the test matrix uses
-   `macos-26-intel`; native macOS ARM CI remains unverified. The full
-   comparative agent study and live native-skill discovery remain unverified.
-   Moving engine modules to `src/` requires a separate compatibility plan.
+1. **Finish validation of failure diagnostics:** inspect the actual PR and
+   its CI, resolve failures, integrate only a reviewed green revision, and
+   verify the resulting main. Use trusted reports for diagnosis.
+2. **Adaptive recovery:** design explicit, evidence-bound recovery proposals
+   for failed advisory tasks without automatically rerunning providers,
+   loosening permissions, or accepting stale approvals.
+3. **Engine and skill installation evidence:** compare reviewed wheel and
+   skill bytes, stage upgrades and explicitly select verified environments
+   on a trusted host. See [engine integrity](docs/engine-integrity.md) and
+   [agent integration](docs/agent-integration.md). GitHub changes do not
+   automatically update ChatGPT.
+4. **Evaluation and architecture gaps:** native macOS ARM CI, live native
+   skill discovery and a full comparative agent study remain unverified.
+   Keep the existing matrix and thresholds. Moving engine modules to
+   `src/` requires a separate compatibility plan.
 
 For code work, select a bounded issue, inspect live PR ownership and use a
 focused branch/PR rather than editing another chat's active branch.

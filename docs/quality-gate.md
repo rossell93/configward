@@ -183,6 +183,33 @@ Non-testable requirements and the quality of test assertions still need
 independent review. The command does not run tests, modify the plan or
 advance a workflow phase.
 
+## Diagnose a blocked quality gate
+
+Use the same trusted inputs as `check`, but select `diagnose` for
+a fresh evaluation with ordered review guidance:
+
+~~~sh
+python -m configward_quality_gate diagnose policy.json evidence.json --revision "$REVISION" --report unit=unit.xml --report integration=integration.xml
+~~~
+
+Include `--workflow` when the selected policy requires it. The result
+contains the unchanged quality-gate report and an `actions` list.
+Each action includes the check ID (null for a global condition), reason
+code, category and fixed guidance. Binding mismatches come first,
+followed by missing, altered or invalid evidence, observed test
+outcomes, coverage gaps and workflow completeness. Within the same
+priority, policy/check order is preserved.
+
+The command deliberately distinguishes invalid or unavailable evidence
+from a reported failing testcase. It cannot determine an actual root
+cause from a count or reason code. A passed gate has an empty actions
+list. Exit codes remain 0 (passed), 1 (blocked), and 2 (invalid input).
+It does not print failure logs, raw testcase names or selected paths,
+execute tests, change source or automatically repair anything.
+Preserve the original evidence and independently review any proposed
+change before rerunning the checks. Never weaken the policy or regenerate
+a seal solely to suppress a failure.
+
 ## Supported test reports and limits
 
 The parser supports UTF-8 JUnit XML with a testsuite root or a testsuites
