@@ -2,7 +2,7 @@
 
 Observed: **2026-12-08 UTC**, before merging this handoff update.
 Repository: [rossell93/configward](https://github.com/rossell93/configward).
-Observed `main`: `a45da9cdd57dce6695d34febd9590fefc9d45b7e`.
+Observed `main`: `fdb3ddafb05e9fb0aaeab3a427dded4ae9831375`.
 This record is dated evidence, not a branch lock, automatic synchronization,
 permission to spend money, or proof that a host installed the latest version.
 **Recheck GitHub and the current checkout before any edit.**
@@ -17,12 +17,12 @@ agreement is not a paid comparative agent study.
 
 Keep these separate:
 
-- This handoff accompanies the **1.0.0** standalone skill promotion in
-  `skills/configward/` (observed main: 1.0.0-rc.1).
+- Standalone skill **1.0.0**, integrated into the observed main revision and
+  discovered and read in ChatGPT.
 - Optional Python engine source **0.5.0 alpha** (multiple source revisions may
   have the same version string).
-- Portable plugin promotion **0.2.0** (observed main: 0.1.9); preparation
-  and private installation do not imply public plugin-directory publication.
+- Portable plugin **0.2.0**, saved and read back in the private ChatGPT plugin.
+  Private installation does not imply public plugin-directory publication.
 - Host-native skill discovery, an installed Python CLI, and access to a
   previous chat are different checks. Neither GitHub updates nor a skill
   copied into Codex/Claude automatically update the ChatGPT host.
@@ -111,54 +111,86 @@ Do not reset or delete old branches or modify another worker's checkout.
   skill 1.0.0-rc.1 and plugin 0.1.9 with unchanged command reference and
   version-neutral CI ZIP names.
 
-### Verified baseline and current change
+- [PR #94](https://github.com/rossell93/configward/pull/94): promoted the
+  reviewed standalone skill to 1.0.0 and portable plugin to 0.2.0; workflow
+  instructions and all four supporting skill files unchanged from RC1.
 
-RC1 [PR CI](https://github.com/rossell93/configward/actions/runs/48090925228)
-and [post-merge CI](https://github.com/rossell93/configward/actions/runs/48092351937)
+### Verified baseline and current host evidence
+
+The 1.0.0 promotion [PR CI](https://github.com/rossell93/configward/actions/runs/48100926072)
+and [post-merge CI](https://github.com/rossell93/configward/actions/runs/48101963317)
 each completed **15/15 jobs successfully**. Main is the reviewed merge above.
-RC1 native discovery was observed in ChatGPT. The source distribution and
-portable plugin from PR #93 have been checksum-verified; all seven plugin
-entries match the extracted source, and the saved prior acceptance pilot's
-twelve artifact hashes were checked. The eleven representative scenarios are
-covered by eight synthetic local functional exercises and three local boundary
-simulations (nine recorded in the prior pilot; two exercised in the current
-validation). The two new cases deny an unauthorized mode change on a disposable
-Linux file and complete a subtotal with an unknown delivery date, keeping the
-confirmation unsent. These are not independent assistant trials or proof of
-real external account permissions or interactive behavior.
+The private plugin 0.2.0 was read back with its manifest and five exact skill
+resources, and the host subsequently discovered and read skill **1.0.0**.
+This closes the standalone workflow promotion gate; the engine remains alpha.
 
-The promotion changes only skill version metadata (1.0.0), plugin version
-and presentation (0.2.0), and documentation. No engine or workflow behavior
-change is intended. Verify the promoted source, package, tests, installation,
-PR/main CI and native discovery separately before calling the release stable.
-No paid provider calls or public plugin submission are authorized by this
-record. No comparative agent-quality result or token saving is established.
-See [release acceptance](docs/agent-integration.md#release-acceptance).
+The promotion retains the RC1 local acceptance evidence (eight synthetic
+functional exercises and three local boundary simulations, eleven scenarios).
+The promotion PR records 622 regression cases (617 passed, five optional
+dependency skips), 52/52 exact synthetic configuration benchmark results,
+strict skill review and temporary project-local Codex/Claude installation,
+upgrade and rollback checks. These are not independent agent comparisons,
+actual account-authorization trials or measured model token savings.
+
+### Temporary engine activation
+
+A later ChatGPT task downloaded the Python distributions artifact
+`16185139020` from the successful main run above. Both archive digests
+matched its checksums; 108 Python, package and skill source files matched
+the previously reviewed local promotion source byte for byte. The exact
+wheel SHA-256 is
+`8e6d9808240b1845f0b229d1d5d23c29fae0d5309579975f92671b309f3352dd`.
+The engine payload fingerprint is
+`6d915dcbbb7d8541ab427892e11f19f59cfcd744038ef0af4f01a9dc53c848d9`.
+
+Using the existing offline installer with source verification, the task
+created a separate Python 3.13 environment. Wheel preflight reported exact
+payload, RECORD and entry-point checks; installed payload comparison also
+reported exact. Explicit engine selection preview, save and resolve worked;
+the resolved launcher returned 0.5.0 and listed fifteen core tools.
+
+Observed smoke checks: Doctor found a synthetic JSON syntax error and two
+trailing-comma repair coordinates. Compare first reported incomplete coverage
+for HTTP entries without a required explicit transport; after correcting the
+synthetic inputs it reported complete coverage, one changed URL and one
+missing server. Heal preview/export/verify produced a separate valid JSON
+copy with exactly two commas removed and the original source hash unchanged.
+Optimize reviewed the actual 6,298-byte 1.0.0 entry point with complete
+coverage, no duplicate paragraph groups and no warnings. These are observed
+local tool results, not network or client-compatibility certification.
+
+The temporary environment contains the core wheel only: optional skills,
+MCP, tokenizer and semantic dependencies were not installed. Strict skills
+review in that environment explicitly refused the missing optional extra.
+No MCP server was launched, no external endpoints were contacted by the
+engine, and no global client configuration was changed. Do not assume the
+temporary environment survives across chats or exposes native ChatGPT MCP
+tools. Recheck the selected executable and relevant capabilities on each
+new host. See [engine integrity](docs/engine-integrity.md) and
+[local MCP integration](docs/mcp-server.md).
 
 ## Current development priorities
 
-1. **Finish and use the updated skill:** verify the actual PR and its CI,
-   integrate only the reviewed green revision, and verify post-merge CI.
-   Prepare a reviewed package from that revision; confirm native client
-   discovery and CLI availability separately on the intended host.
-2. **Practical evaluation:** use the existing
-   [competitive study design](bench/competitive-01/README.md) to compare
-   matched tasks and actual retained outcomes; start with offline fixture
-   pilots and do not invent live-agent results. Obtain authorization for
-   paid provider sessions. Prioritize improvements that address observed
-   failures or measured inefficiency instead of adding test counts alone.
-3. **Engine and skill installation evidence:** compare reviewed wheel and
-   skill bytes, stage upgrades and explicitly select verified environments
-   on a trusted host. See [engine integrity](docs/engine-integrity.md) and
-   [agent integration](docs/agent-integration.md). GitHub changes do not
-   automatically update ChatGPT.
-4. **Finalize the 1.0 promotion:** verify the promotion PR and subsequent
-   main CI, exact private plugin content and native discovery of 1.0.0.
-   Keep the RC1 local acceptance evidence and independent comparison results
-   separate; do not treat simulated access as a real account permission test.
-   Native macOS ARM CI, the next version's host discovery and a full comparative
-   agent study remain separate checks. Keep the existing matrix and thresholds.
-   Moving engine modules to `src/` requires a separate compatibility plan.
+1. **Use the 1.0 workflow in practical tasks:** choose concrete deliverables,
+   inspect the final results and record failures or unnecessary work. Improve
+   the workflow from evidence rather than increasing instruction size or
+   regression counts without a user-visible benefit.
+2. **Make engine use reproducible across hosts:** use the reviewed wheel,
+   offline installer and explicit engine selection; verify each actual tool
+   before invocation. Native MCP is currently a local stdio development
+   preview with five read-only tools. Any native remote integration requires
+   a separate reviewed transport, access model and authorization; do not
+   expose the local project server to untrusted clients.
+3. **Practical evaluation:** use the existing
+   [competitive study design](bench/competitive-01/README.md) when independent
+   agent sessions can be run with matched conditions and retained evidence.
+   Obtain authorization before paid provider calls. No superiority or cost
+   savings have been established.
+4. **Keep release boundaries explicit:** skill 1.0.0 and private plugin 0.2.0
+   are distinct from the alpha engine. Native macOS ARM CI, real native
+   Codex/Claude MCP use and a full comparative agent study remain separate
+   checks. Keep existing test thresholds; moving engine modules to `src/`
+   requires a separate compatibility plan.
 
 For code work, select a bounded issue, inspect live PR ownership and use a
 focused branch/PR rather than editing another chat's active branch.
