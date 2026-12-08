@@ -111,6 +111,9 @@ References reviewed 2026-12-08:
 - [Auth0 RFC 9068 access token profiles](https://auth0.com/blog/jwt-access-tokens-profiles-now-in-ga/)
 - [Auth0 expiration setting for authorization-code PKCE](https://support.auth0.com/center/s/article/How-to-use-Token-Expiration-For-Browser-Flows-Seconds-field-in-API)
 
+See [pinned public signing keys](mcp-secure-jwks.md) for the separate offline
+key-selection and policy construction step.
+
 ## Tests
 
 ~~~sh
