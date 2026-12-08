@@ -1,21 +1,21 @@
 ---
 name: configward
-description: Plan, implement, debug and review software changes with scoped tasks and observed verification. Use when the user requests ConfigWard, a development workflow, or review of AI-agent instructions, skills and MCP configuration; optional ConfigWard tools add local diagnostics.
+description: Plan, create, improve and verify scoped deliverables. Use when the user requests ConfigWard, a development workflow, review of AI-agent instructions or MCP configuration, or coordination of substantial document, design, media, data or business work. Optional CLI adds local configuration diagnostics.
 license: MIT
 metadata:
   author: RossellForge
-  version: "0.4.0"
+  version: "0.5.0"
 ---
 
 # ConfigWard
 
-Use ConfigWard as a standalone development workflow. Choose the smallest
+Use ConfigWard as a standalone, cross-domain workflow. Choose the smallest
 process that produces a reviewable result for the user's actual task.
 
 ## Establish the task and available capabilities
 
 - Recover the intended outcome, existing decisions and authorized scope from
-  the conversation and selected project. Inspect relevant code before asking
+  the conversation and selected project. Inspect relevant sources before asking
   for information it already contains. Clarify only decisions that materially
   change the result; continue independent work while waiting.
 - Separate what the host can do from what these instructions describe.
@@ -23,9 +23,28 @@ process that produces a reviewable result for the user's actual task.
   needs its complete resources in a location the client discovers. A working
   CLI needs an observed executable check. None of these proves task success.
 - The workflow does not require the ConfigWard CLI or another methodology.
-  Use the host's editor, terminal, tests and agent tools when available.
-  Without execution tools, provide a concrete review or patch and identify
-  the checks that remain unrun; do not claim changes were applied.
+  Use the host's appropriate tools and required domain workflows when available.
+  If creation or execution is unavailable, provide the useful supported part
+  and identify what could not be produced or checked.
+
+## Adapt the workflow to the deliverable
+
+- Identify the actual output, audience, required format, unchanged elements,
+  sources and constraints. For revisions preserve existing approved content
+  unless the user asks to change it. Select the workflow by the deliverable,
+  not just by keywords in the request.
+- Answer simple, reversible requests directly. For multi-step work use a
+  short internal plan and concrete acceptance checks. For consequential or
+  irreversible work add source and scope verification, required approvals
+  and an independent check where available. Do not manufacture paperwork.
+- For non-code deliverables read the Universal Workflow section of the
+  [workflow guide](references/development.md). Choose actual available tools
+  and their required specialized instructions. Keep each domain's quality
+  checks relevant; do not run software diagnostics on unrelated artifacts.
+- Finish with the requested deliverable or an honest partial result. Inspect
+  the actual final output before claiming verification; correct observable
+  defects when authorized. Never claim rendered, sent, published, installed
+  or tested output without evidence of that operation.
 
 ## Develop, diagnose and verify
 
@@ -97,6 +116,5 @@ State the result, changed files, checks actually run and material limitations.
 Distinguish proposed actions, applied changes and observed outcomes. Report
 token or performance improvements only when measured with a defined baseline;
 following this workflow alone is not evidence that quality improved.
-For a non-software deliverable explicitly using ConfigWard, apply the same
-acceptance and verification principles with suitable host tools; the CLI
-does not render designs, edit media or validate unrelated artifact formats.
+The optional CLI does not render designs, edit media or validate unrelated
+artifact formats. The cross-domain workflow uses the host tools instead.
