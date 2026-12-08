@@ -28,3 +28,4 @@ jobs:
       - name: Require actual MCP SDK and HTTP test client
         run: python -c "from mcp.server import MCPServer; from starlette.testclient import TestClient"
       - run: python -m unittest tests.test_mcp_secure_http -v
+      - run: python -m unittest tests.test_mcp_oauth_pilot -v

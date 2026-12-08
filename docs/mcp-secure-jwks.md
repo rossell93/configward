@@ -50,6 +50,10 @@ until replaced; this is not live revocation or overlapping-key rotation.
 Real provider compatibility, key lifecycle and revocation, OAuth exchange,
 resource budgets and logging/privacy review remain required before hosting.
 
+The [authenticated synthetic pilot](mcp-oauth-pilot.md) uses this key loader
+with an explicit operator configuration for the first real OAuth connection
+test. It does not expose arbitrary content.
+
 ## Verify
 
 ~~~sh
