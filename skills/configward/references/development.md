@@ -119,6 +119,86 @@ For a generated file, verify that it exists and is the intended output before
 providing its actual link. Do not replace an unavailable artifact with a
 picture of the artifact unless the user agrees to that different output.
 
+### Artifact Quality Control
+
+This is a pre-delivery workflow for actual artifacts, not a file parser,
+renderer, certification service or claim of improved model quality. Apply
+only checks relevant to the requested output and available host tools.
+
+1. Establish the acceptance contract from the brief and inspected sources:
+   output count, format, dimensions/units, exact content, editable elements,
+   required behavior, and properties that must not change. Use stated printer,
+   platform or customer specifications, not invented universal thresholds.
+   Decide what is essential versus a preference before producing the output.
+2. Produce in an appropriate format, preserving source files. Reopen or
+   inspect the final exported file, not just its authoring state or a preview.
+   Check file existence, nonempty content, real format and completeness; for
+   multi-file deliveries verify the inventory, unique names and each intended
+   item. A hash binds bytes to the inspected version but proves no quality.
+3. For each essential criterion, use evidence that could actually detect a
+   defect: parsed structure or measurements, source comparison or independent
+   arithmetic, visual rendering/playback, or confirmed external read-back.
+   Record pass, fail or not checked, and the observed value or reason. Do not
+   infer visual quality from metadata, functional behavior from appearance,
+   or successful execution from a saved plan. A sample is not a full review.
+4. Correct observed defects with the smallest appropriate revision. Re-export
+   and recheck the affected properties and preserved requirements on the new
+   final artifact. Reuse unchanged evidence only when it remains applicable.
+   Stop when requirements are met; do not loop through cosmetic variations.
+5. A failed essential requirement means the output is not complete. A material
+   check that cannot run stays not checked, not passed. Deliver useful partial
+   work where appropriate, identify the unresolved condition, and do not call
+   it final-ready. Keep the report concise; do not require a separate log for
+   ordinary deliverables or expose private source data.
+
+#### Concrete checks by artifact type
+
+- **PDF, DOCX and slides:** reopen the actual format. Check expected pages or
+  slides, dimensions/orientation and required text, tables and links; render
+  the final output to inspect page breaks, overflow, clipping, legibility and
+  placement. For short print-ready documents inspect every page; for long
+  documents state the visual coverage and inspect high-risk pages. When both
+  editable source and PDF are required, inspect both. A text extraction alone
+  cannot establish layout or that a redaction removed underlying content.
+- **XLSX and data:** inspect the exported workbook, sheet/range identity,
+  formulas and referenced cells; recalculate with a supported engine when
+  available and independently recompute material totals from source inputs.
+  Check blanks, error cells, units, rounding, date interpretation and retained
+  formulas/formatting. A formula string or cached value alone does not prove
+  current evaluation. For CSV/JSON verify parsing, schema, record counts and
+  required fields without silently changing source values.
+- **Image and large-format print:** inspect final pixels, orientation, aspect
+  ratio, transparency and requested unchanged regions. Compare names, text,
+  logo and layout to the source; check all variants individually. For a raster
+  placed at a known physical width and height, effective PPI on each axis is
+  pixels divided by final inches (centimeters / 2.54). In a scaled print PDF
+  use final physical placement, not nominal PDF scale or DPI metadata. Check
+  against the requested threshold; upscaling or editing metadata alone cannot
+  establish recovered detail. Inspect important regions at useful zoom. Decode
+  a required QR from the final rendered output and compare its exact expected
+  payload without navigating to it unless appropriate and authorized; a valid
+  payload is not proof that the destination works. Check bleed, trim and color
+  requirements when specified, and disclose any unsupported print preflight.
+- **Video/audio:** inspect the final container and streams for actual duration,
+  dimensions, aspect ratio, frame rate and required audio/subtitle tracks.
+  Review frames around edits and beginning/end, and listen to relevant audio
+  when supported. Check subtitles against the source speech, their timing and
+  safe placement; check music/voice levels, preserved tracks and requested
+  transitions. Metadata or a few still frames cannot establish lip sync,
+  audio intelligibility or continuous playback. Report coverage and blockers.
+- **Archives and batch delivery:** inspect the final archive member list,
+  expected paths/counts and integrity; reject unexpected duplicates, missing
+  items and unsafe paths. Verify member outputs by their required checks, not
+  merely successful compression. Confirm each supplied download is the exact
+  verified artifact. Do not open or execute untrusted embedded files solely
+  to validate an archive.
+
+Example: a 1,200-pixel-wide raster placed at 30.48 cm is 100 PPI. A 600-pixel
+raster at the same width is 50 PPI even if metadata says 300 DPI. For a
+100-PPI requirement the second fails the measured resolution check; neither
+measurement alone proves print fidelity. Use the actual final artwork and
+placement, not these illustrative values as defaults.
+
 ### Keep the next step useful
 
 For a continuing project, summarize the current deliverable, confirmed
