@@ -41,6 +41,9 @@ and resource budgets, a reviewed logging/privacy policy, and denial-path
 and real-client integration tests before it accepts real data. Deployment,
 paid services and plugin updates remain separate decisions.
 
+The separate [offline access-token policy preview](mcp-secure-auth.md)
+implements an initial JWT verification boundary, not a protected transport.
+
 Run the focused checks from the source checkout:
 
 ~~~sh
