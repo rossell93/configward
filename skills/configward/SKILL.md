@@ -4,7 +4,7 @@ description: Plan, create, improve and verify scoped deliverables. Use when the 
 license: MIT
 metadata:
   author: RossellForge
-  version: "0.6.0"
+  version: "0.7.0"
 ---
 
 # ConfigWard
@@ -47,6 +47,11 @@ process that produces a reviewable result for the user's actual task.
   an already confirmed suitable path; discover only missing capabilities.
   Keep preparation separate from execution and reconcile uncertain writes
   before attempting them again. Do not change format or destination silently.
+- For file outputs and substantial revisions, use Artifact Quality Control
+  in the workflow guide: define the required checks before creation, inspect
+  the exact exported artifact, distinguish measured and visual evidence, and
+  correct failed requirements before claiming completion. Recheck affected
+  properties after the final save; report a material unverified check plainly.
 - Finish with the requested deliverable or an honest partial result. Inspect
   the actual final output before claiming verification; correct observable
   defects when authorized. Never claim rendered, sent, published, installed
