@@ -1,4 +1,4 @@
 interface:
   display_name: "ConfigWard"
-  short_description: "Develop and review software with verified evidence"
-  default_prompt: "Use $configward to complete this development task and report the checks actually run."
+  short_description: "Create and verify scoped deliverables"
+  default_prompt: "Use $configward to complete this task with suitable tools and report the checks actually run."

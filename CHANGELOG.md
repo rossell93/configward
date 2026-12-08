@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Prepare standalone skill 0.5.0 and portable plugin 0.1.4 with Universal Workflow: direct, structured and reinforced modes, domain-specific acceptance checks, capability-aware tool selection, and honest partial completion. Retain the five-resource install contract and existing development/CLI routes. The skill supplies instructions, not new artifact tools or demonstrated improvements in model quality.
+
 - Prepare standalone skill 0.4.0 and portable skills-only plugin 0.1.2. Connect the existing optional skill recommendation, evidence diagnosis, batch recovery and context preparation commands to practical capability-checked workflows. Preserve CLI-free use, explicit approvals and the five-resource install contract. This is not a native ChatGPT installation or proof of improved agent quality.
 
 - Fix false Quality Gate rejection of JUnit logs containing HTML doctype or entity-like text in CDATA and comments. Reject actual DTD declarations through the XML parser, including encoded declarations missed by the former text filter, while preserving original artifact digests, test outcome checks and log privacy.

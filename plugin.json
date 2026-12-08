@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "configward",
-  "version": "0.1.2",
-  "description": "A standalone development workflow for coding assistants, with optional ConfigWard configuration diagnostics.",
+  "version": "0.1.4",
+  "description": "A standalone workflow for software, documents, design, media, data and business tasks, with optional ConfigWard configuration diagnostics.",
   "author": {
     "name": "RossellForge",
     "url": "https://github.com/rossell93"
@@ -15,8 +15,8 @@
     "com.openai": {
       "interface": {
         "displayName": "ConfigWard",
-        "shortDescription": "Plan, build and verify code",
-        "longDescription": "ConfigWard helps coding assistants scope software changes, investigate failures, implement fixes and report observed verification. It includes a standalone development workflow and an optional command reference for reviewing agent instructions, skills and MCP configuration with the ConfigWard CLI. The workflow uses the host's available tools and permissions. This package does not install the optional CLI, provide an MCP service or establish improved model performance.",
+        "shortDescription": "Create and verify work",
+        "longDescription": "ConfigWard helps assistants complete scoped software, document, design, media, data and business tasks with relevant checks. Its Universal Workflow adapts effort to task complexity and consequences, chooses suitable host tools and separates actual verification from untested claims. Existing software development guidance and optional ConfigWard configuration diagnostics remain available. This package supplies instructions only; it does not install the CLI, provide editing or MCP tools, or establish improved model performance.",
         "developerName": "RossellForge",
         "category": "Developer Tools",
         "capabilities": [],

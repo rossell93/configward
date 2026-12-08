@@ -1,16 +1,17 @@
 # Install and use the ConfigWard skill
 
 The bundled [`configward`](../skills/configward/SKILL.md) skill, version
-**0.4.0**, provides a development workflow for a compatible coding agent:
-understand the task, define acceptance criteria, make scoped changes, run
-appropriate checks and report observed results. It requires neither
-Superpowers nor the ConfigWard CLI. The agent uses its existing file, shell
-and review tools under the user's scope and the host's permissions.
+**0.5.0**, provides Universal Workflow for a compatible assistant:
+understand the task, scale effort to complexity and consequences, choose
+suitable tools, produce scoped deliverables and check observed results.
+It supports software, documents, design, media, data and business work.
+It requires neither Superpowers nor the ConfigWard CLI. The agent uses its
+existing tools under the user's scope and the host's permissions.
 
 The optional ConfigWard 0.5.0 CLI adds configuration checks and structured
 reports. Skill and CLI versions are separate. Installing the skill does not
 install the CLI, start an agent, grant permissions or establish improved model
-performance. The 0.4.0 skill references the optional local skill recommendation,
+performance. The 0.5.0 skill retains the optional local skill recommendation,
 quality-gate diagnosis, task-bound context and sequential/parallel recovery
 routes. Check the actual command help in the reviewed interpreter; older
 0.5.0 source revisions can lack these commands.
@@ -30,7 +31,7 @@ approval; the request alone does not prove installation or discovery.
 The bundle contains five files:
 
 - `SKILL.md`: entry point and skill metadata.
-- `references/development.md`: development workflow without CLI dependencies.
+- `references/development.md`: Universal Workflow and development guidance without CLI dependencies.
 - `references/commands.md`: optional CLI commands and their limits.
 - `agents/openai.yaml`: Codex interface metadata.
 - `LICENSE.txt`: MIT license.
