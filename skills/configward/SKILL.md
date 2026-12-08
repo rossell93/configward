@@ -4,7 +4,7 @@ description: Plan, create, improve and verify scoped deliverables. Use when the 
 license: MIT
 metadata:
   author: RossellForge
-  version: "1.0.0-rc.1"
+  version: "1.0.0"
 ---
 
 # ConfigWard

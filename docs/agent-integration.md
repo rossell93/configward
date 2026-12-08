@@ -1,7 +1,7 @@
 # Install and use the ConfigWard skill
 
 The bundled [`configward`](../skills/configward/SKILL.md) skill, version
-**1.0.0-rc.1**, provides Universal Workflow, Intelligent Tool Selection,
+**1.0.0**, provides Universal Workflow, Intelligent Tool Selection,
 Artifact Quality Control, Learning & Recovery and Adaptive Intelligence for
 a compatible assistant:
 understand the task, scale effort to complexity and consequences, choose
@@ -24,23 +24,37 @@ model reasoning settings or guarantee lower token use.
 The optional ConfigWard 0.5.0 CLI adds configuration checks and structured
 reports. Skill and CLI versions are separate. Installing the skill does not
 install the CLI, start an agent, grant permissions or establish improved model
-performance. The 1.0.0-rc.1 skill retains the optional local skill recommendation,
+performance. The 1.0.0 skill retains the optional local skill recommendation,
 quality-gate diagnosis, task-bound context and sequential/parallel recovery
 routes and documents the existing explicitly verified trailing-comma repair
 learning route. Check the actual command help in the reviewed interpreter; older
 0.5.0 source revisions can lack these commands.
 
-## Release candidate acceptance
+## Release acceptance
 
-The 1.0.0-rc.1 skill consolidates the 0.5–0.9 workflows; the command reference
-and five-resource installation contract remain unchanged. The portable plugin
-version is independent (0.1.9). Candidate checks are not a claim of a stable
-release or improved assistant performance. Review the representative cases
-in the [workflow guide](../skills/configward/references/development.md#representative-acceptance-scenarios).
-Before declaring 1.0 stable, require exact source/package integrity, successful
-regression and CI checks, install/upgrade/rollback, native discovery of the
-candidate and observed acceptance of representative tasks. Record untested
-conditions and separately report any comparative agent study.
+The 1.0.0 promotion changes the skill version and plugin presentation only;
+workflow instructions and all four supporting skill resources remain exactly
+those reviewed in 1.0.0-rc.1. The portable plugin version is independent (0.2.0).
+The [RC1 PR](https://github.com/rossell93/configward/pull/93) and its
+[post-merge CI](https://github.com/rossell93/configward/actions/runs/48092351937)
+completed all 15 jobs successfully in each run, and the private RC1 skill was
+discovered and read in ChatGPT. Its package matched the reviewed source.
+
+The representative acceptance pilot covered the eleven workflow cases in the
+[workflow guide](../skills/configward/references/development.md#representative-acceptance-scenarios)
+with eight synthetic local functional exercises and three local boundary
+simulations. The last two exercises tested an unauthorized mode change on a
+disposable Linux file (denied, original unchanged) and a synthetic order with
+an unknown delivery date (subtotal completed, confirmation left unsent).
+This is supervised, same-session evidence, not an independent agent trial.
+No external account permission change, independent missing-input interaction,
+comparative agent-quality result or token-saving measurement is established.
+
+Before finalizing the promotion, verify exact source/package integrity,
+regression checks, PR and post-merge CI, local install/upgrade/rollback and
+native discovery of the promoted skill. The 1.0 label describes the standalone
+workflow, not the optional alpha engine, public plugin-directory approval,
+nor a guarantee of model behavior. Keep the untested conditions visible.
 
 ## Install from GitHub
 

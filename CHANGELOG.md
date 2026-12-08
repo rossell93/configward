@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Prepare the skill 1.0.0 promotion and portable plugin 0.2.0, with workflow content unchanged from the reviewed RC1. Record RC1 CI, host discovery and representative local acceptance evidence, including the two final local permission/missing-input exercises. Finalize only after the promoted package and revision pass verification. No independent agent comparison or public publication is claimed.
+
 - Prepare skill 1.0.0-rc.1 and portable plugin 0.1.9: consolidate repeated workflow, mode, tool, evidence and recovery instructions into a compact entry point with conditional references and a unified set of acceptance scenarios. Preserve mandatory host checks, exact output and authorization boundaries, existing optional CLI commands and the five-resource install contract. This is a release candidate, not a claim of stable or independently measured agent performance.
 
 - Prepare skill 0.9.0 and portable plugin 0.1.8 with Adaptive Intelligence: evidence-triggered escalation and de-escalation, optional reference loading for substantial work, targeted rechecks, budget-aware choices and explicit stop conditions. Preserve mandatory host checks, the five-resource install contract and the optional CLI. No model-setting changes, automatic cost savings or comparative agent-quality results are claimed.

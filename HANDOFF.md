@@ -2,7 +2,7 @@
 
 Observed: **2026-12-08 UTC**, before merging this handoff update.
 Repository: [rossell93/configward](https://github.com/rossell93/configward).
-Observed `main`: `2c67c084c032e201dbbea3b9ccf9831083edfd2e`.
+Observed `main`: `a45da9cdd57dce6695d34febd9590fefc9d45b7e`.
 This record is dated evidence, not a branch lock, automatic synchronization,
 permission to spend money, or proof that a host installed the latest version.
 **Recheck GitHub and the current checkout before any edit.**
@@ -17,11 +17,11 @@ agreement is not a paid comparative agent study.
 
 Keep these separate:
 
-- This handoff accompanies standalone skill metadata **1.0.0-rc.1** in
-  `skills/configward/` (observed main: 0.9.0).
+- This handoff accompanies the **1.0.0** standalone skill promotion in
+  `skills/configward/` (observed main: 1.0.0-rc.1).
 - Optional Python engine source **0.5.0 alpha** (multiple source revisions may
   have the same version string).
-- Portable plugin candidate **0.1.9** (observed main: 0.1.8); preparation
+- Portable plugin promotion **0.2.0** (observed main: 0.1.9); preparation
   and private installation do not imply public plugin-directory publication.
 - Host-native skill discovery, an installed Python CLI, and access to a
   previous chat are different checks. Neither GitHub updates nor a skill
@@ -107,34 +107,33 @@ Do not reset or delete old branches or modify another worker's checkout.
   Adaptive Intelligence, with evidence-triggered mode adjustment, selective
   verification and stop conditions.
 
+- [PR #93](https://github.com/rossell93/configward/pull/93): consolidated
+  skill 1.0.0-rc.1 and plugin 0.1.9 with unchanged command reference and
+  version-neutral CI ZIP names.
+
 ### Verified baseline and current change
 
-[PR #92 CI](https://github.com/rossell93/configward/actions/runs/48088778757)
-completed **15/15 jobs successfully** and was merged into main. Check its
-post-merge run separately. Skill 0.9.0 was discovered and read in ChatGPT.
+RC1 [PR CI](https://github.com/rossell93/configward/actions/runs/48090925228)
+and [post-merge CI](https://github.com/rossell93/configward/actions/runs/48092351937)
+each completed **15/15 jobs successfully**. Main is the reviewed merge above.
+RC1 native discovery was observed in ChatGPT. The source distribution and
+portable plugin from PR #93 have been checksum-verified; all seven plugin
+entries match the extracted source, and the saved prior acceptance pilot's
+twelve artifact hashes were checked. The eleven representative scenarios are
+covered by eight synthetic local functional exercises and three local boundary
+simulations (nine recorded in the prior pilot; two exercised in the current
+validation). The two new cases deny an unauthorized mode change on a disposable
+Linux file and complete a subtotal with an unknown delivery date, keeping the
+confirmation unsent. These are not independent assistant trials or proof of
+real external account permissions or interactive behavior.
 
-The current candidate consolidates the five cross-domain workflow improvements
-in skill 1.0.0-rc.1 and portable plugin 0.1.9. Local verification used the
-checksum-verified PR #92 source distribution with the source blob hashes
-confirmed against GitHub. The entry point shrank from 9,272 to 6,303 bytes,
-and the development guide from 28,004 to 23,820 bytes. The command reference
-is unchanged; the five-resource install contract is preserved. The seven-entry
-ZIP was rebuilt and verified byte for byte. Strict skill review had no
-findings; the full unittest suite ran 622 cases (617 passed, five optional
-dependency skips, zero failures). The synthetic configuration regression
-benchmark matched 52/52 finding sets. Temporary project-local install,
-upgrade and rollback on Codex and Claude each verified exact resource bytes.
-The new private candidate has been saved and its content checked against
-the reviewed source, but native discovery of 1.0.0-rc.1 still needs verification.
-
-The candidate consolidates representative task scenarios for later assistant
-trials. No independent live assistant comparison or measured token savings
-is claimed. No paid provider calls were made. CI uses a version-neutral
-plugin archive filename to avoid stale version labels; check the version in
-its manifest and the exact run. The release acceptance section in
-[agent integration](docs/agent-integration.md#release-candidate-acceptance)
-defines the remaining gate. Do not label 1.0 stable until all its applicable
-acceptance requirements are observed.
+The promotion changes only skill version metadata (1.0.0), plugin version
+and presentation (0.2.0), and documentation. No engine or workflow behavior
+change is intended. Verify the promoted source, package, tests, installation,
+PR/main CI and native discovery separately before calling the release stable.
+No paid provider calls or public plugin submission are authorized by this
+record. No comparative agent-quality result or token saving is established.
+See [release acceptance](docs/agent-integration.md#release-acceptance).
 
 ## Current development priorities
 
@@ -153,10 +152,10 @@ acceptance requirements are observed.
    on a trusted host. See [engine integrity](docs/engine-integrity.md) and
    [agent integration](docs/agent-integration.md). GitHub changes do not
    automatically update ChatGPT.
-4. **Release candidate validation:** verify the 1.0.0-rc.1 PR and subsequent
-   main CI, native skill discovery and observed acceptance of representative
-   tasks before declaring 1.0 stable. Keep independent comparison results
-   separate from regression checks and actual host capability limitations.
+4. **Finalize the 1.0 promotion:** verify the promotion PR and subsequent
+   main CI, exact private plugin content and native discovery of 1.0.0.
+   Keep the RC1 local acceptance evidence and independent comparison results
+   separate; do not treat simulated access as a real account permission test.
    Native macOS ARM CI, the next version's host discovery and a full comparative
    agent study remain separate checks. Keep the existing matrix and thresholds.
    Moving engine modules to `src/` requires a separate compatibility plan.
