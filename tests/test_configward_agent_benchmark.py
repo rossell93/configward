@@ -101,6 +101,49 @@ class AgentComparisonTests(unittest.TestCase):
         self.assertEqual(both["total_tokens"]["right_total"], 250)
         self.assertEqual(pair["resources_both_passed"]["cost_usd_micros"]["median_left_minus_right"], -5)
 
+    def test_task_breakdown_preserves_aggregate_and_separates_results(self):
+        self.update("candidate", "fix", 1, "passed", elapsed=80, tokens=(100, 50))
+        self.update("baseline", "fix", 1, "failed", elapsed=120, tokens=(150, 100))
+        self.update("candidate", "refactor", 1, "timeout", elapsed=300)
+        self.update("baseline", "refactor", 1, "passed", elapsed=160, tokens=(0, 0), cost=0)
+        report = comparison.compare(self.study, self.observations, by_task=True)
+        tasks = report.pop("by_task")
+        self.assertEqual(report, self.report())
+        self.assertEqual([task["id"] for task in tasks], ["fix", "refactor"])
+        self.assertEqual(tasks[0]["evaluator_sha256"], self.study["tasks"][0]["evaluator_sha256"])
+        self.assertEqual(tasks[0]["tools"][0]["scheduled_trials"], 2)
+        self.assertEqual(tasks[0]["tools"][0]["pass_rate_all_scheduled"], .5)
+        self.assertEqual(tasks[0]["pairwise"][0]["left_only_passed"], 1)
+        self.assertEqual(tasks[1]["pairwise"][0]["right_only_passed"], 1)
+        self.assertEqual(tasks[1]["pairwise"][0]["unpaired_due_to_not_run"], 1)
+        self.assertEqual(tasks[0]["pairwise"][0]["resources_both_attempted"]["total_tokens"]["left_total"], 150)
+        self.assertIsNone(tasks[1]["pairwise"][0]["resources_both_attempted"]["total_tokens"]["left_total"])
+        self.assertEqual(tasks[1]["tools"][1]["resources"]["total_tokens"]["total"], 0)
+
+    def test_task_breakdown_retains_unrun_tasks_and_validates_full_grid(self):
+        self.update("candidate", "fix", 1, "passed")
+        report = comparison.compare(self.study, self.observations, by_task=True)
+        unrun = report["by_task"][1]
+        for tool in unrun["tools"]:
+            self.assertEqual(tool["status_counts"]["not-run"], 2)
+            self.assertIsNone(tool["pass_rate_attempted"])
+            self.assertIsNone(tool["resources"]["elapsed_ms"]["total"])
+        self.assertEqual(unrun["pairwise"][0]["both_attempted"], 0)
+        self.observations["results"].pop()
+        with self.assertRaises(BenchmarkError):
+            comparison.compare(self.study, self.observations, by_task=True)
+
+    def test_cli_task_breakdown_is_opt_in(self):
+        study_path = self.write("study.json", self.study)
+        observations_path = self.write("observations.json", self.observations)
+        code, out, err = self.cli(["score", study_path, observations_path, "--by-task"])
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(json.loads(out),
+                         comparison.compare(self.study, self.observations, by_task=True))
+        code, out, err = self.cli(["score", study_path, observations_path])
+        self.assertEqual((code, err), (0, ""))
+        self.assertNotIn("by_task", json.loads(out))
+
     def test_zero_is_measured_but_missing_is_not(self):
         self.update("candidate", "fix", 1, "passed", elapsed=0, tokens=(0, 0), cost=0)
         self.update("baseline", "fix", 1, "passed", elapsed=10)
