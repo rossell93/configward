@@ -11,3 +11,6 @@ dist/
 vscode/checker.cjs
 vscode/LICENSE
 *.vsix
+
+# Project-local skill update backups (may contain user customizations).
+.configward-skill-backups/
