@@ -158,6 +158,125 @@ class RuntimeBatchTests(unittest.TestCase):
                          ["needs-human-review", "failed"])
         self.assertEqual(output["results"][0]["result"]["model_output"], "Synthetic Codex response.")
 
+    def stopped_after_first(self):
+        second = {"id": "task-2", "title": "Synthetic review", "profile": "standard",
+                  "depends_on": [], "acceptance": ["Review the change."]}
+        self.plan["tasks"].append(second)
+        for phase in ("plan", "implement", "check"):
+            self.plan = workflow.record(self.plan, "task-2", phase, "Synthetic evidence.")
+        self.spec["jobs"].append({**self.spec["jobs"][0], "task": "task-2"})
+        calls = 0
+
+        def fail_second(*args):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                raise OSError("PRIVATE_FAILURE")
+            return response(*args)
+
+        digest = self.preview()["approval_sha256"]
+        with patch.object(runtime, "_capture", side_effect=fail_second) as capture:
+            previous = batch.run(self.plan, self.spec, approval=digest)
+        self.assertEqual(capture.call_count, 2)
+        self.assertEqual([row["status"] for row in previous["results"]],
+                         ["needs-human-review", "failed", "not-started"])
+        return previous
+
+    def test_recovery_proposes_only_unstarted_jobs_by_default(self):
+        previous = self.stopped_after_first()
+        before = copy.deepcopy((self.plan, self.spec, previous))
+        with patch("subprocess.Popen", side_effect=AssertionError("Process launched")), \
+             patch("socket.getaddrinfo", side_effect=AssertionError("Network requested")):
+            report = batch.recovery_preview(self.plan, self.spec, previous)
+        self.assertEqual(report["status"], "ready-for-review")
+        self.assertEqual(report["next_batch"]["jobs"], self.spec["jobs"][2:])
+        self.assertEqual([row["decision"] for row in report["decisions"]],
+                         ["retain-for-human-review", "inspect-failed-call", "propose-unstarted"])
+        self.assertNotIn("Synthetic Codex response.", json.dumps(report))
+        self.assertNotIn("PRIVATE_FAILURE", json.dumps(report))
+        self.assertEqual((self.plan, self.spec, previous), before)
+        self.assertNotEqual(batch.preview(self.plan, report["next_batch"])["approval_sha256"],
+                            previous["approval_sha256"])
+
+    def test_explicit_retry_includes_failed_and_unstarted_without_prior_success(self):
+        previous = self.stopped_after_first()
+        report = batch.recovery_preview(self.plan, self.spec, previous, retry_failed=True)
+        self.assertEqual(report["next_batch"]["jobs"], self.spec["jobs"][1:])
+        self.assertEqual(report["decisions"][1]["decision"], "propose-retry")
+        approval = batch.preview(self.plan, report["next_batch"])["approval_sha256"]
+        with patch.object(runtime, "_capture", side_effect=response) as capture:
+            result = batch.run(self.plan, report["next_batch"], approval=approval)
+        self.assertEqual(capture.call_count, 2)
+        self.assertEqual([row["provider"] for row in result["results"]], ["claude", "codex"])
+        self.assertEqual(result["status"], "needs-human-review")
+
+    def test_successful_batch_needs_no_recovery_and_failed_last_needs_explicit_retry(self):
+        digest = self.preview()["approval_sha256"]
+        with patch.object(runtime, "_capture", side_effect=response):
+            previous = batch.run(self.plan, self.spec, approval=digest)
+        report = batch.recovery_preview(self.plan, self.spec, previous, retry_failed=True)
+        self.assertEqual(report["status"], "nothing-selected")
+        self.assertIsNone(report["next_batch"])
+        previous["results"][1].pop("result")
+        previous["results"][1].update(status="failed", reason=batch.FAILURE_REASON)
+        previous["status"] = "stopped"
+        report = batch.recovery_preview(self.plan, self.spec, previous)
+        self.assertEqual(report["status"], "nothing-selected")
+        self.assertIsNone(report["next_batch"])
+        report = batch.recovery_preview(self.plan, self.spec, previous, retry_failed=True)
+        self.assertEqual(report["next_batch"]["jobs"], self.spec["jobs"][1:])
+
+    def test_recovery_rejects_stale_original_inputs(self):
+        context = self.root / "input.txt"
+        context.write_text("Original context.", encoding="utf-8")
+        self.spec["jobs"][1]["context"] = str(context)
+        previous = self.stopped_after_first()
+        context.write_text("Changed context.", encoding="utf-8")
+        with self.assertRaisesRegex(runtime.RuntimeError, "original inputs"):
+            batch.recovery_preview(self.plan, self.spec, previous)
+
+    def test_recovery_rejects_tampered_bindings_and_invalid_stop_order(self):
+        previous = self.stopped_after_first()
+        for change in (
+            lambda r: r.update(approval_sha256="0" * 64),
+            lambda r: r.update(status="needs-human-review"),
+            lambda r: r["results"].pop(),
+            lambda r: r["results"].reverse(),
+            lambda r: r["results"][0]["result"].update(ticket="wrong"),
+            lambda r: r["results"][0]["result"].update(model_output=None),
+            lambda r: r["results"][1].update(reason="unexpected"),
+            lambda r: r["results"][2].update(status="failed", reason=batch.FAILURE_REASON),
+            lambda r: r["results"][2].update(result={"unexpected": True}),
+        ):
+            changed = copy.deepcopy(previous)
+            change(changed)
+            with self.assertRaises((runtime.RuntimeError, workflow.WorkflowError)):
+                batch.recovery_preview(self.plan, self.spec, changed)
+        with self.assertRaises(runtime.RuntimeError):
+            batch.recovery_preview(self.plan, self.spec, previous, retry_failed=1)
+
+    def test_recovery_cli_does_not_modify_inputs_or_approve_execution(self):
+        previous = self.stopped_after_first()
+        plan, spec, result_path = [self.root / name for name in
+                                  ("plan.json", "batch.json", "result.json")]
+        for path, value in zip((plan, spec, result_path), (self.plan, self.spec, previous)):
+            path.write_bytes(workflow._encode(value).encode("ascii"))
+        before = [path.read_bytes() for path in (plan, spec, result_path)]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), \
+             patch("subprocess.Popen", side_effect=AssertionError("Process launched")), \
+             patch("socket.getaddrinfo", side_effect=AssertionError("Network requested")):
+            self.assertEqual(batch.main(["recovery-preview", str(plan), str(spec),
+                                         str(result_path), "--retry-failed"]), 0)
+        report = json.loads(out.getvalue())
+        self.assertEqual(report["next_batch"]["jobs"], self.spec["jobs"][1:])
+        self.assertNotIn("approval_sha256", report)
+        self.assertEqual([path.read_bytes() for path in (plan, spec, result_path)], before)
+        result_path.write_bytes(b'{"format":1,"format":2}')
+        with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(batch.main(["recovery-preview", str(plan), str(spec),
+                                         str(result_path)]), 2)
+
     def test_cli_preview_and_invalid_approval_leave_inputs_intact(self):
         plan, spec = self.root / "plan.json", self.root / "batch.json"
         plan.write_bytes(workflow._encode(self.plan).encode("ascii"))
