@@ -119,6 +119,28 @@ class RuntimeBatchTests(unittest.TestCase):
         self.assertEqual([r["status"] for r in output["results"]], ["failed", "not-started"])
         self.assertNotIn("private path", json.dumps(output))
 
+    def test_mismatched_results_stop_batch_without_exposing_output(self):
+        preview = self.preview()
+        request = preview["requests"][0]
+        valid = {key: request[key] for key in
+                 ("task", "provider", "phase", "snapshot", "ticket", "approval_sha256")}
+        valid.update(format=runtime.RESULT_FORMAT, status="needs-human-review",
+                     model_output="SYNTHETIC_PRIVATE_RESULT")
+        cases = [(key, {**valid, key: "unexpected"}) for key in
+                 ("format", "status", "task", "provider", "phase", "snapshot",
+                  "ticket", "approval_sha256")]
+        cases.extend([("non-object", None), ("missing-binding", {
+            key: value for key, value in valid.items() if key != "ticket"})])
+        for name, result in cases:
+            with self.subTest(case=name), patch.object(runtime, "run", return_value=result) as invoke:
+                output = batch.run(self.plan, self.spec, approval=preview["approval_sha256"])
+                self.assertEqual(invoke.call_count, 1)
+                self.assertEqual(output["status"], "stopped")
+                self.assertEqual([row["status"] for row in output["results"]],
+                                 ["failed", "not-started"])
+                self.assertNotIn("result", output["results"][0])
+                self.assertNotIn("SYNTHETIC_PRIVATE_RESULT", json.dumps(output))
+
     def test_context_change_mid_batch_stops_without_second_call(self):
         context = self.root / "input.txt"
         context.write_text("Original context.", encoding="utf-8")
