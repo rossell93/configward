@@ -3,6 +3,12 @@
 Run commands in the intended trusted project, with paths replaced by the
 actual user-selected paths. The CLI must already be installed. Quote paths
 according to the active shell; these examples use ordinary relative paths.
+Use the Python interpreter belonging to the reviewed CLI environment for
+`python -m` examples (substitute its actual path when necessary). Some
+development revisions share the same 0.5.0 version string. Verify the
+required command or subcommand with `--help` before choosing it; a missing
+route or optional dependency means use host tools or report the limitation,
+not install packages, download models or switch providers automatically.
 
 ## Diagnose and review
 
@@ -153,6 +159,95 @@ configward --tool workflow status workflow-next.json
 Use a new output file. Never redirect output to the same file used as
 input. For other phases, use the next phase reported by Workflow and
 the real observed result. A recorded-complete plan is not a CI result.
+
+## Select only relevant skills
+
+Use this route only when the user has selected a root and a set of candidate
+SKILL.md files. Check that `--recommend` appears in the reviewed engine:
+
+~~~sh
+configward --tool skills --help
+configward --tool skills ./skills --recommend "review test risks" --candidate configward/SKILL.md --max-selected 3 --byte-budget 16000
+~~~
+
+Repeat `--candidate` for additional selected files (up to 64). Read the
+`selected` list, candidate decisions and coverage counts. Findings or
+ambiguous duplicate names require manual review, not automatic loading.
+An empty proposal is a valid result. The byte budget counts only selected
+SKILL.md files, not linked resources or provider tokens. Lexical matches are
+not proof of semantic relevance, equivalent capabilities or safe execution.
+
+## Diagnose and compare actual test evidence
+
+Only use a separately controlled policy, a trusted existing manifest and
+original JUnit reports from the intended revision. Replace `REVISION` with
+the actual independently observed full Git revision. Repeat `--report` for
+all required checks; include `--workflow` only when the policy requires it.
+
+~~~sh
+python -m configward_quality_gate --help
+python -m configward_quality_gate diagnose --help
+python -m configward_quality_gate diagnose policy.json evidence.json --revision REVISION --report unit=unit.xml
+~~~
+
+`diagnose` preserves the quality gate outcome and orders review actions by
+binding, evidence, test outcomes, coverage and workflow completeness.
+Exit 0 means passed, 1 means blocked, and 2 means invalid input. It does
+not determine root causes, execute tests or authenticate evidence. Inspect
+the real failure and retain the original reports. For specific acceptance
+cases, report comparison and reviewer-authored mappings, consult the
+[quality gate guide](https://github.com/rossell93/configward/blob/main/docs/quality-gate.md)
+for the reviewed revision; the `compare` and `acceptance-check` routes have
+different meanings. Never generate a new seal simply to hide a failure.
+
+## Recover a supervised advisory batch
+
+This route is only for an existing explicit sequential or parallel Runtime
+batch and its complete prior result, with original plan, spec, executable
+identities and context unchanged. Preserve the prior result privately.
+Check the appropriate module's recovery help, then preview only:
+
+~~~sh
+python -m configward_runtime_batch recovery-preview --help
+python -m configward_runtime_batch recovery-preview workflow.json batch.json previous-result.json
+python -m configward_runtime_parallel recovery-preview --help
+python -m configward_runtime_parallel recovery-preview workflow.json batch.json previous-parallel-result.json
+~~~
+
+Use just the command matching the original result format. Inspect
+`decisions` and `next_batch`; responses already returned remain available
+for review and are not forwarded. By default only unstarted calls are
+proposed. Include `--retry-failed` only when the user explicitly wants failed
+calls in the proposal after reviewing process state, failure and cost. A
+parallel recovery proposal includes `next_execution` and `next_workers`;
+a single remaining job uses the sequential module. If `next_batch` is null,
+there is nothing selected. Changed original inputs need a separately
+reviewed new batch, not a bypass. For any proposed invocation, save the
+selected next batch separately and use the normal preview and explicit
+approval flow in the [Runtime guide](https://github.com/rossell93/configward/blob/main/docs/runtime.md).
+Recovery does not authorize or launch calls; even retained responses need
+human review. Do not start a provider or incur charges just to check the skill.
+
+## Prepare a task-bound context under explicit budgets
+
+Only when a ready advisory task, the selected local memory project and a
+reviewed local tokenizer already exist, inspect the context module help.
+The following examples use a user-selected query, task and tokenizer:
+
+~~~sh
+python -m configward_context prepare --help
+python -m configward_context prepare workflow.json task-1 --project /path/to/project --query "review test risks" --tokenizer /absolute/path/to/tokenizer.json --prompt-budget 2500 --context-budget 16000 --prefer-coverage > context-report.json
+python -m configward_context extract workflow.json task-1 context-report.json --tokenizer /absolute/path/to/tokenizer.json > task-context.json
+~~~
+
+Use new output files, never redirect into an input file. Review selected
+records, mandatory records, omission reasons and the measured prompt before
+extracting; use the exact reviewed plan and tokenizer. The optional tokenizer
+extra must already be installed. No automatic memory read, external model
+call or provider billing estimate is authorized by this example. The report
+and extracted context contain private record text. Keep them local; review
+again before any external transmission. A token budget covers the measured
+ConfigWard prompt, not the host's full context or a provider's usage bill.
 
 ## Explicit memory and reports
 
