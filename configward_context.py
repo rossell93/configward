@@ -157,8 +157,11 @@ def _options(query, keep, limit, prompt_budget, context_budget, min_score, dedup
 
 def prepare(plan, task, project, query, tokenizer_path, *, prompt_budget,
             context_budget=runtime.MAX_CONTEXT, keep=(), limit=20, kind=None,
-            model_dir=None, min_score=semantic.DEFAULT_MIN_SCORE, dedupe=False):
+            model_dir=None, min_score=semantic.DEFAULT_MIN_SCORE, dedupe=False,
+            prefer_coverage=False):
     """Read one explicitly selected memory snapshot; return a local review artifact."""
+    if type(prefer_coverage) is not bool:
+        raise memory.StoreError("Query coverage option must be a boolean.")
     packet = _handoff(plan, task)
     query, mandatory = _options(query, keep, limit, prompt_budget, context_budget,
                                 min_score, dedupe)
@@ -182,8 +185,26 @@ def prepare(plan, task, project, query, tokenizer_path, *, prompt_budget,
     if len(wire.encode("ascii")) > context_budget or measured > prompt_budget:
         raise memory.StoreError("The empty envelope or mandatory records exceed the selected budgets.")
     signatures = {_signature(record) for record in selected}
+    # Coverage is optional and lexical, not a semantic-quality guarantee.
+    # Cache the matched query terms once per candidate; mandatory records
+    # already contribute coverage before any optional selection is made.
+    uncovered = _terms(query) if prefer_coverage else set()
+    total_terms = len(uncovered)
+    matched = ({identifier: uncovered & (_terms(by_id[identifier]["title"]) |
+                                          _terms(by_id[identifier]["body"]))
+                for identifier in order} if prefer_coverage else {})
+    for identifier in mandatory:
+        uncovered.difference_update(matched.get(identifier, ()))
     decisions = []
-    for identifier in order:
+    pending = list(order)
+    while pending:
+        position = 0
+        if uncovered and pending[0] not in mandatory and len(selected) < limit:
+            # max retains the earliest ranked candidate on a tie. Recompute
+            # after each decision; a rejected record never adds coverage.
+            position = max(range(len(pending)),
+                           key=lambda i: len(matched[pending[i]] & uncovered))
+        identifier = pending.pop(position)
         record = by_id[identifier]
         if identifier in mandatory:
             reason = "mandatory"
@@ -202,13 +223,14 @@ def prepare(plan, task, project, query, tokenizer_path, *, prompt_budget,
                     reason = "prompt-token-budget"
                 else:
                     selected.append(record)
+                    uncovered.difference_update(matched.get(identifier, ()))
                     signatures.add(_signature(record))
                     payload, wire, prompt, measured = trial, trial_wire, trial_prompt, trial_tokens
                     reason = "selected"
         decisions.append({"id": identifier, "lexical_rank": lexical.get(identifier),
                           "semantic_rank": meaning.get(identifier), "reason": reason})
     _validate_records(payload["records"])
-    return {
+    report = {
         "format": REPORT_FORMAT, "notice": NOTICE,
         "method": "hybrid" if model_dir is not None else "lexical",
         "dedupe": dedupe, "considered_records": len(records),
@@ -222,6 +244,13 @@ def prepare(plan, task, project, query, tokenizer_path, *, prompt_budget,
         "tokenizer_sha256": tokenizer_digest, "decisions": decisions,
         "payload": payload,
     }
+    if prefer_coverage:
+        report["query_coverage"] = {
+            "strategy": "prefer-uncovered-lexical-terms",
+            "distinct_terms": total_terms,
+            "covered_terms": total_terms - len(uncovered),
+        }
+    return report
 
 
 def extract(plan, task, report, tokenizer_path):
@@ -300,6 +329,8 @@ def main(argv=None):
             command.add_argument("--model-dir", help="Optional reviewed local embedding model")
             command.add_argument("--min-score", type=float, default=semantic.DEFAULT_MIN_SCORE)
             command.add_argument("--dedupe", action="store_true", help="Omit exact repeated optional records")
+            command.add_argument("--prefer-coverage", action="store_true",
+                                 help="Prefer records covering still-unmatched query terms")
         else:
             command.add_argument("report", help="Previously reviewed task context report JSON")
     args = parser.parse_args(argv)
@@ -309,7 +340,8 @@ def main(argv=None):
             report = prepare(plan, args.task, args.project, args.query, args.tokenizer,
                              prompt_budget=args.prompt_budget, context_budget=args.context_budget,
                              kind=args.kind, limit=args.limit, keep=args.keep, model_dir=args.model_dir,
-                             min_score=args.min_score, dedupe=args.dedupe)
+                             min_score=args.min_score, dedupe=args.dedupe,
+                             prefer_coverage=args.prefer_coverage)
             output = workflow._encode(report)
         else:
             output = extract(plan, args.task, _read_report(args.report), args.tokenizer)

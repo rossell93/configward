@@ -156,6 +156,60 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(self.reasons(report)[duplicate], "exact-duplicate")
         self.assertEqual(report["omitted_candidates"], 1)
 
+    def test_query_coverage_prefers_complementary_records_under_record_limit(self):
+        first = self.add("alpha beta", "alpha beta")
+        repeated = self.add("Other", "alpha beta")
+        complementary = self.add("Gamma", "gamma")
+        query = "alpha beta gamma"
+        baseline = self.prepare(query=query, limit=2)
+        self.assertEqual(self.included(baseline), [first, repeated])
+        self.assertNotIn("query_coverage", baseline)
+        report = self.prepare(query=query, limit=2, prefer_coverage=True)
+        self.assertEqual(self.included(report), [first, complementary])
+        self.assertEqual(report["query_coverage"], {
+            "strategy": "prefer-uncovered-lexical-terms",
+            "distinct_terms": 3, "covered_terms": 3})
+        self.assertEqual(self.reasons(report)[repeated], "record-limit")
+        self.assertEqual(report, self.prepare(query=query, limit=2, prefer_coverage=True))
+        self.assertEqual(json.loads(self.extract(report)), report["payload"])
+
+    def test_query_coverage_preserves_pins_and_counts_only_selected_records(self):
+        first = self.add("alpha beta", "alpha beta")
+        pinned = self.add("Other", "alpha beta")
+        complementary = self.add("Gamma", "gamma")
+        query = "alpha beta gamma"
+        report = self.prepare(query=query, keep=[pinned], limit=2, prefer_coverage=True)
+        self.assertEqual(self.included(report), [pinned, complementary])
+        self.assertEqual(self.reasons(report)[pinned], "mandatory")
+        self.assertEqual(self.reasons(report)[first], "record-limit")
+        self.assertEqual(report["query_coverage"]["covered_terms"], 3)
+        report = self.prepare(query=query, keep=[pinned], limit=1, prefer_coverage=True)
+        self.assertEqual(report["query_coverage"]["covered_terms"], 2)
+
+    def test_query_coverage_skips_oversized_record_without_counting_its_terms(self):
+        first = self.add("alpha beta", "alpha beta")
+        complementary = self.add("Gamma", "gamma")
+        query = "alpha beta gamma"
+        baseline = self.prepare(query=query, limit=2, prefer_coverage=True)
+        oversized = self.add("alpha beta gamma", "alpha beta gamma " + "x" * 5000)
+        report = self.prepare(query=query, limit=2, prefer_coverage=True,
+                              context_budget=baseline["context_bytes"])
+        self.assertEqual(self.included(report), [first, complementary])
+        self.assertEqual(self.reasons(report)[oversized], "context-byte-budget")
+        self.assertEqual(report["query_coverage"]["covered_terms"], 3)
+        report = self.prepare(query=query, limit=1, prefer_coverage=True,
+                              context_budget=baseline["context_bytes"])
+        self.assertEqual(self.included(report), [first])
+        self.assertEqual(report["query_coverage"]["covered_terms"], 2)
+
+    def test_query_coverage_retains_semantic_fallback(self):
+        lexical = self.add("Literal", "needle")
+        meaning = self.add("Meaning", "related")
+        with patch.object(semantic, "_load_model", return_value=SyntheticEncoder()):
+            report = self.prepare(model_dir=self.model, prefer_coverage=True)
+        self.assertEqual(self.included(report), [lexical, meaning])
+        self.assertEqual(report["query_coverage"]["covered_terms"], 1)
+
     def test_complete_prompt_budget_skips_large_match_and_keeps_small_one(self):
         small = self.add("Small", "needle")
         baseline = self.prepare()
@@ -261,7 +315,7 @@ class ContextTests(unittest.TestCase):
     def test_invalid_options_and_manual_phases_are_refused(self):
         for options in ({"query": "..."}, {"query": " "}, {"limit": True},
                         {"prompt_budget": True}, {"context_budget": 16001},
-                        {"min_score": float("nan")}, {"dedupe": 1}):
+                        {"min_score": float("nan")}, {"dedupe": 1}, {"prefer_coverage": 1}):
             with self.assertRaises(memory.StoreError):
                 self.prepare(**options)
         self.plan = workflow.record(self.plan, "task-1", "plan", "Reviewed.")
@@ -277,13 +331,14 @@ class ContextTests(unittest.TestCase):
         db_before = database.read_bytes()
         args = ["prepare", str(plan_path), "task-1", "--project", str(self.project),
                 "--query", "needle", "--tokenizer", str(self.tokenizer),
-                "--prompt-budget", "10000"]
+                "--prompt-budget", "10000", "--prefer-coverage"]
         out = io.StringIO()
         with contextlib.redirect_stdout(out), \
              patch("subprocess.Popen", side_effect=AssertionError("Process launched")), \
              patch("socket.getaddrinfo", side_effect=AssertionError("Network requested")):
             self.assertEqual(context.main(args), 0)
         report = json.loads(out.getvalue())
+        self.assertEqual(report["query_coverage"]["covered_terms"], 1)
         report_path = self.root / "report.json"
         report_path.write_bytes(out.getvalue().encode("ascii"))
         out = io.StringIO()
