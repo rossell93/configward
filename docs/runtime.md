@@ -107,7 +107,10 @@ cost implications before authorizing. The digest binds the complete spec,
 ordered previews, plan snapshot and selected content. It is not a
 single-use token or a signature. The command validates all jobs before
 launching any and revalidates each against its approved request
-immediately before invocation. On the first failure it stops, retains
+immediately before invocation. Returned results must match the approved task,
+provider, phase, snapshot, ticket and approval digest, and report the expected
+format and review-required status. A mismatch fails without retaining its
+output. On the first failure it stops, retains
 successful earlier results in its output, and labels later jobs
 `not-started`; inspect the local environment before retrying. Exit codes:
 0 for a completed batch requiring human review, 1 for a stopped batch,
