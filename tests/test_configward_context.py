@@ -231,6 +231,41 @@ class ContextTests(unittest.TestCase):
         self.assertLessEqual(report["context_bytes"], runtime.MAX_CONTEXT)
         self.assertEqual(hashlib.sha256(wire.encode("ascii")).hexdigest(), report["context_sha256"])
 
+    def test_coverage_reuses_lexical_normalization_for_every_record(self):
+        pinned = self.add("Required outside query", "preserve this policy")
+        for i in range(10):
+            self.add("Record " + str(i), "needle café record " + str(i))
+        self.add("Irrelevant title", "unrelated content")
+        records = memory._select(self.project)
+        query = "needle café"
+        with patch.object(context, "_words", wraps=context._words) as words:
+            report = self.prepare(query, keep=[pinned], prefer_coverage=True)
+        calls = [call.args[0] for call in words.call_args_list]
+        for record in records:
+            self.assertEqual(calls.count(record["title"]), 1)
+            self.assertEqual(calls.count(record["body"]), 1)
+        self.assertEqual(words.call_count, 27)  # 24 record fields + 3 query passes
+        self.assertEqual(report["included_records"], 11)
+        self.assertEqual(report["query_coverage"]["covered_terms"], 2)
+        self.assertEqual(self.included(report)[0], pinned)
+
+    def test_single_rank_preserves_order_without_fraction_fusion(self):
+        records = [{"id": f"{i:032x}", "title": "needle café" if i % 2 else "other",
+                    "body": "needle related"} for i in range(512)]
+        expected = context._lexical(records, "needle")
+        with patch.object(context, "Fraction", side_effect=AssertionError("Redundant rank fusion")):
+            order, lexical, meaning = context._rank(records, "needle", encoder=None, min_score=0.25)
+            self.assertEqual(order, expected)
+            self.assertEqual(lexical, {identifier: rank for rank, identifier in enumerate(expected, 1)})
+            self.assertEqual(meaning, {})
+            # A semantic-only result is already ranked by the semantic engine.
+            semantic_order = list(reversed(records[:3]))
+            with patch.object(semantic, "_rank", return_value=[(0.9, record) for record in semantic_order]):
+                order, lexical, meaning = context._rank(records, "absent", encoder=object(), min_score=0.25)
+            self.assertEqual(order, [r["id"] for r in semantic_order])
+            self.assertEqual(lexical, {})
+            self.assertEqual(meaning, {r["id"]: i for i, r in enumerate(semantic_order, 1)})
+
     def test_candidate_serialization_work_count_and_exact_prompt_equivalence(self):
         pinned = self.add("Required policy", "Preserve the complete reviewed record.")
         for i in range(8):
