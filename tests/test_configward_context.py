@@ -231,6 +231,62 @@ class ContextTests(unittest.TestCase):
         self.assertLessEqual(report["context_bytes"], runtime.MAX_CONTEXT)
         self.assertEqual(hashlib.sha256(wire.encode("ascii")).hexdigest(), report["context_sha256"])
 
+    def test_candidate_serialization_work_count_and_exact_prompt_equivalence(self):
+        pinned = self.add("Required policy", "Preserve the complete reviewed record.")
+        for i in range(8):
+            self.add("Synthetic record " + str(i), 'needle "quoted" café')
+        baseline = self.prepare(keep=[pinned], prefer_coverage=True)
+        large = self.add("needle", "needle " + "漢" * 1500)
+        options = dict(keep=[pinned], prefer_coverage=True,
+                       context_budget=baseline["context_bytes"])
+
+        # Reference the former duplicate serialization of candidates that
+        # fit the byte budget. The initial envelope already used one wire.
+        original_measure_wire = context._measure_wire
+        calls = 0
+
+        def reference_measure(packet, wire, tokenizer):
+            nonlocal calls
+            calls += 1
+            if calls > 1:
+                wire = context._wire(json.loads(wire))
+            return original_measure_wire(packet, wire, tokenizer)
+
+        with patch.object(context, "_wire", wraps=context._wire) as encode, \
+             patch.object(context, "_measure_wire", side_effect=reference_measure), \
+             patch.object(context, "_count", wraps=context._count) as count:
+            reference = self.prepare(**options)
+            self.assertEqual(encode.call_count, 18)
+            self.assertEqual(count.call_count, 10)
+        with patch.object(context, "_wire", wraps=context._wire) as encode, \
+             patch.object(context, "_count", wraps=context._count) as count, \
+             patch("subprocess.Popen", side_effect=AssertionError("Process launched")), \
+             patch("socket.getaddrinfo", side_effect=AssertionError("Network requested")):
+            actual = self.prepare(**options)
+            self.assertEqual(encode.call_count, 10)
+            self.assertEqual(count.call_count, 10)
+        self.assertEqual(actual, reference)
+        self.assertEqual(self.included(actual), self.included(baseline))
+        self.assertEqual(self.reasons(actual)[large], "context-byte-budget")
+        self.assertEqual(actual["prompt_sha256"], baseline["prompt_sha256"])
+        self.assertEqual(actual["context_sha256"], baseline["context_sha256"])
+        self.assertEqual(self.extract(actual), self.extract(baseline))
+        print("Context serialization: 18 -> 10 calls; identical report and token counts")
+
+    def test_token_rejected_candidate_uses_the_same_checked_wire(self):
+        small = self.add("Small", "needle")
+        baseline = self.prepare()
+        large = self.add("needle", "needle " + "x" * 5000)
+        with patch.object(context, "_wire", wraps=context._wire) as encode, \
+             patch.object(context, "_count", wraps=context._count) as count:
+            report = self.prepare(prompt_budget=baseline["prompt_tokens"])
+            self.assertEqual(encode.call_count, 3)
+            self.assertEqual(count.call_count, 4)
+        self.assertEqual(self.included(report), [small])
+        self.assertEqual(self.reasons(report)[large], "prompt-token-budget")
+        self.assertEqual(report["prompt_sha256"], baseline["prompt_sha256"])
+        self.assertEqual(self.extract(report), self.extract(baseline))
+
     def test_empty_envelope_and_mandatory_overflow_are_refused(self):
         with self.assertRaises(memory.StoreError):
             self.prepare(prompt_budget=1)
