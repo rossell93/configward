@@ -341,7 +341,8 @@ def review(path):
 
 def _query_terms(value):
     folded = unicodedata.normalize("NFC", unicodedata.normalize("NFC", value).casefold())
-    return set(re.findall(r"[^\W_]+", folded))
+    # Keep standalone C-family language spellings distinct from the letter C.
+    return set(re.findall(r"(?<![^\W_])c(?:\+\+|#)(?!(?:[^\W_]|[+#]))|[^\W_]+", folded))
 
 
 def _candidate_path(root, value):
