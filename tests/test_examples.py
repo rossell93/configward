@@ -100,7 +100,7 @@ class PublishedExampleTests(unittest.TestCase):
             target = Path(temp) / ".codex" / "config.toml"
             target.parent.mkdir()
             target.write_text('[mcp_servers.local]\ncommand = "demo-server"\nenabled = false\n'
-                              '[mcp_servers.remote]\\nurl = "https://example.invalid/mcp"\\n',
+                              '[mcp_servers.remote]\nurl = "https://example.invalid/mcp"\n',
                               encoding="utf-8")
             result = self.source_cli("configward_compare.py", "--from", "claude",
                                      "--to", "codex", EXAMPLE / ".mcp.json", target)
