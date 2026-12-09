@@ -47,7 +47,6 @@ plugin availability is not public-directory publication.
 | Core consolidation and first run | [PRs #111](https://github.com/rossell93/configward/pull/111), [#113](https://github.com/rossell93/configward/pull/113), [#114](https://github.com/rossell93/configward/pull/114), [#115](https://github.com/rossell93/configward/pull/115), [#116](https://github.com/rossell93/configward/pull/116), [#117](https://github.com/rossell93/configward/pull/117): focused README, source examples, shared guarded reads/strict JSON parser and drift demonstrations |
 | Source-only checks, activation evidence | [PR #119](https://github.com/rossell93/configward/pull/119) verifies quickstart before third-party installs; [#120](https://github.com/rossell93/configward/pull/120) distinguishes saved plugin, native Skill, MCP tool and personalized instructions |
 | First specialist pilot | [PR #121](https://github.com/rossell93/configward/pull/121) adds `reviewing-mcp-configurations` **source only** with validator/recommender tests; **not** distributed to ChatGPT, not evaluated head-to-head |
-
 | Selector consolidation | [#124](https://github.com/rossell93/configward/pull/124) records the comparative protocol; [#125](https://github.com/rossell93/configward/pull/125) filters common English/Spanish words; [#126](https://github.com/rossell93/configward/pull/126) distinguishes C/C++/C#; [#127](https://github.com/rossell93/configward/pull/127) adds optional required lexical scope. Final PR-head CI 15/15 and secure-auth preview passed for #127; merged tree matches that head. |
 
 See [CHANGELOG](CHANGELOG.md), [architecture](docs/architecture.md) and
@@ -66,7 +65,7 @@ for every newer commit or installed package.
    unit tests; 12/12 synthetic cross-domain CLI cases, exact byte accounting,
    unchanged inputs. These are not the full local suite or agent trials.
    The final #127 PR-head run [48299476752](https://github.com/rossell93/configward/actions/runs/48299476752)
-   passed 15/15; recheck independent post-merge CI on current main.
+   passed 15/15; [post-merge Tests run 48300759461](https://github.com/rossell93/configward/actions/runs/48300759461) also passed 15/15 on the observed main revision.
 2. [Issue #122](https://github.com/rossell93/configward/issues/122):
    the 24-session proposed specialist comparison and older 64-session pinned
    competitive study remain **not run**. Bilingual metadata trials improved
@@ -77,10 +76,7 @@ for every newer commit or installed package.
    performance gains. Do not edit frozen study inputs.
 3. [Issue #112](https://github.com/rossell93/configward/issues/112):
    continue practical first-user checks with existing Core and Workflow
-   tools. Next bounded exercise: a realistic local task with explicitly
-   chosen capabilities and independently checkable output; distinguish
-   supervised demonstrations from matched agent trials. No new public
-   module, command, or Skill is needed solely to cover another domain.
+   tools. [Supervised quote-calculator exercise](https://github.com/rossell93/configward/issues/112#issuecomment-7551005251): 7/7 actual tests passed, 3/3 criteria mapped, 6/6 Workflow phases recorded; altered report, unmapped criteria and incomplete workflow each correctly blocked. The separate synthetic program and evidence archive were prepared for the user; no product code change, independent review or comparative agent run. Next, exercise the existing artifact-quality workflow on a different realistic local task with independently checkable output. No new public module, command or Skill is required merely to cover another domain.
 4. Preserve general Skill **1.0.0**, project-local installer, one-Skill
    plugin package, the **15** existing CLI entry points and synthetic-only
    OAuth policies. Native ChatGPT activation and actual token/cost or
