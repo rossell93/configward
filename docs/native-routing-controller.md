@@ -20,7 +20,17 @@ python -m scripts.native_routing_controller run broken-risk
 
 The first JSON line includes the frozen study digest, case ID, prompt,
 conditions and available action labels, but not expected action sequences
-or grade labels. A trusted operator or a separately implemented agent-host
+or grade labels.
+
+The participant-facing `conditions` field is now a **neutral environment
+description**, not the evaluator's frozen scenario condition text. Some
+evaluator conditions explicitly describe the anticipated diagnostics (such as
+incomplete coverage or authentication denial); those answer cues are withheld
+until the corresponding simulated tool result is returned. The original study
+and its SHA-256 digest are unchanged, allowing the existing reviewer grader to
+remain compatible. Only the operator should have the evaluator source and
+answer keys. Route availability and task intent remain visible, so this is not
+a fully blinded experiment or proof of agent performance. A trusted operator or a separately implemented agent-host
 bridge forwards the prompt and capability catalog to a fresh participant.
 For each attempted relevant tool action, write one JSON object per line
 on the controller's standard input. For example:
