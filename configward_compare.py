@@ -48,9 +48,7 @@ def _load(text, kind):
             config = tomllib.loads(text)
         else:
             normalized = core._normalize_jsonc(text) if kind == "vscode" else text
-            core._check_json_depth(normalized)
-            config = json.loads(normalized, object_pairs_hook=core._unique_json_object,
-                                parse_constant=core._reject_json_constant)
+            config = core._parse_strict_json(normalized)
     except (ValueError, RecursionError):
         raise CompareError("Invalid or ambiguous configuration syntax.") from None
     root = ROOTS[kind]

@@ -98,6 +98,12 @@ module. Errors, allowed inputs, file semantics and security boundaries may
 differ. A verified reduction in duplication should remove behavior or code
 without expanding the outward-facing API.
 
+One verified refactor now shares the existing strict JSON parse policy across
+the scanner, converter, comparer and Quality Gate. Byte limits, secret checks,
+JSONC normalization, client-specific validation and error reporting remain
+with each caller. This removes repeated parser plumbing without introducing
+a public command, a new module, or an external dependency.
+
 ## Consolidation acceptance gates
 
 1. **User value first:** demonstrate one realistic task end-to-end before

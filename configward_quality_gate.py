@@ -10,7 +10,7 @@ import stat
 import sys
 import xml.etree.ElementTree as ET
 
-from configward import _check_json_depth, _unique_json_object, _reject_json_constant
+from configward import _parse_strict_json
 import configward_workflow as workflow
 
 
@@ -131,9 +131,7 @@ def _read(path, maximum):
 def _json(raw):
     try:
         content = raw.decode("utf-8-sig")
-        _check_json_depth(content)
-        return json.loads(content, object_pairs_hook=_unique_json_object,
-                          parse_constant=_reject_json_constant)
+        return _parse_strict_json(content)
     except (ValueError, RecursionError):
         raise GateError("Invalid, ambiguous or excessively nested JSON.") from None
 
