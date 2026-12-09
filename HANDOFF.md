@@ -1,7 +1,7 @@
 # ConfigWard project handoff
 
 Observed: **2026-12-09 UTC**. Repository: [rossell93/configward](https://github.com/rossell93/configward).
-Observed `main`: `671782f09bb938841cecbaf6caad8cbdc30ed9a0` (merged [PR #127](https://github.com/rossell93/configward/pull/127)).
+Observed `main`: `2f8614f84a8ee36f19f6c1b557c8432b701e2610` (merged [PR #128](https://github.com/rossell93/configward/pull/128)).
 This is a **dated snapshot** of a public source revision, not a branch lock,
 auto-sync, proof of what is installed in ChatGPT, or approval for future
 network calls or spending. Check live PRs, CI and the selected checkout first.
@@ -65,7 +65,7 @@ for every newer commit or installed package.
    unit tests; 12/12 synthetic cross-domain CLI cases, exact byte accounting,
    unchanged inputs. These are not the full local suite or agent trials.
    The final #127 PR-head run [48299476752](https://github.com/rossell93/configward/actions/runs/48299476752)
-   passed 15/15; [post-merge Tests run 48300759461](https://github.com/rossell93/configward/actions/runs/48300759461) also passed 15/15 on the observed main revision.
+   passed 15/15; its post-merge run also passed. The observed #128 main revision passed all 15 jobs in [Tests run 48303501055](https://github.com/rossell93/configward/actions/runs/48303501055) and its secure-auth preview.
 2. [Issue #122](https://github.com/rossell93/configward/issues/122):
    the 24-session proposed specialist comparison and older 64-session pinned
    competitive study remain **not run**. Bilingual metadata trials improved
@@ -75,14 +75,26 @@ for every newer commit or installed package.
    and independent evaluation before packaging a second Skill or claiming
    performance gains. Do not edit frozen study inputs.
 3. [Issue #112](https://github.com/rossell93/configward/issues/112):
-   continue practical first-user checks with existing Core and Workflow
-   tools. [Supervised quote-calculator exercise](https://github.com/rossell93/configward/issues/112#issuecomment-7551005251): 7/7 actual tests passed, 3/3 criteria mapped, 6/6 Workflow phases recorded; altered report, unmapped criteria and incomplete workflow each correctly blocked. The separate synthetic program and evidence archive were prepared for the user; no product code change, independent review or comparative agent run. Next, exercise the existing artifact-quality workflow on a different realistic local task with independently checkable output. No new public module, command or Skill is required merely to cover another domain.
+   four supervised synthetic artifact demonstrations now use the existing
+   workflow, actual host checks and Quality Gate. See recorded evidence:
+   [software](https://github.com/rossell93/configward/issues/112#issuecomment-7551005251)
+   (7/7 tests), [visual PDF](https://github.com/rossell93/configward/issues/112#issuecomment-7551232868)
+   (7/7), [spreadsheet](https://github.com/rossell93/configward/issues/112#issuecomment-7551848553)
+   (7/7), and [multimedia](https://github.com/rossell93/configward/issues/112#issuecomment-7552404076)
+   (8/8). Each final mapped requirement set passed and a tampered report
+   was rejected; six Workflow phases were recorded per exercise. The host
+   created and checked the artifacts; ConfigWard checked supplied evidence.
+   These are author-operated demonstrations, not independent reviews or
+   proof of professional output quality. Do not duplicate domain Skills or
+   add validators just to expand feature count. Next, inspect the existing
+   evaluation protocols and actual isolated host availability; collect
+   independent first-user/agent evidence only within authorized scope.
 4. Preserve general Skill **1.0.0**, project-local installer, one-Skill
    plugin package, the **15** existing CLI entry points and synthetic-only
    OAuth policies. Native ChatGPT activation and actual token/cost or
    end-user time savings remain unverified.
 
-No other PR was open when the merged #127 revision was observed. This handoff
+No PR was open when the merged #128 revision was observed. This handoff
 refresh itself is a proposed documentation change; check live main, PRs and
 CI before writing or merging. Use the exact expected head and never force-push
 another worker's branch.
