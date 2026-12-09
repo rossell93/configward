@@ -5,6 +5,7 @@ import copy
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -130,6 +131,42 @@ class TokenPackTests(unittest.TestCase):
         context.write_bytes(b"x" * (pack.MAX_INPUT_BYTES + 1))
         with self.assertRaises(memory.StoreError):
             pack._read_context(context)
+
+    def test_context_replaced_before_open_is_refused(self):
+        selected = self.root / "context.json"
+        replacement = self.root / "replacement.json"
+        selected.write_text('{"fixture":"original"}', encoding="utf-8")
+        replacement.write_text('{"fixture":"substituted"}', encoding="utf-8")
+        self.assertEqual(pack._read_context(selected), {"fixture": "original"})
+        original_path_open, original_os_open = Path.open, os.open
+
+        def replace_before_open(path):
+            if isinstance(path, (str, os.PathLike)) and Path(path) == selected and replacement.exists():
+                os.replace(replacement, selected)
+
+        def path_open(path, *args, **kwargs):
+            replace_before_open(path)
+            return original_path_open(path, *args, **kwargs)
+
+        def os_open(path, *args, **kwargs):
+            replace_before_open(path)
+            return original_os_open(path, *args, **kwargs)
+
+        # Replace real bytes at the open boundary; do not mock the reader.
+        with patch.object(Path, "open", path_open), patch("os.open", os_open):
+            with self.assertRaises(memory.StoreError):
+                pack._read_context(selected)
+        self.assertEqual(selected.read_text(), '{"fixture":"substituted"}')
+
+    def test_local_read_preserves_exact_limit_and_absolute_path_requirement(self):
+        selected = self.root / "tokenizer.json"
+        selected.write_bytes(b"abc")
+        self.assertEqual(pack._read_local(selected, 3, absolute=True), b"abc")
+        with self.assertRaises(memory.StoreError):
+            pack._read_local(selected, 2, absolute=True)
+        with self.assertRaises(memory.StoreError):
+            pack._read_local("tokenizer.json", 3, absolute=True)
+        self.assertEqual(selected.read_bytes(), b"abc")
 
     def test_cli_measured_payload_matches_report_and_leaves_source_unchanged(self):
         context = self.root / "context.json"
