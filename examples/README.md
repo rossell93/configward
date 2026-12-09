@@ -28,6 +28,26 @@ python configward_convert.py --from codex --to claude examples/portable/.codex/c
 
 The output is a configuration fragment printed to standard output. Review it before any real-world use. The tool does not launch a server or verify connectivity.
 
+## Compare two existing configurations without editing either
+
+The portable reference and target examples initially match. From the same
+source checkout, with no installation or extra Python dependencies:
+
+~~~sh
+python configward_compare.py --from claude --to codex examples/portable/.mcp.json examples/portable/.codex/config.toml
+~~~
+
+The JSON report has `status: "match"` and two matching servers; the exit code
+is 0. **A clean scanner result does not mean two clients agree.** To see the
+difference, copy the example Codex file into your own temporary `.codex`
+directory, change only `demo-server` to `changed-demo-server`, and compare
+that copied file with the unchanged reference. It reports `status: "drift"`,
+the changed `command` field, and exit code 1. The input files are never
+modified. An invalid or unsupported selected entry may instead give exit
+code 2 (incomplete/invalid), **not** a match. Keep these examples synthetic;
+the comparison never launches or contacts the placeholder MCP servers.
+See [comparison scope and exit codes](../docs/compare.md).
+
 Try editing a **copy** of one fragment to give a server a numeric command or an array containing a non-string argument. Run the checker again and compare the findings. Never include a real credential in an example.
 
 The same portable subset can be tried in the [browser converter](https://rossell93.github.io/configward/#converter). Questions and reproducible feedback are welcome in [GitHub Issues](https://github.com/rossell93/configward/issues/1).

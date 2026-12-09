@@ -6,6 +6,22 @@ not comparisons against the intended settings. The dependency-free,
 read-only comparison command detects literal field drift between two
 explicitly selected MCP files.
 
+### Source checkout quick check
+
+To try the known-matching, repository-authored Claude/Codex samples without
+installing any package (Python 3.11+):
+
+~~~sh
+python configward_compare.py --from claude --to codex examples/portable/.mcp.json examples/portable/.codex/config.toml
+~~~
+
+Expect JSON `status: "match"`, two matching servers and exit code 0. This
+tests literal agreement, **not** runtime client compatibility or security.
+The [safe first-run guide](../examples/README.md#compare-two-existing-configurations-without-editing-either)
+also explains how to observe drift using a disposable synthetic copy.
+
+### Installed development CLI (0.5.0 alpha checkout)
+
 ~~~sh
 configward --tool compare --from claude --to codex .mcp.json .codex/config.toml
 # If the target intentionally has client-only servers:
