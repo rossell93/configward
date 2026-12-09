@@ -11,6 +11,7 @@ import re
 import sqlite3
 import stat
 import sys
+import unicodedata
 import uuid
 
 from configward import SECRET, __version__
@@ -264,9 +265,14 @@ def forget(project, record_id):
             "notice": "Removed from the active store; backups and forensic copies may remain."}
 
 
+def _fold_literal(value):
+    # Compare canonical equivalents without stripping accents or changing stored text.
+    return unicodedata.normalize("NFC", unicodedata.normalize("NFC", value).casefold())
+
+
 def _select(project, *, query=None, kind=None):
     if query is not None:
-        query = _validate_text(query, MAX_QUERY_BYTES, "Query", check_secret=False).casefold()
+        query = _fold_literal(_validate_text(query, MAX_QUERY_BYTES, "Query", check_secret=False))
     if kind is not None and kind not in KINDS:
         raise StoreError("Unrecognized memory kind.")
     with _connect(project) as connection:
@@ -274,7 +280,7 @@ def _select(project, *, query=None, kind=None):
     return [
         item for item in records
         if (kind is None or item["kind"] == kind)
-        and (query is None or query in item["title"].casefold() or query in item["body"].casefold())
+        and (query is None or query in _fold_literal(item["title"]) or query in _fold_literal(item["body"]))
     ]
 
 
