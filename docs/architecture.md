@@ -89,8 +89,13 @@ coverage, real agent utility, or complete authorization auditing.
   benefit and byte/token budgets. Optional dependencies must remain lazy and
   no private content should leave the trusted local environment by default.
 - **Quality Gate and Dashboard:** relatively large source modules, but the
-  former validates evidence and the latter renders it. Consider internal
-  decomposition only when a clear duplicated responsibility is identified.
+  former validates evidence and the latter renders it. A concrete duplicated
+  artifact input path was identified: Dashboard independently opened bounded
+  JSON files and repeated strict parsing while Quality Gate already had a
+  guarded snapshot reader. Dashboard now reuses the established reader and
+  parser, preserving its report shapes and separate presentation responsibility.
+  Consider further decomposition only when a real duplicated responsibility
+  is identified.
 
 The existence of a repeated private helper name (for example `_digest` or
 `_path`) is **not sufficient justification** for extracting another public

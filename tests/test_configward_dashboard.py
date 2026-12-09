@@ -1,6 +1,7 @@
 import contextlib
 import hashlib
 import io
+import os
 import json
 from pathlib import Path
 import tempfile
@@ -266,6 +267,56 @@ class DashboardTests(unittest.TestCase):
         bad = self.write("duplicate.json", '{"format":"a","format":"b"}')
         report = dashboard.build_report(self.root, memory_path=bad)
         self.assertEqual(self.sections(report)["Memory retrieval"]["state"], "unavailable")
+
+    def test_artifact_import_reuses_core_snapshot_and_json_parser(self):
+        path = self.write("selected-artifact.json", '{"format":"synthetic","count":1}')
+        original = path.read_bytes()
+        with patch.object(dashboard.gate, "_read",
+                          wraps=dashboard.gate._read) as guarded_read, \
+             patch.object(dashboard, "_parse_strict_json",
+                          wraps=dashboard._parse_strict_json) as strict_parser:
+            value = dashboard._artifact(path)
+        self.assertEqual(value, {"format": "synthetic", "count": 1})
+        guarded_read.assert_called_once_with(path, dashboard.MAX_ARTIFACT_BYTES)
+        strict_parser.assert_called_once_with(original.decode("utf-8"))
+        self.assertEqual(path.read_bytes(), original)
+
+    def test_artifact_import_refuses_symlink_and_hardlink_sources(self):
+        original = self.write("original-artifact.json", '{"format":"synthetic"}')
+        content = original.read_bytes()
+        for name in ("symbolic-link", "hard-link"):
+            with self.subTest(name=name):
+                linked = self.root / (name + ".json")
+                try:
+                    if name == "symbolic-link":
+                        linked.symlink_to(original)
+                    else:
+                        os.link(original, linked)
+                except (OSError, NotImplementedError):
+                    continue
+                try:
+                    with self.assertRaises(ValueError):
+                        dashboard._artifact(linked)
+                    report = dashboard.build_report(self.root, runtime_path=linked)
+                    section = self.sections(report)["Agent Runtime results"]
+                    self.assertEqual(section["state"], "unavailable")
+                    self.assertTrue(report["review_incomplete"])
+                    self.assertEqual(original.read_bytes(), content)
+                finally:
+                    linked.unlink()
+
+    def test_artifact_strict_json_rejects_duplicate_values_and_nonstandard(self):
+        examples = (
+            '{"format":"synthetic","format":"other"}',
+            '{"format":"synthetic","value":NaN}',
+            "[" * 129 + "0" + "]" * 129,
+        )
+        for index, content in enumerate(examples):
+            with self.subTest(index=index):
+                path = self.write("invalid-artifact.json", content)
+                with self.assertRaises(ValueError):
+                    dashboard._artifact(path)
+                self.assertEqual(path.read_text(encoding="utf-8"), content)
 
     def test_bounded_artifact_reader(self):
         self.write("AGENTS.md", "Run checks.")

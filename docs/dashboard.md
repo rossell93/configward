@@ -56,9 +56,11 @@ configward-dashboard . --workflow workflow.json --runtime-result runtime-result.
 
 Each import is optional; the existing default behavior is preserved. Use
 complete result JSON, not a Runtime preview or token payload-only export.
-Selected artifacts are limited to 512,000 bytes each. The dashboard rejects
-nonregular or linked leaf files, ambiguous duplicate JSON keys, inconsistent
-counts, invalid result statuses and token payload digest mismatches. It
+Selected artifacts are limited to 512,000 bytes each. The dashboard uses
+the same stable, bounded file snapshot reader and strict JSON parser as the
+existing Core tools. It rejects nonregular or linked leaf files, changed-file
+races, ambiguous duplicate JSON keys, inconsistent counts, invalid result
+statuses and token payload digest mismatches. It
 summarizes the supported fields without opening the Memory database, calling
 an agent, loading a tokenizer or running an embedding model. Reported counts
 and statuses are not independently verified evidence, an authenticity check
