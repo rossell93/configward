@@ -44,7 +44,13 @@ The JSON report uses the same bounded metadata and simple-link validation.
 Only fully reviewed candidates without findings are eligible. Duplicate
 names within the selected set are withheld for manual resolution. Ranking
 uses NFC-normalized, case-folded distinct word overlap in names and
-descriptions (not instruction bodies). Prefer the candidate covering the
+descriptions (not instruction bodies). A small fixed English/Spanish list of
+common function words and Skill boilerplate (such as `the`, `para`, `use`
+and `when`) is excluded from query scoring. `distinct_query_terms`,
+`covered_query_terms` and candidate `matched_terms` count the remaining
+terms; a valid query containing only excluded words returns `no-selection`,
+after candidate validation. This is a lexical heuristic, not language detection,
+translation or a semantic model. Prefer the candidate covering the
 most remaining query terms; ties prefer name matches, then smaller files,
 then relative path. Stop at the count or byte budget, or when no fitting
 candidate contributes another term. Query text, descriptions and body text
