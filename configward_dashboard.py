@@ -9,9 +9,10 @@ from pathlib import Path
 import stat
 import sys
 
-from configward import __version__, _check_json_depth, _unique_json_object, _reject_json_constant
+from configward import __version__, _parse_strict_json
 import configward_agents as agents
 import configward_doctor as doctor
+import configward_quality_gate as gate
 import configward_optimize as optimize
 import configward_risk as risk
 import configward_skills as skills
@@ -191,19 +192,10 @@ def _workflow(plan_path):
 
 
 def _artifact(path):
-    selected = Path(path)
-    info = selected.lstat()
-    if (not stat.S_ISREG(info.st_mode) or optimize._linklike(info)
-            or info.st_nlink != 1):
-        raise ValueError("Expected a regular, nonlinked artifact.")
-    with selected.open("rb") as stream:
-        raw = stream.read(MAX_ARTIFACT_BYTES + 1)
-    if len(raw) > MAX_ARTIFACT_BYTES:
-        raise ValueError("Artifact exceeds its byte limit.")
-    value = raw.decode("utf-8-sig")
-    _check_json_depth(value)
-    data = json.loads(value, object_pairs_hook=_unique_json_object,
-                      parse_constant=_reject_json_constant)
+    # Reuse the Core's stable, bounded read and strict JSON policy instead of
+    # maintaining a second file-opening and parser implementation.
+    raw = gate._read(path, MAX_ARTIFACT_BYTES)
+    data = _parse_strict_json(raw.decode("utf-8-sig"))
     if not isinstance(data, dict):
         raise ValueError("Expected an artifact object.")
     return data
