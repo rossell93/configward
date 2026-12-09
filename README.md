@@ -14,26 +14,41 @@ client configurations or prepare separately approved, verified copies.
 The core checks do **not** launch configured MCP servers or contact their
 endpoints. A clean report does not prove security or full client compatibility.
 
-## Start with a configuration check
+## Try a configuration check without installing anything
 
-From a reviewed source checkout with Python 3.11 or newer:
+From a reviewed source checkout with Python 3.11 or newer, run:
+
+```sh
+python configward.py examples/portable --strict
+python configward.py --tools
+```
+
+The first command should report `2 file(s) checked; 0 finding(s).`
+These are synthetic placeholders; ConfigWard does not launch the sample MCP
+servers. On Windows, `py -3.12` can replace `python` if necessary.
+Use `python configward.py /path/to/project --json` only for a trusted local
+project. Unsupported filenames are ignored; see the
+[supported file matrix](docs/tools.md#supported-files-and-checks).
+
+## Install the optional CLI
+
+To use the installed entry points, create a separate environment:
 
 ```sh
 python scripts/install.py
 ```
 
-The installer creates a separate virtual environment and prints the verified
-CLI path. In that environment, review the safe synthetic examples:
+The installer prints the **actual launcher path**; it does not put
+`configward` on your global `PATH`. Run the resulting executable directly:
 
-```sh
-configward examples/portable --strict
-configward --tools
-```
+| Platform | First scan after installation |
+| --- | --- |
+| macOS / Linux | `./.venv/bin/configward examples/portable --strict` |
+| Windows PowerShell | `& .\.venv\Scripts\configward.exe examples/portable --strict` |
 
-Use `configward /path/to/project --json` on your own trusted project, or
-`configward --tool doctor --help` to inspect one tool's actual options.
-Unsupported filenames are ignored; see the [supported file matrix](docs/tools.md#supported-files-and-checks)
-and [scanner quick start](docs/tools.md#scanner-quick-start).
+Choose a fresh destination with `--dest` if `.venv` already exists.
+See [full installation instructions](docs/installation.md) and
+[portable conversion examples](examples/README.md).
 
 ## Choose the component you need
 

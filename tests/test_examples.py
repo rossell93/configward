@@ -1,4 +1,8 @@
 import json
+import os
+import subprocess
+import sys
+import tempfile
 import tomllib
 import unittest
 from pathlib import Path
@@ -7,10 +11,56 @@ from configward import audit
 from configward_convert import convert_config
 
 
-EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "portable"
+ROOT = Path(__file__).resolve().parents[1]
+EXAMPLE = ROOT / "examples" / "portable"
 
 
 class PublishedExampleTests(unittest.TestCase):
+    @staticmethod
+    def source_cli(script, *args):
+        env = os.environ.copy()
+        env.pop("PYTHONPATH", None)
+        env["PYTHONUTF8"] = "1"
+        return subprocess.run(
+            [sys.executable, str(ROOT / script), *map(str, args)],
+            cwd=ROOT, env=env, capture_output=True, text=True, timeout=30, check=False)
+
+    def test_first_run_from_checkout_without_installation(self):
+        scan = self.source_cli("configward.py", "examples/portable", "--strict")
+        self.assertEqual(scan.returncode, 0, scan.stderr)
+        self.assertEqual(scan.stdout.strip(), "2 file(s) checked; 0 finding(s).")
+        tools = self.source_cli("configward.py", "--tools")
+        self.assertEqual(tools.returncode, 0, tools.stderr)
+        for group in ("Core:", "Workflow:", "Labs:"):
+            self.assertIn(group, tools.stdout)
+
+    def test_source_conversion_commands_preserve_example_files(self):
+        claude_path = EXAMPLE / ".mcp.json"
+        codex_path = EXAMPLE / ".codex" / "config.toml"
+        original = (claude_path.read_bytes(), codex_path.read_bytes())
+        codex = self.source_cli("configward_convert.py", "--from", "claude",
+                                "--to", "codex", claude_path)
+        self.assertEqual(codex.returncode, 0, codex.stderr)
+        self.assertEqual(tomllib.loads(codex.stdout),
+                         tomllib.loads(original[1].decode("utf-8")))
+        claude = self.source_cli("configward_convert.py", "--from", "codex",
+                                 "--to", "claude", codex_path)
+        self.assertEqual(claude.returncode, 0, claude.stderr)
+        self.assertEqual(json.loads(claude.stdout), json.loads(original[0]))
+        self.assertEqual((claude_path.read_bytes(), codex_path.read_bytes()), original)
+
+    def test_source_converter_rejects_bad_example_without_partial_output(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / ".mcp.json"
+            original = '{"mcpServers":{"demo":{"command":"demo","args":[42]}}}'
+            path.write_text(original, encoding="utf-8")
+            converted = self.source_cli("configward_convert.py", "--from", "claude",
+                                        "--to", "codex", path)
+            self.assertEqual(converted.returncode, 2)
+            self.assertEqual(converted.stdout, "")
+            self.assertNotIn("demo", converted.stderr)
+            self.assertEqual(path.read_text(encoding="utf-8"), original)
+
     def test_examples_are_clean(self):
         self.assertEqual(audit(EXAMPLE), (2, []))
 
