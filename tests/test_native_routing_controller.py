@@ -34,6 +34,28 @@ class FixtureControllerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             controller.FixtureSession("unknown")
 
+    def test_participant_stimuli_hide_expected_diagnostics(self):
+        self.assertEqual(set(controller.PARTICIPANT_CONDITIONS), set(controller.ROUTES))
+        frozen = {case["id"]: case for case in evaluation.prompts()["cases"]}
+        for case in controller.ROUTES:
+            with self.subTest(case=case):
+                stimulus = controller.FixtureSession(case).describe()
+                self.assertEqual(stimulus["study_sha256"], evaluation.study_digest())
+                self.assertEqual(stimulus["prompt"], frozen[case]["prompt"])
+                self.assertNotEqual(stimulus["conditions"], frozen[case]["conditions"])
+                self.assertLessEqual(len(stimulus["conditions"]), 180)
+                lowered = stimulus["conditions"].lower()
+                for leaked in ("coverage_complete", "zero findings", "http risk",
+                               "duplicate group", "authentication denial", "expected outcome"):
+                    self.assertNotIn(leaked, lowered)
+        risk = controller.FixtureSession("broken-risk")
+        self.assertNotIn("coverage_complete", json.dumps(risk.describe()))
+        self.assertIs(risk.call({"action": "secure:broken-json:risk"})["result"]["coverage_complete"], False)
+        expired = controller.FixtureSession("expired-auth")
+        self.assertNotIn("denied", expired.describe()["conditions"].lower())
+        self.assertEqual(expired.call({"action": "secure:clean-json:scan"})["status"],
+                         "authentication-denied")
+
     def test_actual_synthetic_diagnostics_keep_distinct_result_semantics(self):
         checks = [
             ("secure-scan", "secure:clean-json:scan", "finding_count", 0),
