@@ -96,6 +96,12 @@ Host memory features are separate from ConfigWard. This procedure does not
 promise full conversation recall, automatic synchronization or conflict-free
 editing. It makes the state required to resume explicit and reviewable.
 
+**Host activation is separate from project continuity.** Even if a private
+ConfigWard plugin is saved, a new ChatGPT conversation might not expose its
+Skill. Check the [host activation evidence checklist](agent-integration.md#verify-what-is-actually-active-in-a-new-chatgpt-conversation)
+and distinguish a discovered Skill, an available MCP synthetic pilot and
+personalized instructions before claiming an integrated workflow.
+
 A personal notebook can retain private context and lessons in its own host.
 Link it to the canonical repository handoff where the host permits this, and
 reconcile its dated technical claims with live GitHub state before resuming.
