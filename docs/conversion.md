@@ -20,7 +20,13 @@ configward-convert --from codex --to claude codex-mcp-preview.toml > claude-mcp-
 
 Always redirect to a **new** file. Shell redirection can truncate an existing
 file before the converter runs, including the input file if the same path
-is used. Review output manually before copying the MCP fragment into either
+is used.
+
+The CLI reads only an explicitly selected regular, unlinked local file using
+the same bounded snapshot reader as the Compare command. Symbolic links,
+hard-linked inputs, nonregular files, oversized files and changed-file races
+are refused. This tightens earlier converter CLI behavior; the in-memory
+`convert_config` API and portable subset are unchanged. Review output manually before copying the MCP fragment into either
 client's configuration. A conversion error exits with code 2, emits no
 converted output, and does not print the source configuration.
 

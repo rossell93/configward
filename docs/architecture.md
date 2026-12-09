@@ -77,6 +77,11 @@ coverage, real agent utility, or complete authorization auditing.
   the second reports drift and incomplete coverage, and the third prepares a
   reviewed migration. Assess shared parsing helpers, but do not merge their
   permission/error behavior without contract tests.
+  Verified consolidation candidate: Convert's CLI previously implemented its
+  own input `open/read` while Compare used the hardened
+  `configward_quality_gate._read`. They now share that regular-file,
+  size-bounded snapshot path. The parser and portable conversion policy
+  remain independent because their allowed inputs and output contracts differ.
 - **Workflow vs Agents vs Router vs Orchestrator:** these are layered
   responsibilities rather than evidence of duplicate implementation.
   Audit revalidation and common approval/document schemas before refactoring.

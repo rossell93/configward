@@ -5,6 +5,11 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+import os
+from unittest.mock import patch
+
+import configward_quality_gate as gate
+from configward import LIMIT
 
 from configward_convert import ConversionError, convert_config, main
 
@@ -129,6 +134,67 @@ class ConverterTests(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertEqual(output.getvalue(), "")
             self.assertNotIn("sensitive", errors.getvalue())
+
+
+    def test_cli_uses_existing_hardened_read_without_changing_valid_output(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / ".mcp.json"
+            original = claude({"command": "demo"})
+            path.write_text(original, encoding="utf-8")
+            output, errors = io.StringIO(), io.StringIO()
+            with patch.object(gate, "_read", wraps=gate._read) as hardened, \
+                 contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
+                code = main(["--from", "claude", "--to", "codex", str(path)])
+            self.assertEqual(code, 0)
+            hardened.assert_called_once_with(path, LIMIT)
+            self.assertEqual(tomllib.loads(output.getvalue())["mcp_servers"]["demo"]["command"],
+                             "demo")
+            self.assertEqual(path.read_text(encoding="utf-8"), original)
+
+    def test_cli_refuses_linked_sources_and_never_emits_partial_output(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / ".mcp.json"
+            original = claude({"command": "demo"})
+            source.write_text(original, encoding="utf-8")
+            for kind in ("symlink", "hardlink"):
+                with self.subTest(kind=kind):
+                    selected = root / (kind + ".json")
+                    try:
+                        if kind == "symlink":
+                            selected.symlink_to(source)
+                        else:
+                            os.link(source, selected)
+                    except (OSError, NotImplementedError):
+                        continue
+                    try:
+                        output, errors = io.StringIO(), io.StringIO()
+                        with contextlib.redirect_stdout(output), \
+                             contextlib.redirect_stderr(errors):
+                            code = main(["--from", "claude", "--to", "codex", str(selected)])
+                        self.assertEqual(code, 2)
+                        self.assertEqual(output.getvalue(), "")
+                        self.assertNotIn("demo", errors.getvalue())
+                        self.assertEqual(source.read_text(encoding="utf-8"), original)
+                    finally:
+                        selected.unlink()
+
+    def test_cli_refuses_nonregular_and_oversized_input_without_partial_output(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "input.json"
+            source.mkdir()
+            output, errors = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
+                self.assertEqual(main(["--from", "claude", "--to", "codex", str(source)]), 2)
+            self.assertEqual(output.getvalue(), "")
+            source.rmdir()
+            source.write_bytes(b" " * (LIMIT + 1))
+            output, errors = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
+                self.assertEqual(main(["--from", "claude", "--to", "codex", str(source)]), 2)
+            self.assertEqual(output.getvalue(), "")
+            self.assertEqual(source.stat().st_size, LIMIT + 1)
 
 
 if __name__ == "__main__":
