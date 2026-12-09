@@ -57,9 +57,12 @@ to distinct scopes, and consolidating files can change precedence or loading.
 
 The tool scans AGENTS.md, CLAUDE.md, GEMINI.md and SKILL.md, with the
 core dependency/build directory exclusions. Direct file mode does not scan
-siblings. It does not follow discovered symbolic links or Windows reparse
-points. Run in trusted directories; concurrently modified files and ancestor
-links are outside its guarantees.
+siblings. It refuses discovered symbolic links, Windows reparse points and
+hardlinked file leaves. The shared bounded snapshot reader checks file identity
+at opening and before returning the bytes; detected changes mark the review
+incomplete. Run in trusted, stable directories: these checks are not a
+filesystem sandbox and do not guarantee detection of all concurrent changes
+or ancestor-link substitutions.
 
 Limits are 1 MB per file, 512 candidates, 16 MB of successfully decoded file
 bytes and 10,000 eligible paragraphs. Exceeded limits and read errors are

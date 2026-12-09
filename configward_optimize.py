@@ -10,6 +10,7 @@ import re
 import stat
 
 from configward import LIMIT, MARKDOWN, SKIP, __version__
+import configward_quality_gate as gate
 
 
 MAX_FILES = 512
@@ -165,19 +166,19 @@ def review(path, *, file_budget=DEFAULT_FILE_BUDGET, corpus_budget=DEFAULT_CORPU
         rel = candidate.relative_to(base).as_posix()
         try:
             info = candidate.lstat()
-            if _linklike(info) or not stat.S_ISREG(info.st_mode):
+            if not gate._regular(info):
                 incomplete.append({"path": rel, "reason": "link_or_nonregular_file"})
                 continue
-            with candidate.open("rb") as handle:
-                raw = handle.read(LIMIT + 1)
-            if len(raw) > LIMIT:
+            if info.st_size > LIMIT:
                 incomplete.append({"path": rel, "reason": "file_size_limit"})
                 continue
+            # Reuse the bounded reader's opened-file identity and snapshot checks.
+            raw = gate._read(candidate, LIMIT)
             if total_bytes + len(raw) > MAX_TOTAL_BYTES:
                 incomplete.append({"reason": "corpus_read_limit"})
                 break
             content = raw.decode("utf-8-sig")
-        except (OSError, UnicodeError):
+        except (OSError, UnicodeError, gate.GateError):
             incomplete.append({"path": rel, "reason": "read_error"})
             continue
 
