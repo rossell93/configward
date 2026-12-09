@@ -1,7 +1,7 @@
 # ConfigWard project handoff
 
 Observed: **2026-12-09 UTC**. Repository: [rossell93/configward](https://github.com/rossell93/configward).
-Observed `main`: `44dc06dc58b36a58a0233677b96ef034eeb4b329` (merged [PR #121](https://github.com/rossell93/configward/pull/121)).
+Observed `main`: `671782f09bb938841cecbaf6caad8cbdc30ed9a0` (merged [PR #127](https://github.com/rossell93/configward/pull/127)).
 This is a **dated snapshot** of a public source revision, not a branch lock,
 auto-sync, proof of what is installed in ChatGPT, or approval for future
 network calls or spending. Check live PRs, CI and the selected checkout first.
@@ -48,6 +48,8 @@ plugin availability is not public-directory publication.
 | Source-only checks, activation evidence | [PR #119](https://github.com/rossell93/configward/pull/119) verifies quickstart before third-party installs; [#120](https://github.com/rossell93/configward/pull/120) distinguishes saved plugin, native Skill, MCP tool and personalized instructions |
 | First specialist pilot | [PR #121](https://github.com/rossell93/configward/pull/121) adds `reviewing-mcp-configurations` **source only** with validator/recommender tests; **not** distributed to ChatGPT, not evaluated head-to-head |
 
+| Selector consolidation | [#124](https://github.com/rossell93/configward/pull/124) records the comparative protocol; [#125](https://github.com/rossell93/configward/pull/125) filters common English/Spanish words; [#126](https://github.com/rossell93/configward/pull/126) distinguishes C/C++/C#; [#127](https://github.com/rossell93/configward/pull/127) adds optional required lexical scope. Final PR-head CI 15/15 and secure-auth preview passed for #127; merged tree matches that head. |
+
 See [CHANGELOG](CHANGELOG.md), [architecture](docs/architecture.md) and
 [CI](https://github.com/rossell93/configward/actions) for details.
 Historical source tests are evidence for their **exact SHA**, not a guarantee
@@ -55,25 +57,39 @@ for every newer commit or installed package.
 
 ## Active work at this observation
 
-1. [Issue #122](https://github.com/rossell93/configward/issues/122):
-   proposed matched specialist evaluation (general ConfigWard, focused MCP
-   Skill, Superpowers). **No comparative agent sessions executed.** Must freeze
-   reviewed prompts/profiles, obtain explicit authorization for external
-   provider calls and independently score real traces before claiming gains.
-   The older 64-session pinned comparative study remains unchanged.
-2. [Issue #112](https://github.com/rossell93/configward/issues/112):
-   consolidation and actual first-user evidence. [Feedback issue #1](https://github.com/rossell93/configward/issues/1)
-   accepts synthetic, nonsecret reproduction steps. No independent adoption or
-   end-user time savings have been established.
-3. Preserve the general Skill **1.0.0**, project-local installer, existing
-   one-Skill plugin package, the **15** legacy CLI entry points and synthetic-only
-   OAuth policies. The new specialist is **source-only**: do not expand private
-   plugin releases or claim native ChatGPT availability without a separate
-   verified rollout and host-level checks.
+1. **Selector consolidated:** #125–#127 are integrated. The optional
+   `metadata.configward-required-query-term` withholds mismatched candidates,
+   not permissions. It is conservative lexical matching, not language
+   understanding. The bundled Skills have **not** opted into this field.
+   [Reproducible local checks](https://github.com/rossell93/configward/pull/127#issuecomment-7550804773):
+   165 passed, one skipped (optional tokenizer absent), across 166 selected
+   unit tests; 12/12 synthetic cross-domain CLI cases, exact byte accounting,
+   unchanged inputs. These are not the full local suite or agent trials.
+   The final #127 PR-head run [48299476752](https://github.com/rossell93/configward/actions/runs/48299476752)
+   passed 15/15; recheck independent post-merge CI on current main.
+2. [Issue #122](https://github.com/rossell93/configward/issues/122):
+   the 24-session proposed specialist comparison and older 64-session pinned
+   competitive study remain **not run**. Bilingual metadata trials improved
+   some Spanish matches but introduced false positives; the candidate was
+   not distributed. Reuse the recorded query grid and require actual
+   reviewed, isolated profiles, explicit authorization for provider calls,
+   and independent evaluation before packaging a second Skill or claiming
+   performance gains. Do not edit frozen study inputs.
+3. [Issue #112](https://github.com/rossell93/configward/issues/112):
+   continue practical first-user checks with existing Core and Workflow
+   tools. Next bounded exercise: a realistic local task with explicitly
+   chosen capabilities and independently checkable output; distinguish
+   supervised demonstrations from matched agent trials. No new public
+   module, command, or Skill is needed solely to cover another domain.
+4. Preserve general Skill **1.0.0**, project-local installer, one-Skill
+   plugin package, the **15** existing CLI entry points and synthetic-only
+   OAuth policies. Native ChatGPT activation and actual token/cost or
+   end-user time savings remain unverified.
 
-There were **no open pull requests** when this snapshot was made. Do not infer
-that remains true later: check the latest main SHA, open PRs and CI before any
-write or merge. Never force-push another worker's branch or reset their checkout.
+No other PR was open when the merged #127 revision was observed. This handoff
+refresh itself is a proposed documentation change; check live main, PRs and
+CI before writing or merging. Use the exact expected head and never force-push
+another worker's branch.
 
 ## Execution and safety limits
 
