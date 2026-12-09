@@ -65,6 +65,16 @@ def _check_json_depth(content, limit=128):
         elif char in "]}":
             depth -= 1
 
+def _parse_strict_json(content):
+    """Reuse the same depth, duplicate-key and nonstandard-constant checks.
+
+    Callers retain their own byte limits, secret screening, client schema and
+    JSONC normalization rules. This helper does not read files.
+    """
+    _check_json_depth(content)
+    return json.loads(content, object_pairs_hook=_unique_json_object,
+                      parse_constant=_reject_json_constant)
+
 
 class JSONCError(ValueError):
     """Invalid comment in editor-managed JSONC."""
@@ -190,12 +200,7 @@ def _inspect_content(content, name, kind, rel):
     if name in JSON_CONFIG or is_toml or is_gemini:
         try:
             parsed_text = _normalize_jsonc(content) if kind == "jsonc" else content
-            if not is_toml:
-                _check_json_depth(parsed_text)
-            config = tomllib.loads(parsed_text) if is_toml else json.loads(
-                parsed_text, object_pairs_hook=_unique_json_object,
-                parse_constant=_reject_json_constant,
-            )
+            config = tomllib.loads(parsed_text) if is_toml else _parse_strict_json(parsed_text)
         except DuplicateJSONKey:
             add("JSON_DUPLICATE_KEY", "Repeated JSON object key; remove the ambiguity.")
             return findings

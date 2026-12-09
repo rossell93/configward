@@ -4,6 +4,10 @@ import unittest
 from pathlib import Path
 
 from configward import audit
+import configward as core
+import configward_compare as comparison
+import configward_convert as conversion
+import configward_quality_gate as quality
 
 
 class StrictValidationTests(unittest.TestCase):
@@ -69,6 +73,39 @@ class StrictValidationTests(unittest.TestCase):
 
     def test_valid_codex_and_string_variable(self):
         self.assertEqual(self.inspect('[mcp_servers.demo]\ncommand = "demo"\nargs = ["${TOKEN}"]\n', ".codex/config.toml"), [])
+
+    def test_strict_json_boundaries_agree_across_four_existing_consumers(self):
+        cases = (
+            ("duplicate", '{"mcpServers":{"demo":{"command":"one","command":"two"}}}',
+             "JSON_DUPLICATE_KEY"),
+            ("nonstandard", '{"mcpServers":{},"extra":NaN}', "SYNTAX"),
+            ("too-deep", "[" * 129 + "0" + "]" * 129, "SYNTAX"),
+        )
+        for name, source, expected_code in cases:
+            with self.subTest(case=name):
+                self.assertEqual([item.code for item in self.inspect(source)], [expected_code])
+                with self.assertRaises(ValueError):
+                    core._parse_strict_json(source)
+                with self.assertRaises(conversion.ConversionError):
+                    conversion.convert_config(source, "claude", "codex")
+                with self.assertRaises(comparison.CompareError):
+                    comparison._load(source, "claude")
+                with self.assertRaises(quality.GateError):
+                    quality._json(source.encode("utf-8"))
+
+    def test_shared_parser_retains_valid_json_and_vscode_jsonc_boundary(self):
+        strict = '{"mcpServers":{"demo":{"command":"demo"}}}'
+        expected = json.loads(strict)
+        self.assertEqual(core._parse_strict_json(strict), expected)
+        self.assertEqual(quality._json(strict.encode("utf-8")), expected)
+        self.assertEqual(comparison._load(strict, "claude")[0], expected["mcpServers"])
+        self.assertIn("demo", conversion.convert_config(strict, "claude", "codex"))
+        jsonc = '{// editor example\n"servers":{"demo":{"type":"stdio","command":"demo",},},}'
+        self.assertEqual(comparison._load(jsonc, "vscode")[0]["demo"]["command"], "demo")
+        with self.assertRaises(ValueError):
+            core._parse_strict_json(jsonc)
+        with self.assertRaises(comparison.CompareError):
+            comparison._load(jsonc, "claude")
 
 
 if __name__ == "__main__":

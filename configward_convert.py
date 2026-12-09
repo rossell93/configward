@@ -8,7 +8,7 @@ import tomllib
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from configward import LIMIT, SECRET, _check_json_depth, _unique_json_object, _reject_json_constant
+from configward import LIMIT, SECRET, _parse_strict_json
 
 FORMATS = ("claude", "codex")
 SERVER_NAME = re.compile(r"[A-Za-z0-9_-]+", re.ASCII)
@@ -64,14 +64,7 @@ def _load(content, source, mcp_only):
     if SECRET.search(content):
         raise ConversionError("Possible embedded credential; remove it before converting.")
     try:
-        if source == "claude":
-            _check_json_depth(content)
-            config = json.loads(
-                content, object_pairs_hook=_unique_json_object,
-                parse_constant=_reject_json_constant,
-            )
-        else:
-            config = tomllib.loads(content)
+        config = _parse_strict_json(content) if source == "claude" else tomllib.loads(content)
     except (ValueError, RecursionError):
         raise ConversionError("Invalid, ambiguous, or excessively nested source configuration.") from None
     root_key = "mcpServers" if source == "claude" else "mcp_servers"
