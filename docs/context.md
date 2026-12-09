@@ -114,7 +114,11 @@ Extraction validates the current task handoff, selected record structure,
 mandatory IDs, byte and token budgets, and recomputes the payload and
 full prompt digests. It does not open the memory database or recompute
 retrieval. The report is not signed; a party capable of rewriting all
-fields can fabricate it. Regenerate after changes to memory or task
+fields can fabricate it. Local tokenizer, memory-context export and prepared
+report reads use the shared bounded snapshot reader: linked/nonregular files,
+oversized inputs and detected changes during opening or reading are refused.
+Use trusted, stable directories; this is not a filesystem sandbox or a
+complete defense against concurrent path changes. Regenerate after changes to memory or task
 requirements. The explicit local artifact represents a past snapshot,
 not a live query.
 
