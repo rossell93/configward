@@ -59,6 +59,11 @@ It does not establish semantic relevance, functional equivalence, actual
 client compatibility, permissions or safety. No skill is installed,
 loaded or executed. Review the selected files before use.
 
+Standalone `C++` and `C#` spellings are distinct lexical terms rather than
+aliases of `C`; ordinary punctuation remains a word separator. This narrow
+rule is not language detection and does not infer versioned or abbreviated
+language names.
+
 ## Boundaries
 
 The validator uses safe YAML parsing and node inspection, without constructing
