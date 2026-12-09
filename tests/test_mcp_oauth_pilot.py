@@ -16,6 +16,31 @@ CRYPTO = bool(importlib.util.find_spec("jwt") and importlib.util.find_spec("cryp
 SDK = bool(importlib.util.find_spec("mcp"))
 
 
+# Explicit public/secure parity contract for every supported sample/operation.
+# Each risk row also records independently expected coverage; zero findings on
+# invalid JSON must not be interpreted as a complete review.
+PARITY_CASES = (
+    ("clean-json", "scan", (), None),
+    ("clean-json", "doctor", (), None),
+    ("clean-json", "risk", (), True),
+    ("broken-json", "scan", ("SYNTAX",), None),
+    ("broken-json", "doctor", ("SYNTAX",), None),
+    ("broken-json", "risk", (), False),
+    ("risk-json", "scan", (), None),
+    ("risk-json", "doctor", (), None),
+    ("risk-json", "risk", ("MCP_HTTP_REMOTE",), True),
+    ("codex-toml", "scan", (), None),
+    ("codex-toml", "doctor", (), None),
+    ("codex-toml", "risk", (), True),
+    ("vscode-jsonc", "scan", (), None),
+    ("vscode-jsonc", "doctor", (), None),
+    ("vscode-jsonc", "risk", (), True),
+    ("repeated-instructions", "scan", (), None),
+    ("repeated-instructions", "doctor", (), None),
+    ("repeated-instructions", "context", (), None),
+)
+
+
 @unittest.skipUnless(CRYPTO, "Optional crypto dependencies not installed")
 class PilotTests(unittest.TestCase):
     @classmethod
@@ -83,6 +108,44 @@ class PilotTests(unittest.TestCase):
         self.assertEqual(len(result["repair_preview"]["edits"]), 3)
         self.assertEqual(pilot.review_sample_with_token(policy, self.token(), "repeated-instructions", "context")["duplicate_groups"], 1)
 
+    def assert_sample_parity(self, result, sample, operation, codes, coverage):
+        expected = demo.inspect_sample(sample, operation)
+        self.assertEqual(result["input_scope"], "authenticated-synthetic-only")
+        self.assertEqual(result["pilot_notice"], pilot.NOTICE)
+        self.assertEqual(result["sample"], sample)
+        self.assertEqual({k: v for k, v in result.items() if k not in {"input_scope", "pilot_notice"}},
+                         {k: v for k, v in expected.items() if k not in {"input_scope", "pilot_notice"}})
+        self.assertEqual(tuple(f["code"] for f in result.get("findings", [])), codes)
+        if coverage is not None:
+            self.assertIs(result["coverage_complete"], coverage)
+        if operation == "doctor" and sample == "broken-json":
+            plan = result["repair_preview"]
+            self.assertEqual(plan["status"], "preview_only")
+            self.assertEqual([(e["line"], e["column"]) for e in plan["edits"]], [(1, 40), (1, 42), (1, 44)])
+            self.assertEqual(plan["remaining_codes"], [])
+        if operation == "context":
+            self.assertEqual(result["duplicate_groups"], 1)
+            self.assertEqual(result["repeated_paragraph_bytes"], 128)
+
+    def test_all_supported_samples_preserve_diagnostics_after_authentication(self):
+        policy = pilot.load_policy(self.config_bytes())
+        token = self.token()
+        for sample, operation, codes, coverage in PARITY_CASES:
+            with self.subTest(sample=sample, operation=operation):
+                result = pilot.review_sample_with_token(policy, token, sample, operation)
+                self.assert_sample_parity(result, sample, operation, codes, coverage)
+
+    def test_every_unsupported_sample_operation_pair_is_denied(self):
+        policy = pilot.load_policy(self.config_bytes())
+        token = self.token()
+        with patch.object(demo, "inspect_sample", side_effect=AssertionError("Unexpected review")):
+            for sample, operation in (
+                    ("clean-json", "context"), ("broken-json", "context"),
+                    ("risk-json", "context"), ("codex-toml", "context"),
+                    ("vscode-jsonc", "context"), ("repeated-instructions", "risk")):
+                with self.subTest(sample=sample, operation=operation), self.assertRaises(local.ScopeError):
+                    pilot.review_sample_with_token(policy, token, sample, operation)
+
     def test_denial_precedes_review_and_arbitrary_inputs_are_refused(self):
         policy = pilot.load_policy(self.config_bytes())
         with patch.object(demo, "inspect_sample", side_effect=AssertionError("Unexpected review")):
@@ -130,6 +193,14 @@ class PilotTests(unittest.TestCase):
             self.assertFalse(result.get("isError", False), result)
             self.assertEqual(result["structuredContent"]["input_scope"], "authenticated-synthetic-only")
             self.assertEqual(len(result["structuredContent"]["repair_preview"]["edits"]), 3)
+            for sample, operation, codes, coverage in PARITY_CASES:
+                with self.subTest(sample=sample, operation=operation):
+                    request = {"name": pilot.TOOL_NAME, "arguments": {"sample": sample, "operation": operation}}
+                    response = rpc("tools/call", request)
+                    self.assertEqual(response.status_code, 200, response.text)
+                    called = response.json()["result"]
+                    self.assertFalse(called.get("isError", False), called)
+                    self.assert_sample_parity(called["structuredContent"], sample, operation, codes, coverage)
             self.assertEqual(rpc("tools/call", params, extra={"Authorization": "Bearer invalid"}).status_code, 401)
             self.assertEqual(rpc("tools/call", params, extra={"Host": "evil.invalid"}).status_code, 421)
             self.assertEqual(rpc("tools/call", params, extra={"Origin": "https://evil.invalid"}).status_code, 403)

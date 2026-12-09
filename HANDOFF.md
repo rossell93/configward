@@ -1,8 +1,8 @@
 # ConfigWard project handoff
 
-Observed: **2026-12-08 UTC**, before merging this handoff update.
+Observed: **2026-12-09 UTC**, before merging this handoff update.
 Repository: [rossell93/configward](https://github.com/rossell93/configward).
-Observed `main`: `fdb3ddafb05e9fb0aaeab3a427dded4ae9831375`.
+Observed `main`: `e6fd72317d8fcba2690cce05198d79f9fde49221`.
 This record is dated evidence, not a branch lock, automatic synchronization,
 permission to spend money, or proof that a host installed the latest version.
 **Recheck GitHub and the current checkout before any edit.**
@@ -169,6 +169,38 @@ tools. Recheck the selected executable and relevant capabilities on each
 new host. See [engine integrity](docs/engine-integrity.md) and
 [local MCP integration](docs/mcp-server.md).
 
+## Native remote pilot milestone (2026-12-09)
+
+PRs [#96](https://github.com/rossell93/configward/pull/96) and
+[#97](https://github.com/rossell93/configward/pull/97) integrated the synthetic
+HTTP pilot and task-level competitive reporting. PRs
+[#99](https://github.com/rossell93/configward/pull/99) through
+[#104](https://github.com/rossell93/configward/pull/104) added local content
+review, strict signed-token policy, authenticated HTTP preview, OAuth metadata
+preflight, pinned signing-key selection and a separate authenticated
+synthetic-only pilot. The observed main revision above has 19/19 successful
+checks and no open PRs at the time of this observation.
+
+Both native ChatGPT connections were exercised, including an actual OAuth
+code exchange, the approved `configward:review` scope, and four successful
+review operations. The subsequent live parity check compared 18 supported
+sample/operation pairs (36 native calls), with identical diagnostic reports
+apart from the expected transport scope and notice fields. See
+[authenticated pilot evidence and routing](docs/mcp-oauth-pilot.md).
+No private-data transport was enabled, no competitive agent trials were
+run, and no paid services or global permission changes were requested.
+The private provider configuration, user identity and deployment credentials
+must remain outside this public handoff. Recheck tool availability and
+actual authorization in each new chat; a short-lived access token may expire.
+
+The next bounded work is to test workflow usefulness with practical scoped
+tasks and retain measured evidence. Prefer the authenticated route for its
+approved synthetic examples when relevant, keep real-data review local, and
+only expand remote input after an independent privacy, resource-limit,
+revocation and key-lifecycle review. The paired competitive study still needs
+actual matched, isolated agent profiles; do not claim superiority from
+synthetic tool parity.
+
 ## Current development priorities
 
 1. **Use the 1.0 workflow in practical tasks:** choose concrete deliverables,
@@ -177,10 +209,10 @@ new host. See [engine integrity](docs/engine-integrity.md) and
    regression counts without a user-visible benefit.
 2. **Make engine use reproducible across hosts:** use the reviewed wheel,
    offline installer and explicit engine selection; verify each actual tool
-   before invocation. Native MCP is currently a local stdio development
-   preview with five read-only tools. Any native remote integration requires
-   a separate reviewed transport, access model and authorization; do not
-   expose the local project server to untrusted clients.
+   before invocation. Native MCP includes the local stdio development preview and two separate
+   remote synthetic pilots, one authenticated. The latter is not a remote
+   project analyzer. Do not expose the local project server to untrusted
+   clients or send real inputs to either pilot.
 3. **Practical evaluation:** use the existing
    [competitive study design](bench/competitive-01/README.md) when independent
    agent sessions can be run with matched conditions and retained evidence.
