@@ -22,7 +22,8 @@ class PublishedExampleTests(unittest.TestCase):
         env.pop("PYTHONPATH", None)
         env["PYTHONUTF8"] = "1"
         return subprocess.run(
-            [sys.executable, str(ROOT / script), *map(str, args)],
+            # -S keeps the real source CLI isolated from installed site-packages.
+            [sys.executable, "-S", str(ROOT / script), *map(str, args)],
             cwd=ROOT, env=env, capture_output=True, text=True, timeout=30, check=False)
 
     def test_first_run_from_checkout_without_installation(self):

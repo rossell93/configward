@@ -30,6 +30,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
+      - name: Verify source quickstart without installed dependencies
+        run: python -S -m unittest -v tests.test_examples
       - run: python -m pip install ".[skills,mcp]"
       - run: python -m unittest -v
       - name: Replay the published paired pilot evidence
