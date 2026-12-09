@@ -296,6 +296,45 @@ class SkillsTests(unittest.TestCase):
             with self.subTest(query=query):
                 self.assertEqual(set(recommend(self.root, paths, query)["selected"]), set(paths))
 
+    def test_recommend_scope_requires_explicit_term_before_ranking(self):
+        path = self.write(skill(name="mcp-review", description="Compare JSON MCP settings and migration.",
+                                extra='metadata:\n  configward-required-query-term: "MCP"\n'), "mcp-review")
+        candidates = ["mcp-review/SKILL.md"]
+        self.assertEqual(review(path)["findings"], [])
+        for query in ("Compare hotel prices", "What is JSON", "Migración de aves", "MCPS JSON"):
+            with self.subTest(query=query):
+                result = recommend(self.root, candidates, query)
+                self.assertEqual(result["selected"], [])
+                self.assertEqual(result["candidates"][0]["decision"], "scope-mismatch")
+        for query in ("Review MCP JSON", "Comparar configuración mcp JSON"):
+            with self.subTest(query=query):
+                self.assertEqual(recommend(self.root, candidates, query)["selected"], candidates)
+        self.assertEqual(recommend(self.root, candidates, "MCP JSON", byte_budget=1)["selected"], [])
+
+    def test_recommend_invalid_scope_requires_review_without_exposing_value(self):
+        for value in ('""', '"MCP JSON"', '"the"', '"x-PRIVATE_SCOPE"', '"x"', '"' + 'x' * 65 + '"'):
+            with self.subTest(value=value):
+                path = self.write(skill(description="Review MCP JSON.",
+                                        extra="metadata:\n  configward-required-query-term: " + value + "\n"))
+                result = review(path)
+                self.assertIn("SKILLS_QUERY_SCOPE", {f["code"] for f in result["findings"]})
+                report = recommend(self.root, ["demo/SKILL.md"], "MCP JSON")
+                self.assertEqual(report["selected"], [])
+                self.assertEqual(report["candidates"][0]["decision"], "review-required")
+                self.assertNotIn("PRIVATE_SCOPE", json.dumps(report))
+
+    def test_recommend_scope_does_not_change_unscoped_candidate_or_bytes(self):
+        general = self.write(skill(name="general", description="Compare hotel prices."), "general")
+        specialist = self.write(skill(name="mcp-review", description="Compare JSON MCP settings.",
+                                     extra='metadata:\n  configward-required-query-term: "MCP"\n'), "mcp-review")
+        paths = ["general/SKILL.md", "mcp-review/SKILL.md"]
+        before = (general.read_bytes(), specialist.read_bytes())
+        result = recommend(self.root, paths, "Compare hotel prices")
+        self.assertEqual(result["selected"], [paths[0]])
+        self.assertEqual(result["selected_bytes"], len(before[0]))
+        self.assertEqual(result, recommend(self.root, list(reversed(paths)), "Compare hotel prices"))
+        self.assertEqual((general.read_bytes(), specialist.read_bytes()), before)
+
     def test_redaction_and_exit_codes(self):
         synthetic = "ghp_" + "Z" * 30
         path = self.write(skill(body=synthetic))
