@@ -38,6 +38,13 @@ repository root; to run just one Python module, use for example
 run `node --test tests/checker.test.cjs tests/converter.test.cjs`.
 The [documentation index](docs/README.md) explains the repository layout.
 
+To verify the documented Core first-run commands without installing optional
+packages, run `python -S -m unittest -v tests.test_examples` from the source
+checkout. CI runs this check on each OS/Python matrix member **before**
+installing extras. The example subprocesses use `-S` too, so no site-packages
+are required for those paths. These are synthetic acceptance checks, not
+independent evidence of real-user adoption or improved task completion.
+
 The [VS Code extension guide](vscode/README.md) documents its separate checks
 and package build. Report the checks actually run and any remaining limits;
 do not treat a recorded workflow phase as evidence that tests executed.
