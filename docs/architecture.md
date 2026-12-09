@@ -1,0 +1,133 @@
+# ConfigWard architecture and consolidation baseline
+
+**Scope:** Python 0.5.0 alpha source, skill 1.0.0 and portable plugin 0.2.0.
+**Snapshot reviewed:** `main` commit `faf1409b545159763b5f33f81c66994d5c7ea0c7`
+(2026-12-09). This is an ownership/inventory review, **not** a claim that
+every optional integration is production-ready.
+
+## The product is one toolkit, not twenty-seven separate products
+
+The repository currently declares **27 top-level Python modules** in
+`pyproject.toml`, with **15 legacy-compatible console entry points** and a
+single opt-in `configward --tool NAME` launcher. Keeping modules at the
+repository root preserves existing imports, installer contracts and CLI
+entry points; the filename layout is **not** itself a benchmark for quality.
+
+The three areas below describe **purpose and user visibility**, not separate
+releases or automatic permissions. All source modules belong to the same
+alpha engine; the standalone Skill and portable plugin have independent
+versions.
+
+| Area | Recommended entry | Boundary |
+| --- | --- | --- |
+| **Core** | `configward /path --json`, plus selected Doctor/Risk/Compare/Convert/Migrate/Skills tools | Local, bounded configuration inspection; reviewed copy operations are opt-in |
+| **Workflow** | Standalone Skill; optional `workflow`, `assist` and evidence commands | User-directed planning and verification, not autonomous execution |
+| **Labs** | Explicit advanced guides or commands only | Optional context, memory, agent execution previews and experiments; no implicit network or provider calls |
+
+A new user should be able to complete a Core scan without learning the
+Workflow and Labs systems. `configward --tools` groups the existing launcher
+names for readability and changes no dispatch target or behavior.
+
+## Module ownership: every declared Python module
+
+These are **responsibility boundaries**, not promises of universal format
+support or certification. Source module names are deliberately retained for
+compatibility until a migration is separately approved.
+
+| Area | Module | Responsibility |
+| --- | --- | --- |
+| Core | `configward.py` | File discovery, bounded syntax/shape scanner and explicit tool dispatch |
+| Core | `configward_doctor.py` | Read-only diagnostic explanation and repair coordinates |
+| Core | `configward_risk.py` | Static risk indicators and coverage semantics |
+| Core | `configward_convert.py` | Portable, constrained MCP format conversion |
+| Core | `configward_compare.py` | Read-only literal client/server comparison |
+| Core | `configward_migrate.py` | Approval-bound portable new-copy migration and verification |
+| Core | `configward_heal.py` | Approval-bound, copy-only trailing-comma repair |
+| Core | `configward_skills.py` | Skill metadata/resource validation and optional recommendations |
+| Core | `configward_mcp.py` | Explicit read-only local stdio MCP adapter |
+| Workflow | `configward_optimize.py` | Instruction inventory and duplicate review |
+| Workflow | `configward_workflow.py` | Planned tasks, dependencies and recorded evidence |
+| Workflow | `configward_agents.py` | Proposed assignments, handoffs and recorded results |
+| Workflow | `configward_assist.py` | Explicit routing between local checks and supervised previews |
+| Workflow | `configward_dashboard.py` | Static rendering of selected diagnostics and evidence |
+| Workflow | `configward_quality_gate.py` | Revision-bound test evidence and acceptance policies |
+| Labs | `configward_memory.py` | Optional explicitly managed local records |
+| Labs | `configward_learning.py` | Scoped history of approved, verified repairs |
+| Labs | `configward_context.py` | Task-bound context retrieval/preparation and budgets |
+| Labs | `configward_semantic.py` | Optional local-model semantic ranking |
+| Labs | `configward_token_pack.py` | Optional local tokenizer exact-budget packing |
+| Labs | `configward_router.py` | Caller-supplied constraints and advisory provider choice |
+| Labs | `configward_runtime.py` | Supervised external-client invocation and preview |
+| Labs | `configward_runtime_batch.py` | Sequential advisory execution and recovery |
+| Labs | `configward_runtime_parallel.py` | Parallel advisory execution and recovery |
+| Labs | `configward_orchestrator.py` | Coordination of explicit context, routing and Runtime approval |
+| Labs | `configward_benchmark.py` | Synthetic configuration scoring against labeled cases |
+| Labs | `configward_agent_benchmark.py` | Imported paired agent observations and reporting |
+
+Total: **9 Core + 6 Workflow + 12 Labs = 27**. Many modules have dedicated
+tests under `tests/`; test presence does **not** establish adequate client
+coverage, real agent utility, or complete authorization auditing.
+
+## Suspected overlaps: preserve the boundaries until proven redundant
+
+- **Doctor vs Heal:** diagnostics are read-only; Heal proposes a separate
+  authorized copy. Combining these without maintaining the approval boundary
+  would be a regression.
+- **Convert vs Compare vs Migrate:** the first translates a portable subset,
+  the second reports drift and incomplete coverage, and the third prepares a
+  reviewed migration. Assess shared parsing helpers, but do not merge their
+  permission/error behavior without contract tests.
+- **Workflow vs Agents vs Router vs Orchestrator:** these are layered
+  responsibilities rather than evidence of duplicate implementation.
+  Audit revalidation and common approval/document schemas before refactoring.
+- **Memory vs Context vs Semantic vs Token Pack:** measure actual retrieval
+  benefit and byte/token budgets. Optional dependencies must remain lazy and
+  no private content should leave the trusted local environment by default.
+- **Quality Gate and Dashboard:** relatively large source modules, but the
+  former validates evidence and the latter renders it. Consider internal
+  decomposition only when a clear duplicated responsibility is identified.
+
+The existence of a repeated private helper name (for example `_digest` or
+`_path`) is **not sufficient justification** for extracting another public
+module. Errors, allowed inputs, file semantics and security boundaries may
+differ. A verified reduction in duplication should remove behavior or code
+without expanding the outward-facing API.
+
+## Consolidation acceptance gates
+
+1. **User value first:** demonstrate one realistic task end-to-end before
+   proposing a new public command. Collect an explicit before/after result.
+2. **Compatibility:** retain the supported filenames, `configward` scanner
+   invocation, all fifteen command names and their exit/output contracts.
+   Version the replacement before relocating import paths or adding aliases.
+3. **Security:** keep local-only defaults, explicit approvals, refusal of
+   unsupported formats and independent validation of auth/transport.
+4. **Evidence:** run focused regressions and full cross-platform CI, including
+   the 52-case synthetic rule corpus. Record exactly what passed, skipped or
+   was not measured. Benchmarks of synthetic fixtures are not comparative
+   evaluations of actual agents.
+5. **Maintenance:** prefer changes to existing modules. Introduce a new
+   module only when its responsibility and benefit are independently
+   justified; otherwise use the current component guide or a narrowly scoped
+   function.
+6. **Presentation:** the README teaches the Core task first; the complete
+   technical inventory belongs here. Keep `AGENTS.md` and `HANDOFF.md` as
+   transparent developer continuity files, not user-facing advertising.
+
+## Next bounded audits (no unverified deletion)
+
+- **Core usability:** test one safe Claude/Codex comparison and one
+  unsupported-format refusal against actual supported-version fixtures.
+  Check whether one guided entry path removes a confusing step.
+- **Read/copy interface duplication:** compare Doctor/Heal and
+  Convert/Migrate outputs for consistent safety messages and explicit
+  approval requirements; do not unify their write authority.
+- **Optional layer relevance:** exercise a supervised Workflow task and
+  benchmark actual user completion time, errors and unnecessary tool calls
+  with and without the Skill, using independent matched observations.
+- **Package layout:** consider future `src/` implementation boundaries with
+  thin compatibility shims only after import and CLI consumers are mapped.
+  This first pass deliberately does **not** move existing modules.
+
+The target is **fewer decisions and clearer evidence for users**, not a
+cosmetic reduction in module count or concealment of development tooling.

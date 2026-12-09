@@ -19,6 +19,7 @@ current revision and ownership before acting.
 - [Install the optional CLI](installation.md): source, PyPI, local wheels and troubleshooting.
 - [Package the plugin](plugin-distribution.md): preview, reproducible ZIP, local testing and separate directory submission.
 - [Safe first run](../examples/README.md): synthetic MCP fragments and expected output.
+- [Architecture and module ownership](architecture.md): Core/Workflow/Labs boundaries, module inventory and consolidation criteria.
 - [Tool reference and scanner quick start](tools.md): all fifteen unified commands, advanced modules, supported files and exit codes.
 
 ## Configuration review and migration

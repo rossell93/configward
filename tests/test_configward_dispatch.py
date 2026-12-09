@@ -24,6 +24,20 @@ class DispatchTests(unittest.TestCase):
         for name in configward.TOOLS:
             self.assertIn(name, result)
 
+    def test_tools_are_grouped_without_changing_dispatch_contract(self):
+        names = [name for group in configward.TOOL_GROUPS.values() for name in group]
+        self.assertEqual(list(configward.TOOL_GROUPS), ["Core", "Workflow", "Labs"])
+        self.assertEqual(len(names), len(configward.TOOLS))
+        self.assertEqual(len(set(names)), len(names))
+        self.assertEqual(set(names), set(configward.TOOLS))
+        code, result = self.call(["--tools"])
+        self.assertEqual(code, 0)
+        for group, members in configward.TOOL_GROUPS.items():
+            self.assertEqual(result.count("  " + group + ":"), 1)
+            for name in members:
+                self.assertEqual(result.count("    " + f"{name:12} "), 1)
+        self.assertIn("Usage: configward --tool NAME", result)
+
     def test_original_scanner_and_explicit_alias_agree(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "AGENTS.md"
