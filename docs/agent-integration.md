@@ -114,6 +114,25 @@ Use `/configward` for Claude Code. Confirm that the client discovers the skill
 from the expected path. If discovery does not refresh, restart the session.
 Client versions, managed policies and host permissions can affect discovery.
 
+## Optional MCP specialist — source-only pilot
+
+The repository also includes \`skills/reviewing-mcp-configurations/SKILL.md\`
+as a **narrow, experimental** specialist for selected Claude/Codex MCP JSON
+and TOML drift review. It does not duplicate the general \`configward\`
+workflow, install the Python CLI, contact providers or authorize transferring
+private data to the remote synthetic pilots. Its first contract tests check
+bounded metadata, safety wording and the existing local lexical recommender.
+**Those tests do not establish native ChatGPT discovery, agent compliance,
+quality gains or superiority over Superpowers.**
+
+The current project-local skill installer and plugin ZIP builder deliberately
+package **only** the original \`configward\` Skill. This prototype is **not**
+installed or automatically discovered by that existing distribution.
+Do not update the private ChatGPT plugin, publish this specialist or expand
+the one-skill packaging contract until the new specialty has independent
+scenario evaluations and a separately reviewed installation plan. The
+existing Skill 1.0.0 and remote MCP scopes remain unchanged.
+
 ## Other installation and discovery surfaces
 
 The external [Skills CLI](https://github.com/vercel-labs/skills/blob/main/docs/commands.md)
