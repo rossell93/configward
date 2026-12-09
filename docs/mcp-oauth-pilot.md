@@ -40,7 +40,56 @@ are limited to 16,384 bytes; the permitted Host is taken from the configured
 resource URL, not a request header. Browser origins are not allowlisted.
 No alternate unauthenticated tool route is registered.
 
-## First real connection: gates still open
+## Observed native ChatGPT connection (2026-12-09)
+
+An isolated hosted synthetic pilot from source revision
+[`e6fd723`](https://github.com/rossell93/configward/commit/e6fd72317d8fcba2690cce05198d79f9fde49221)
+was connected to ChatGPT through OAuth. The operator-approved connection
+advertised `configward:review`, and actual calls returned the
+`authenticated-synthetic-only` scope. The same source revision passed
+19/19 [GitHub checks](https://github.com/rossell93/configward/actions/runs/48191419372)
+(across its CI workflows). An earlier connection attempt exchanged an
+authorization code successfully but granted no API scope; explicit
+per-application authorization of `configward:review` resolved that observed
+failure. No credentials, account identifiers or private logs are recorded here.
+
+A live parity check made 18 calls to each of the public and authenticated
+pilots, covering six predefined samples with three supported operations each.
+All 18 report pairs matched exactly after removing only `input_scope` and
+`pilot_notice`; both expected scope markers and sample names were also checked.
+The comparison is an operator observation, not an independent accuracy,
+latency, security or agent-performance study. Both pilots use the same
+underlying analyzer. No comparative agent sessions are counted by this check.
+
+| Sample | Operations | Matching pairs |
+| --- | --- | ---: |
+| clean-json | scan, doctor, risk | 3/3 |
+| broken-json | scan, doctor, risk | 3/3 |
+| risk-json | scan, doctor, risk | 3/3 |
+| codex-toml | scan, doctor, risk | 3/3 |
+| vscode-jsonc | scan, doctor, risk | 3/3 |
+| repeated-instructions | scan, doctor, context | 3/3 |
+
+## Use with the standalone workflow
+
+When the task explicitly concerns a built-in synthetic example and the host
+exposes the authenticated tool, select `configward_review_sample` with a
+supported sample and operation. Verify the actual response and its scope
+marker; if authentication fails, report that rather than silently using the
+anonymous tool as an authenticated substitute. Never submit the user's
+configuration, credentials, project contents or other private text. For real
+files use the separately authorized local workflow when available. Do not
+invoke a remote diagnostic merely because the skill is active or a task
+needs a different kind of artifact. The skill does not install or activate
+this connector, and this tool does not alter model reasoning or memory.
+
+Check risk coverage as well as finding counts: a broken JSON fixture returns
+zero risk findings with `coverage_complete: false`, not a clean bill of
+health. A Doctor repair remains a preview, not an applied change. Keep
+independent comparative evaluation under the existing
+[competitive study protocol](../bench/competitive-01/README.md).
+
+## Requirements for repeating the connection and remaining gates
 
 - Use a separate test tenant and endpoint, not the existing public deployment.
 - Obtain the actual issuer, registered client, callback and resource from the
@@ -58,7 +107,8 @@ No alternate unauthenticated tool route is registered.
 
 A successful synthetic login would not establish production revocation, key
 rotation, distributed rate limiting, privacy, or readiness for private data.
-The factory is not a deployed service and does not provision an OAuth tenant.
+The source factory itself does not provision an OAuth tenant or hosting; a
+separate operator deployment was exercised as described above.
 See [OAuth discovery preflight](mcp-oauth-preflight.md) for the candidate
 provider and client profile. The exact callback URI must be obtained from the
 connection's management page, not guessed.
