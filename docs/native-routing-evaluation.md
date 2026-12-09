@@ -49,9 +49,11 @@ The `prompts` projection exposes case IDs, task text and scenario conditions,
 not expected action sequences or outcome labels. The evaluator's source is
 public; for an independent exercise the participant must not be given the
 expected answers or allowed to inspect the grading code. Use fresh matched
-sessions and an isolated fixture/tool environment. A test controller should
-implement the declared availability and response conditions, using only fixed
-synthetic inputs. No such controller or agent runner is provided by this kit.
+sessions and an isolated fixture/tool environment. The [offline fixture controller](native-routing-controller.md) implements
+the declared availability and response conditions using only fixed synthetic
+inputs. It records attempted actions without providing grading answers to
+the participant. A separate agent-host bridge and independent reviewer are
+still required; no agent runner is provided by this kit.
 
 An independent reviewer codes the actual retained action trace and conclusion
 for each attempted case. The observation document binds these annotations to
