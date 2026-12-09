@@ -153,16 +153,16 @@ def main(argv=None):
                         help="Explicitly omit unrelated top-level settings.")
     parser.add_argument("input", type=Path, help="Local UTF-8 configuration file")
     args = parser.parse_args(argv)
+    # Share Compare's bounded, link-refusing snapshot reader; do not
+    # maintain a second ad-hoc file-reading security policy.
+    import configward_quality_gate as gate
     try:
         if not args.input.is_file():
             raise ConversionError("Expected an existing regular input file.")
-        with args.input.open("rb") as handle:
-            data = handle.read(LIMIT + 1)
-        if len(data) > LIMIT:
-            raise ConversionError("Configuration exceeds the size limit.")
+        data = gate._read(args.input, LIMIT)
         output = convert_config(data.decode("utf-8-sig"), args.source, args.target,
                                 mcp_only=args.mcp_only)
-    except ConversionError as exc:
+    except (ConversionError, gate.GateError) as exc:
         print("ConfigWard: " + str(exc), file=sys.stderr)
         return 2
     except (OSError, UnicodeError):
