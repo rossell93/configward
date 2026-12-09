@@ -61,6 +61,55 @@ class PublishedExampleTests(unittest.TestCase):
             self.assertNotIn("demo", converted.stderr)
             self.assertEqual(path.read_text(encoding="utf-8"), original)
 
+    def test_source_comparer_example_match_and_drift_have_distinct_exit_codes(self):
+        claude_path = EXAMPLE / ".mcp.json"
+        codex_path = EXAMPLE / ".codex" / "config.toml"
+        unchanged = (claude_path.read_bytes(), codex_path.read_bytes())
+        cli = ("--from", "claude", "--to", "codex")
+        matched = self.source_cli("configward_compare.py", *cli, claude_path, codex_path)
+        self.assertEqual(matched.returncode, 0, matched.stderr)
+        report = json.loads(matched.stdout)
+        self.assertEqual(report["status"], "match")
+        self.assertTrue(report["coverage_complete"])
+        self.assertEqual(report["summary"]["matching"], 2)
+
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / ".codex" / "config.toml"
+            target.parent.mkdir()
+            drifted = unchanged[1].replace(b"demo-server", b"changed-demo-server", 1)
+            self.assertNotEqual(drifted, unchanged[1])
+            target.write_bytes(drifted)
+            scanned = self.source_cli("configward.py", target, "--strict")
+            self.assertEqual(scanned.returncode, 0, scanned.stderr)
+            difference = self.source_cli("configward_compare.py", *cli, claude_path, target)
+            self.assertEqual(difference.returncode, 1, difference.stderr)
+            output = json.loads(difference.stdout)
+            self.assertEqual(output["status"], "drift")
+            self.assertTrue(output["coverage_complete"])
+            self.assertEqual(output["summary"]["matching"], 1)
+            self.assertEqual(output["summary"]["different"], 1)
+            self.assertEqual(
+                [(row["server"], row["fields"]) for row in output["servers"]
+                 if row["status"] == "different"], [("local", ["command"])])
+            self.assertNotIn("changed-demo-server", difference.stdout)
+            self.assertEqual(target.read_bytes(), drifted)
+        self.assertEqual((claude_path.read_bytes(), codex_path.read_bytes()), unchanged)
+
+    def test_source_comparer_incomplete_is_never_mistaken_for_match(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / ".codex" / "config.toml"
+            target.parent.mkdir()
+            target.write_text('[mcp_servers.local]\ncommand = "demo-server"\nenabled = false\n'
+                              '[mcp_servers.remote]\\nurl = "https://example.invalid/mcp"\\n',
+                              encoding="utf-8")
+            result = self.source_cli("configward_compare.py", "--from", "claude",
+                                     "--to", "codex", EXAMPLE / ".mcp.json", target)
+            self.assertEqual(result.returncode, 2, result.stderr)
+            output = json.loads(result.stdout)
+            self.assertEqual(output["status"], "incomplete")
+            self.assertIs(output["coverage_complete"], False)
+            self.assertEqual(output["summary"]["unassessed"], 1)
+
     def test_examples_are_clean(self):
         self.assertEqual(audit(EXAMPLE), (2, []))
 
