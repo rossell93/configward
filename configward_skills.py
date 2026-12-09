@@ -33,6 +33,7 @@ RULES = {
     "SKILLS_DESCRIPTION": Rule("error", "Description must be a nonempty string of at most 1024 characters.", "Describe the task and when the agent should use the skill."),
     "SKILLS_COMPATIBILITY": Rule("error", "Compatibility must be a nonempty string of at most 500 characters.", "Describe only the relevant environment requirements."),
     "SKILLS_METADATA": Rule("error", "Metadata must map string keys to string values.", "Quote numeric-looking or boolean-looking metadata values if they are intended as text."),
+    "SKILLS_QUERY_SCOPE": Rule("error", "The ConfigWard query scope must be one meaningful ASCII alphanumeric term of 2–64 characters.", "Use one specific required term, not a phrase, punctuation or a common function word."),
     "SKILLS_LICENSE": Rule("warning", "License metadata is not a nonempty string.", "Provide a license name or a reference to bundled terms."),
     "SKILLS_TOOLS": Rule("error", "Allowed-tools metadata must be a string.", "Consult the target client's supported syntax; this field is experimental."),
     "SKILLS_BROAD_TOOLS": Rule("warning", "Allowed-tools contains a broadly scoped tool token.", "Review actual client permissions and restrict scope where appropriate."),
@@ -234,12 +235,20 @@ def _inspect_skill(path, rel, yaml, *, metadata=None):
         node = fields.get(field)
         if node is not None and not _nonempty(node, maximum):
             add(code, _node_line(node))
-    metadata = fields.get("metadata")
-    if metadata is not None and (
-        not isinstance(metadata, yaml.nodes.MappingNode) or
-        any(not _string(key) or not _string(value) for key, value in metadata.value)
-    ):
-        add("SKILLS_METADATA", _node_line(metadata))
+    metadata_node = fields.get("metadata")
+    if metadata_node is not None:
+        if (not isinstance(metadata_node, yaml.nodes.MappingNode) or
+                any(not _string(key) or not _string(value) for key, value in metadata_node.value)):
+            add("SKILLS_METADATA", _node_line(metadata_node))
+        else:
+            scope = next((value for key, value in metadata_node.value
+                          if key.value == "configward-required-query-term"), None)
+            if scope is not None:
+                if (not re.fullmatch(r"[A-Za-z0-9]{2,64}", scope.value) or
+                        scope.value.lower() in COMMON_QUERY_TERMS):
+                    add("SKILLS_QUERY_SCOPE", _node_line(scope))
+                elif metadata is not None:
+                    metadata["required_query_term"] = scope.value.lower()
     tools = fields.get("allowed-tools")
     if _string(tools) and set(tools.value.split()) & {"*", "Bash", "Bash(*)", "Shell", "Shell(*)"}:
         add("SKILLS_BROAD_TOOLS", _node_line(tools))
@@ -408,6 +417,9 @@ def recommend(root, candidates, query, *, limit=3, byte_budget=16000):
             matches[rel] = name_matches[rel] | (terms & _query_terms(meta["description"]))
             row.update(bytes=meta["bytes"], matched_terms=len(matches[rel]),
                        decision="candidate" if matches[rel] else "no-query-match")
+            required = meta.get("required_query_term")
+            if required is not None and required not in terms:
+                row["decision"] = "scope-mismatch"
     for paths_with_name in names.values():
         if len(paths_with_name) > 1:
             for rel in paths_with_name:
