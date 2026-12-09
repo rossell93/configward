@@ -70,6 +70,34 @@ aliases of `C`; ordinary punctuation remains a word separator. This narrow
 rule is not language detection and does not infer versioned or abbreviated
 language names.
 
+### Optional explicit query scope
+
+A Skill author can declare one required lexical term in existing string-valued
+metadata. This is a ConfigWard recommender convention, not a native host rule:
+
+```yaml
+metadata:
+  configward-required-query-term: "MCP"
+```
+
+The term must contain 2–64 ASCII letters or digits and must not be a common
+function word excluded by the ranker. Matching is case-insensitive against
+whole query terms. A missing term yields `scope-mismatch` and prevents that
+candidate from being selected, even if its description shares other words
+with the query. A match does not bypass ordinary ranking, validation, count
+or byte limits. Invalid scope strings are reported as `SKILLS_QUERY_SCOPE`
+and withhold the candidate; non-string metadata retains the existing
+`SKILLS_METADATA` validation. The required term is not included in reports.
+Existing Skills without this field retain their previous behavior.
+
+For example, an opt-in MCP specialist can require `MCP` so that generic
+requests about JSON or price comparisons do not suggest it. This conservative
+rule can also omit relevant tasks that do not mention the required term.
+The caller must establish the task scope, permissions and relevant candidate
+set before recommending anything. The rule does not understand intent,
+negation, translation or native host discovery and must not grant authority.
+The bundled Skills have not been changed to opt into this convention.
+
 ## Boundaries
 
 The validator uses safe YAML parsing and node inspection, without constructing
