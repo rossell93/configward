@@ -47,6 +47,27 @@ dependency-light; preserve the explicit approval boundaries of write and
 runtime features. Do not execute discovered commands or print matched secret
 values. Explain any compatibility limitations. Avoid unrelated formatting changes.
 
+## Keep the public surface small
+
+ConfigWard 0.5.0 is an alpha with a deliberate three-area architecture:
+[Core, Workflow and Labs](docs/architecture.md). A new module, executable,
+provider adapter or user-facing option should not be the default response
+to a new request. For each proposed feature, explain:
+
+1. Which reproducible user problem is not solved by an existing tool.
+2. Why extending an existing module or guide is insufficient.
+3. Its expected input/output contract, failure behavior and privacy boundary.
+4. The smallest acceptance test and whether real user benefit was observed.
+
+Prefer removing redundant layers, improving error messages or simplifying a
+documented path before broadening the API. Keep the fifteen existing launcher
+names and public import paths compatible unless a separately reviewed migration
+with deprecation shims and regression tests has been accepted. Do not equate
+new commits, synthetic test counts or repository size with product improvement.
+Archive experimental ideas in a tracked issue rather than shipping an unused
+module. Preserve independently required checks and read/write boundaries:
+Doctor/Heal and Convert/Migrate have intentionally different authority.
+
 ## CI platforms and architecture
 
 The Tests workflow runs Python 3.11, 3.12 and 3.13 on Linux, Windows and

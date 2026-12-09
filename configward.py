@@ -323,14 +323,27 @@ TOOLS = {
     "benchmark": ("configward_benchmark", "Evaluate normalized findings on labeled cases"),
 }
 
+# Presentation groups only: the existing 15 tool names, import targets,
+# standalone commands and runtime behavior are intentionally unchanged.
+# This is a user-facing discovery map, not a feature-maturity certification.
+TOOL_GROUPS = {
+    "Core": ("scan", "doctor", "convert", "compare", "migrate", "risk", "skills"),
+    "Workflow": ("optimize", "workflow", "assist", "dashboard"),
+    "Labs": ("memory", "agents", "orchestrate", "benchmark"),
+}
+
+
 
 def main(argv=None):
     """Keep the original scanner CLI; opt into modules with an explicit prefix."""
     args = list(sys.argv[1:] if argv is None else argv)
     if args == ["--tools"]:
         print("ConfigWard " + __version__ + " tools:")
-        for name, (_, description) in TOOLS.items():
-            print(f"  {name:12} {description}")
+        for group, names in TOOL_GROUPS.items():
+            print(f"  {group}:")
+            for name in names:
+                _, description = TOOLS[name]
+                print(f"    {name:12} {description}")
         print("Usage: configward --tool NAME [tool arguments]")
         return 0
     if args[:1] == ["--tool"]:
