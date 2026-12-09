@@ -89,6 +89,11 @@ health. A Doctor repair remains a preview, not an applied change. Keep
 independent comparative evaluation under the existing
 [competitive study protocol](../bench/competitive-01/README.md).
 
+The [native routing acceptance evaluation](native-routing-evaluation.md)
+provides twelve fixed tool-selection and result-interpretation scenarios and
+an offline grader. It does not yet contain independent skill trials and does
+not change the installed workflow or hosted pilot.
+
 ## Requirements for repeating the connection and remaining gates
 
 - Use a separate test tenant and endpoint, not the existing public deployment.
