@@ -54,6 +54,11 @@ MAX_YAML_EVENTS = 8192
 MAX_REFERENCES = 256
 MAX_CANDIDATES = 64
 RECOMMEND_FORMAT = "configward-skill-recommendation-v1"
+# Small, fixed English/Spanish function-word list, including Skill boilerplate.
+COMMON_QUERY_TERMS = frozenset(
+    "a an and for in of on or the to use when with "
+    "al de del el en la las los o para por un una y".split()
+)
 # Deliberately limited Markdown link syntax, not a CommonMark parser.
 LINK = re.compile(r"\[[^\[\]\r\n]{0,512}\]\(([^()\s<>]{1,4096})\)")
 FENCE = re.compile(r"^[ \t]{0,3}(\x60{3,}|~{3,})(.*)$")
@@ -386,7 +391,7 @@ def recommend(root, candidates, query, *, limit=3, byte_budget=16000):
         import yaml
     except ImportError:
         raise RuntimeError("Install the optional skills extra in a reviewed environment.") from None
-    terms = _query_terms(query)
+    terms = _query_terms(query) - COMMON_QUERY_TERMS
     rows, names, matches, name_matches = {}, {}, {}, {}
     for rel, path in paths:
         meta = {}

@@ -158,6 +158,43 @@ class SkillsTests(unittest.TestCase):
                          {"pdf/SKILL.md": "selected", "other-pdf/SKILL.md": "no-new-query-terms",
                           "spreadsheet/SKILL.md": "selected", "irrelevant/SKILL.md": "no-query-match"})
 
+    def test_recommend_english_common_words_do_not_select_unrelated_skill(self):
+        pdf = self.write(skill(name="pdf", description="Create PDF report."), "pdf")
+        video = self.write(skill(name="video", description="Use when a task involves video editing."), "video")
+        candidates = [p.relative_to(self.root).as_posix() for p in (pdf, video)]
+        report = recommend(self.root, candidates, "Use a PDF for the report")
+        self.assertEqual(report["selected"], ["pdf/SKILL.md"])
+        self.assertEqual(report["distinct_query_terms"], 2)
+        self.assertEqual(report["covered_query_terms"], 2)
+        decisions = {r["path"]: r["decision"] for r in report["candidates"]}
+        self.assertEqual(decisions["video/SKILL.md"], "no-query-match")
+
+    def test_recommend_spanish_common_words_do_not_select_unrelated_skill(self):
+        pdf = self.write(skill(name="pdf", description="Crear PDF para informes."), "pdf")
+        video = self.write(skill(name="video", description="Una opción para editar vídeo."), "video")
+        candidates = [p.relative_to(self.root).as_posix() for p in (pdf, video)]
+        report = recommend(self.root, candidates, "Una herramienta para PDF")
+        self.assertEqual(report["selected"], ["pdf/SKILL.md"])
+        self.assertEqual(report["distinct_query_terms"], 2)
+        self.assertEqual(report["covered_query_terms"], 1)
+
+    def test_recommend_only_common_words_returns_valid_no_selection(self):
+        self.write(skill(description="Use when a task needs review."))
+        report = recommend(self.root, ["demo/SKILL.md"], "Use when a")
+        self.assertEqual(report["status"], "no-selection")
+        self.assertEqual(report["selected"], [])
+        self.assertEqual(report["distinct_query_terms"], 0)
+        self.assertEqual(report["covered_query_terms"], 0)
+        self.assertEqual(report["selected_bytes"], 0)
+
+    def test_recommend_preserves_technical_acronyms_and_unicode_normalization(self):
+        it = self.write(skill(name="it", description="IT support."), "it")
+        mcp = self.write(skill(name="mcp", description="MCP café."), "mcp")
+        candidates = [p.relative_to(self.root).as_posix() for p in (it, mcp)]
+        report = recommend(self.root, candidates, "IT y MCP cafe\u0301")
+        self.assertEqual(report["selected"], ["mcp/SKILL.md", "it/SKILL.md"])
+        self.assertEqual(report["covered_query_terms"], 3)
+
     def test_recommend_enforces_budget_and_selection_limit(self):
         large = self.write(skill(name="large", description="needle café", body="x" * 400), "large")
         small = self.write(skill(name="small", description="needle"), "small")
