@@ -141,6 +141,37 @@ automatically discover this local Codex or Claude Code installation. Use the
 installation or upload flow available in that account; providing instructions
 in a chat alone does not establish a persistent installation.
 
+### Verify what is actually active in a new ChatGPT conversation
+
+Different components have **different evidence requirements**. A saved
+private plugin release, a GitHub source update, a host's available Skills,
+a discovered MCP tool and personalized instructions are not one installation
+or one activation event. A private plugin release can also have a different
+version from this repository's reproducible source package.
+
+| Claim | Appropriate observation | What it does not prove |
+| --- | --- | --- |
+| A plugin is saved | Check the account's installed/owned plugin details and release version | Its Skill was selected or invoked in this conversation |
+| A ConfigWard Skill is available | Find the actual `configward` skill in this host's current Skills list, then read its instructions | A local engine or remote tool is enabled |
+| A ConfigWard Skill was used | Observe its instructions being loaded for the current relevant task | The Skill runs automatically in unrelated conversations |
+| A ConfigWard MCP tool works | Discover the exact tool and run a **repository-authored synthetic** sample; inspect its result and scope notice | Access to private files, commands or general-purpose remote analysis |
+| Python engine is installed | Inspect the actual selected CLI `--version` and `--tools` in the current environment | A development revision, full extras or native ChatGPT tool access |
+| Personalized instructions are set | Confirm the saved text in the host's settings | Skills or plugins are installed and selected automatically |
+
+For a fresh chat, ask the assistant to **check, not assume**: whether the
+current host exposes the Skill, any relevant ConfigWard MCP tools, their
+synthetic-only restrictions and project GitHub access. If the Skill is not
+exposed but project instructions and GitHub are accessible, continue with
+[AGENTS.md](../AGENTS.md), the [dated handoff](../HANDOFF.md) and supported
+host tools; do not claim native Skill invocation. Do not send project files,
+credentials or private transcripts to a synthetic-only remote pilot.
+
+Global chat instructions may make the requested **methodology** more
+consistent across conversations; they cannot force a Skill to load or grant
+tool permissions. Skill availability and invocation remain host-dependent.
+This checklist is an **observational procedure**, not a persistent startup
+daemon or guarantee of automatic activation.
+
 Publishing ConfigWard in the OpenAI plugin directory is a separate step with
 [packaging, validation and review requirements](https://developers.openai.com/plugins/deploy/submission).
 The [plugin distribution guide](plugin-distribution.md) describes the portable
