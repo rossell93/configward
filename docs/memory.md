@@ -45,7 +45,11 @@ configward-memory forget RECORD_ID
 ~~~
 
 List and search return titles and metadata, not note bodies.
-Search uses case-insensitive literal text matching across title and body.
+Search uses case-insensitive literal text matching across title and body,
+including canonically equivalent Unicode spellings (NFC). The same filter
+applies to context exports. Accents are not stripped; stored text, record
+IDs and original byte budgets are preserved. No existing database migration
+is required.
 Context exports a JSON document with full selected records, newest first,
 without changing or truncating them. It skips records that do not fit
 the byte budget, reports omitted records, and includes a notice that
