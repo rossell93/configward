@@ -15,14 +15,16 @@ SKILL = ROOT / "skills" / "reviewing-mcp-configurations" / "SKILL.md"
 
 
 class McpSpecialistTests(unittest.TestCase):
-    def text(self):
+    def text(self, data=None):
         self.assertTrue(SKILL.is_file(), "The separate MCP specialist Skill is missing")
-        data = SKILL.read_bytes()
+        data = SKILL.read_bytes() if data is None else data
         self.assertLess(len(data), 16_000)
-        return data.decode("utf-8")
+        return data.decode("utf-8").replace("\r\n", "\n")
 
     def test_metadata_gives_narrow_mcp_triggers(self):
         text = self.text()
+        crlf = SKILL.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+        self.assertEqual(text, self.text(crlf))
         parts = text.split("---\n", 2)
         self.assertEqual(len(parts), 3)
         self.assertEqual(parts[0], "")
