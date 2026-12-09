@@ -270,6 +270,32 @@ class SkillsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             recommend(self.root, ["linked/SKILL.md"], "needle")
 
+    def test_recommend_distinguishes_c_family_language_markers(self):
+        candidates = [
+            self.write(skill(name="c-language", description="C programming."), "c-language"),
+            self.write(skill(name="cpp", description="C++ programming."), "cpp"),
+            self.write(skill(name="csharp", description="C# programming."), "csharp"),
+        ]
+        paths = [p.relative_to(self.root).as_posix() for p in candidates]
+        for query, wanted in (
+            ("C", {"c-language/SKILL.md"}),
+            ("C++", {"cpp/SKILL.md"}),
+            ("C#", {"csharp/SKILL.md"}),
+            ("C++ y C#", {"cpp/SKILL.md", "csharp/SKILL.md"}),
+        ):
+            with self.subTest(query=query):
+                result = recommend(self.root, paths, query)
+                self.assertEqual(set(result["selected"]), wanted)
+                self.assertEqual(result["covered_query_terms"], len(wanted))
+
+    def test_recommend_normal_punctuation_remains_a_separator(self):
+        pdf = self.write(skill(name="pdf", description="PDF documents."), "pdf")
+        sheet = self.write(skill(name="spreadsheet", description="Spreadsheet data."), "spreadsheet")
+        paths = [p.relative_to(self.root).as_posix() for p in (pdf, sheet)]
+        for query in ("PDF, spreadsheet.", "(PDF); spreadsheet!", "PDF # spreadsheet"):
+            with self.subTest(query=query):
+                self.assertEqual(set(recommend(self.root, paths, query)["selected"]), set(paths))
+
     def test_redaction_and_exit_codes(self):
         synthetic = "ghp_" + "Z" * 30
         path = self.write(skill(body=synthetic))
