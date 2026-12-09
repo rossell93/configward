@@ -5,11 +5,11 @@ import hashlib
 import json
 import math
 from pathlib import Path
-import stat
 import sys
 
 from configward import _check_json_depth, _unique_json_object, _reject_json_constant
 import configward_memory as memory
+import configward_quality_gate as gate
 
 
 REPORT_FORMAT = "configward-token-pack-report-v1"
@@ -29,14 +29,10 @@ def _read_local(path, maximum, *, absolute=False):
     selected = Path(path)
     if absolute and not selected.is_absolute():
         raise memory.StoreError("Select an absolute path to a reviewed local tokenizer JSON.")
-    info = selected.lstat()
-    if not stat.S_ISREG(info.st_mode) or memory._linklike(info) or info.st_nlink != 1:
-        raise memory.StoreError("Expected an explicitly selected regular, nonlinked file.")
-    with selected.open("rb") as stream:
-        raw = stream.read(maximum + 1)
-    if len(raw) > maximum:
-        raise memory.StoreError("Selected file exceeds its byte limit.")
-    return raw
+    try:
+        return gate._read(selected, maximum)
+    except gate.GateError:
+        raise memory.StoreError("Selected file is linked, nonregular, oversized or changed during reading.") from None
 
 
 def _read_context(path):
