@@ -45,6 +45,14 @@ class FreeAiApiExampleTests(unittest.TestCase):
         for secret in (*self.env.values(), "PRIVATE SYNTHETIC PROMPT"):
             self.assertNotIn(secret, dumped)
 
+    def test_preview_names_the_first_actually_configured_provider(self):
+        only_openrouter = demo.preview("Synthetic", environ={
+            "OPENROUTER_API_KEY": "synthetic-openrouter-key",
+        })
+        self.assertEqual(only_openrouter["default_provider"], "openrouter")
+        self.assertEqual(only_openrouter["available_providers"], ["openrouter"])
+        self.assertIsNone(demo.preview("Synthetic", environ={})["default_provider"])
+
     def test_execute_needs_explicit_consent(self):
         with self.assertRaises(demo.ApiDemoError), patch(
             "urllib.request.urlopen", side_effect=AssertionError("network used")
@@ -74,6 +82,7 @@ class FreeAiApiExampleTests(unittest.TestCase):
         self.assertIn("synthetic-groq-key", request.get_header("Authorization"))
         posted = json.loads(request.data)
         self.assertEqual(posted["model"], "openai/gpt-oss-120b")
+        self.assertEqual(posted["max_completion_tokens"], demo.MAX_COMPLETION_TOKENS)
         self.assertEqual(posted["messages"], [{"role": "user", "content": "Synthetic prompt"}])
         self.assertGreater(timeout, 0)
 
