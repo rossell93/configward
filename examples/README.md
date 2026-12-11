@@ -51,3 +51,12 @@ See [comparison scope and exit codes](../docs/compare.md).
 Try editing a **copy** of one fragment to give a server a numeric command or an array containing a non-string argument. Run the checker again and compare the findings. Never include a real credential in an example.
 
 The same portable subset can be tried in the [browser converter](https://rossell93.github.io/configward/#converter). Questions and reproducible feedback are welcome in [GitHub Issues](https://github.com/rossell93/configward/issues/1).
+
+
+## Optional free AI API demonstration
+
+The [opt-in free API example](free-ai-api.md) shows a small Groq/OpenRouter
+request with disabled-by-default networking and explicit cross-provider
+fallback. It is **separate** from ConfigWard's Router and supervised Runtime,
+makes no API call without \`--execute\`, and has synthetic no-network tests.
+No credentials or real business/customer information belong in the repository.
