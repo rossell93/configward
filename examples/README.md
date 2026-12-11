@@ -58,5 +58,5 @@ The same portable subset can be tried in the [browser converter](https://rossell
 The [opt-in free API example](free-ai-api.md) shows a small Groq/OpenRouter
 request with disabled-by-default networking and explicit cross-provider
 fallback. It is **separate** from ConfigWard's Router and supervised Runtime,
-makes no API call without \`--execute\`, and has synthetic no-network tests.
+makes no API call without `--execute`, and has synthetic no-network tests.
 No credentials or real business/customer information belong in the repository.
