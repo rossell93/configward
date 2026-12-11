@@ -10,8 +10,8 @@ Reviewed public example routes (snapshot: 2026-12-11):
 
 | Priority | Provider | Model ID | Environment key |
 | --- | --- | --- | --- |
-| 1 | [Groq](https://console.groq.com/docs/rate-limits) | \`openai/gpt-oss-120b\` | \`GROQ_API_KEY\` |
-| 2 | [OpenRouter](https://openrouter.ai/collections/free-models) | \`google/gemma-4-31b-it:free\` | \`OPENROUTER_API_KEY\` |
+| 1 | [Groq](https://console.groq.com/docs/rate-limits) | `openai/gpt-oss-120b` | `GROQ_API_KEY` |
+| 2 | [OpenRouter](https://openrouter.ai/collections/free-models) | `google/gemma-4-31b-it:free` | `OPENROUTER_API_KEY` |
 
 The repository [awesome-free-ai-apis](https://github.com/RitOnchain/awesome-free-ai-apis)
 is a discovery/reference source; **no executable source is copied from it**.
@@ -25,7 +25,7 @@ terms *before* enabling a live call.
 
 Requires Python 3.11+ and **no third-party dependencies**.
 
-\`\`\`sh
+```sh
 # Default: preview only, no network and no API keys needed.
 python examples/free_ai_api.py "Reply with a short greeting"
 
@@ -41,7 +41,7 @@ python examples/free_ai_api.py "A harmless synthetic test" --execute
 # Separate permission to send the same text to the second provider
 # after HTTP 429, 5xx, or a network failure:
 python examples/free_ai_api.py "A harmless synthetic test" --execute --allow-fallback
-\`\`\`
+```
 
 With a key for only one provider, no cross-provider fallback can happen.
 The script makes at most **one call per configured provider**, uses a
@@ -59,17 +59,17 @@ account configuration. Free API access does **not** make a service private.
 
 ## Verify with synthetic tests
 
-\`\`\`sh
+```sh
 python -B -m unittest -v tests.test_free_ai_api_example
-\`\`\`
+```
 
 Tests inject fake transports and do not call providers. Live requests and
 real quotas have **not** been validated by these tests.
 
 ## Why this is not wired into the main Runtime
 
-The existing ConfigWard Router supports specifically the \`codex\` and
-\`claude\` advisory CLI profiles. Its explicit approval and no-fallback
+The existing ConfigWard Router supports specifically the `codex` and
+`claude` advisory CLI profiles. Its explicit approval and no-fallback
 boundaries must be preserved. Silently mapping REST APIs onto those profiles,
 or replacing the Runtime's approved subprocess contract, would misrepresent
 what was tested. The isolated demo lets us validate request/response behavior
