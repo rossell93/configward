@@ -79,11 +79,12 @@ def preview(prompt, *, environ=None):
     """Return redacted, read-only preparation metadata; never call an API."""
     size = _prompt_bytes(prompt)
     env = os.environ if environ is None else environ
+    available = [p.name for p, _ in _available(env)]
     return {
         "status": "preview",
         "prompt_bytes": size,
-        "available_providers": [p.name for p, _ in _available(env)],
-        "default_provider": "groq",
+        "available_providers": available,
+        "default_provider": available[0] if available else None,
         "notice": ("No request made. Execute only after checking vendor terms, "
                    "data-handling rules and account billing. Fallback to another "
                    "vendor is disabled unless separately approved."),
@@ -94,7 +95,7 @@ def _one_call(provider, prompt, key, *, urlopen):
     body = json.dumps({
         "model": provider.model,
         "messages": [{"role": "user", "content": prompt}],
-        "max_tokens": MAX_COMPLETION_TOKENS,
+        "max_completion_tokens": MAX_COMPLETION_TOKENS,
     }, ensure_ascii=False).encode("utf-8")
     request = urllib.request.Request(
         provider.endpoint, data=body, method="POST",
