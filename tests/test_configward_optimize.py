@@ -1,6 +1,7 @@
 import contextlib
 import io
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -196,6 +197,52 @@ class OptimizeTests(unittest.TestCase):
         self.assertEqual(report["summary"]["files_reviewed"], 0)
         with self.assertRaises(ValueError):
             review(link)
+
+    def test_replaced_instruction_is_not_counted_as_reviewed(self):
+        selected = self.write("AGENTS.md", PARAGRAPH)
+        stable = self.write("CLAUDE.md", "Stable instructions.\n")
+        replacement = self.write("replacement.txt", "Synthetic replacement.\n")
+        original_path_open, original_os_open = Path.open, os.open
+
+        def replace_before_open(path):
+            if isinstance(path, (str, os.PathLike)) and Path(path) == selected and replacement.exists():
+                os.replace(replacement, selected)
+
+        def path_open(path, *args, **kwargs):
+            replace_before_open(path)
+            return original_path_open(path, *args, **kwargs)
+
+        def os_open(path, *args, **kwargs):
+            replace_before_open(path)
+            return original_os_open(path, *args, **kwargs)
+
+        # Force the actual filesystem replacement between inspection and open;
+        # the file reader, report generation and CLI remain real.
+        with patch.object(Path, "open", path_open), patch("os.open", os_open):
+            code, raw = self.cli([str(self.root), "--json"])
+        report = json.loads(raw)
+        self.assertEqual(code, 2)
+        self.assertFalse(report["coverage_complete"])
+        self.assertIn({"path": "AGENTS.md", "reason": "read_error"}, report["incomplete"])
+        self.assertEqual([row["path"] for row in report["files"]], ["CLAUDE.md"])
+        self.assertEqual(report["summary"]["bytes"], len(stable.read_bytes()))
+        self.assertEqual(selected.read_text(), "Synthetic replacement.\n")
+
+    def test_hardlinked_instruction_is_not_read(self):
+        private = self.write("private.txt", PARAGRAPH)
+        selected = self.root / "AGENTS.md"
+        try:
+            os.link(private, selected)
+        except (OSError, NotImplementedError):
+            self.skipTest("Hard links unavailable")
+        before = private.read_bytes()
+        code, raw = self.cli([str(self.root), "--json"])
+        report = json.loads(raw)
+        self.assertEqual(code, 2)
+        self.assertFalse(report["coverage_complete"])
+        self.assertEqual(report["summary"]["files_reviewed"], 0)
+        self.assertIn({"path": "AGENTS.md", "reason": "link_or_nonregular_file"}, report["incomplete"])
+        self.assertEqual(private.read_bytes(), before)
 
     def test_report_contains_no_instruction_content_and_no_writes(self):
         private = PARAGRAPH + " Confidential synthetic marker."
