@@ -72,7 +72,15 @@ coverage, real agent utility, or complete authorization auditing.
 
 - **Doctor vs Heal:** diagnostics are read-only; Heal proposes a separate
   authorized copy. Combining these without maintaining the approval boundary
-  would be a regression.
+  would be a regression. Both already reused the bounded comma detector,
+  but independently reconstructed candidate text and calculated line/column
+  coordinates. They now reuse the same private text helper, which requires
+  strictly increasing in-range comma offsets. A duplicated detected offset
+  previously produced a duplicate Doctor edit, and an out-of-range offset
+  could raise an unhandled Heal `IndexError` in an injected-detector regression.
+  The shared helper fails closed in both previews; valid BOM/CRLF/Unicode
+  coordinates and exact candidate bytes remain equivalent. Heal still owns
+  risk review, approval binding, byte invariants and new-copy publication.
 - **Convert vs Compare vs Migrate:** the first translates a portable subset,
   the second reports drift and incomplete coverage, and the third prepares a
   reviewed migration. Assess shared parsing helpers, but do not merge their

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Share one guarded trailing-comma candidate and character-coordinate helper across Doctor and Self-Healing. Reject malformed or duplicate internal offsets before offering a repair, preserving valid BOM/CRLF/Unicode reports, exact candidate bytes and approval-bound new-copy policy.
+
 - Prepare the skill 1.0.0 promotion and portable plugin 0.2.0, with workflow content unchanged from the reviewed RC1. Record RC1 CI, host discovery and representative local acceptance evidence, including the two final local permission/missing-input exercises. Finalize only after the promoted package and revision pass verification. No independent agent comparison or public publication is claimed.
 
 - Prepare skill 1.0.0-rc.1 and portable plugin 0.1.9: consolidate repeated workflow, mode, tool, evidence and recovery instructions into a compact entry point with conditional references and a unified set of acceptance scenarios. Preserve mandatory host checks, exact output and authorization boundaries, existing optional CLI commands and the five-resource install contract. This is a release candidate, not a claim of stable or independently measured agent performance.

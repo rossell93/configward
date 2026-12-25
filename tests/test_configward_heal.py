@@ -11,6 +11,7 @@ import unittest
 from unittest.mock import patch
 
 import configward as core
+import configward_doctor as doctor
 import configward_heal as heal
 import configward_quality_gate as gate
 
@@ -42,6 +43,43 @@ class SelfHealingTests(unittest.TestCase):
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             code = heal.main(args)
         return code, out.getvalue(), err.getvalue()
+
+    def test_doctor_and_heal_agree_on_exact_crlf_unicode_coordinates(self):
+        raw = heal.BOM + RAW.encode("utf-8")
+        self.source.write_bytes(raw)
+        plan = doctor.diagnose(self.source)["repair_plans"][0]
+        preview = self.preview()
+        self.assertEqual(preview["edits"], [
+            {"line": edit["line"], "column": edit["column"]}
+            for edit in plan["edits"]
+        ])
+        self.assertEqual(preview["candidate_sha256"],
+                         hashlib.sha256(heal.BOM + FIXED.encode("utf-8")).hexdigest())
+        self.assertTrue(all(edit["remove"] == "," and edit["replacement"] == ""
+                            for edit in plan["edits"]))
+        self.assertEqual(self.source.read_bytes(), raw)
+        self.assertFalse(self.target.exists())
+
+    def test_duplicate_detected_coordinates_fail_closed_in_both_previews(self):
+        offsets = doctor._trailing_comma_offsets(RAW)
+        duplicate = (offsets[0],) + offsets
+        with patch.object(doctor, "_trailing_comma_offsets", return_value=duplicate):
+            self.assertEqual(doctor.diagnose(self.source)["repair_plans"], [])
+            with self.assertRaises(heal.RepairError):
+                self.preview()
+        self.assertEqual(self.source.read_bytes(), RAW.encode("utf-8"))
+        self.assertFalse(self.target.exists())
+
+    def test_invalid_detected_coordinates_fail_closed_in_both_previews(self):
+        offsets = doctor._trailing_comma_offsets(RAW)
+        for invalid in ((-1,) + offsets, (len(RAW),), tuple(reversed(offsets))):
+            with self.subTest(invalid=invalid), patch.object(
+                    doctor, "_trailing_comma_offsets", return_value=invalid):
+                self.assertEqual(doctor.diagnose(self.source)["repair_plans"], [])
+                with self.assertRaises(heal.RepairError):
+                    self.preview()
+        self.assertEqual(self.source.read_bytes(), RAW.encode("utf-8"))
+        self.assertFalse(self.target.exists())
 
     def test_preview_is_stable_and_discloses_no_configuration_values(self):
         before = self.source.read_bytes()

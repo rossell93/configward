@@ -95,6 +95,29 @@ def _trailing_comma_offsets(raw):
     return tuple(offsets) if not in_string else ()
 
 
+def _apply_comma_offsets(raw, offsets):
+    """Apply distinct ordered comma offsets and return character coordinates.
+
+    This is only a text operation. Its callers retain separate candidate
+    parsing, risk, approval and publication policies.
+    """
+    chunks = []
+    previous = 0
+    for offset in offsets:
+        if (type(offset) is not int or not previous <= offset < len(raw)
+                or raw[offset] != ","):
+            raise ValueError("Invalid repair coordinates.")
+        chunks.append(raw[previous:offset])
+        previous = offset + 1
+    chunks.append(raw[previous:])
+    newlines = [-1] + [i for i, char in enumerate(raw) if char == "\n"]
+    coordinates = []
+    for offset in offsets:
+        line = bisect_right(newlines, offset)
+        coordinates.append((line, offset - newlines[line - 1]))
+    return "".join(chunks), coordinates
+
+
 def _repair_plan(inspection):
     """Return coordinates only, never raw input, values, or a full-file diff."""
     raw = inspection.content
@@ -106,24 +129,17 @@ def _repair_plan(inspection):
     offsets = _trailing_comma_offsets(raw)
     if not offsets:
         return None
-    chunks = []
-    previous = 0
-    for offset in offsets:
-        chunks.append(raw[previous:offset])
-        previous = offset + 1
-    chunks.append(raw[previous:])
-    candidate = "".join(chunks)
+    try:
+        candidate, coordinates = _apply_comma_offsets(raw, offsets)
+    except ValueError:
+        return None
     remaining = _inspect_content(candidate, PurePosixPath(inspection.path).name,
                                  inspection.kind, inspection.path)
     remaining_codes = {f.code for f in remaining}
     if remaining_codes & {"SYNTAX", "JSON_DUPLICATE_KEY", "OBJECT", "SECRET"}:
         return None
-    newlines = [-1] + [i for i, char in enumerate(raw) if char == "\n"]
-    edits = []
-    for offset in offsets:
-        line = bisect_right(newlines, offset)
-        edits.append({"line": line, "column": offset - newlines[line - 1],
-                      "remove": ",", "replacement": ""})
+    edits = [{"line": line, "column": column, "remove": ",", "replacement": ""}
+             for line, column in coordinates]
     return {
         "path": inspection.path,
         "operation": "remove_trailing_commas",
