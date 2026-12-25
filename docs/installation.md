@@ -12,8 +12,10 @@ This checkout prepares **0.5.0 (alpha)**. It includes fifteen unified commands
 and the advanced modules listed in the [tool reference](tools.md). The
 repository's documented release history records [0.4.0 on PyPI](https://pypi.org/project/rossellforge-configward/0.4.0/)
 and its [publication run](https://github.com/rossell93/configward/actions/runs/47582668535).
-That record is separate from the prepared checkout and does not establish a
-0.5.0 publication. See the [changelog](../CHANGELOG.md) for the version history.
+That historical record is separate from a 0.5.0 publication. Consult the current
+[GitHub releases](https://github.com/rossell93/configward/releases) and [PyPI
+release history](https://pypi.org/project/rossellforge-configward/#history)
+independently. See the [changelog](../CHANGELOG.md) for feature history.
 
 Use a reviewed checkout or its validated CI wheel to try the prepared code.
 Record the Git revision or artifact digest: a version string alone does not
@@ -62,8 +64,11 @@ configward .
 ~~~
 
 An unpinned command selects the version available at installation time. It does
-not select the development checkout. For the recorded 0.4.0 release, pin the
-version explicitly:
+not select the development checkout. Once 0.5.0 is listed on PyPI, pin it with
+`python -m pip install rossellforge-configward==0.5.0` and use
+`python -m pip install "rossellforge-configward[skills]==0.5.0"` for the optional
+skills extra. Until then use the recorded 0.4.0 release or the reviewed source
+installation above. To pin 0.4.0 explicitly:
 
 ~~~sh
 python -m pip install rossellforge-configward==0.4.0
