@@ -90,6 +90,37 @@ class MemoryTests(unittest.TestCase):
         self.assertNotIn("body", result["records"][0])
         self.assertEqual(memory.list_records(self.project, query="' OR 1=1 --")["matched"], 0)
 
+    def test_literal_search_matches_canonically_equivalent_accents(self):
+        decomposed = self.add(title="CONFIGURACIO\u0301N", body="First decision.")
+        composed = self.add(title="Second decision", body="Configuración revisada.")
+        plain = self.add(title="Configuracion", body="Unaccented spelling.")
+        memory.add(self.other, "decision", "Configuración", "Other project.")
+        for query in ("configuración", "configuracio\u0301n"):
+            with self.subTest(query=query):
+                code, output, errors = self.cli(["search", query, "--kind", "decision"])
+                self.assertEqual((code, errors), (0, ""))
+                records = json.loads(output)["records"]
+                self.assertEqual({row["id"] for row in records}, {decomposed, composed})
+                self.assertTrue(all("body" not in row for row in records))
+        self.assertEqual([row["id"] for row in memory.list_records(
+            self.project, query="configuracion")["records"]], [plain])
+
+    def test_context_search_preserves_original_text_and_rereads_replacement(self):
+        title = "Decisio\u0301n"
+        body = "Conservar la configuracio\u0301n revisada."
+        record_id = self.add(title=title, body=body)
+        original = memory.show(self.project, record_id)
+        database, exists = memory._store_path(self.project)
+        self.assertTrue(exists)
+        before = database.read_bytes()
+        code, output, errors = self.cli(["context", "--query", "configuración"])
+        self.assertEqual((code, errors), (0, ""))
+        self.assertEqual(json.loads(output)["records"], [original])
+        self.assertEqual(memory.show(self.project, record_id), original)
+        self.assertEqual(database.read_bytes(), before)
+        memory.replace(self.project, record_id, "decision", title, "New decision.")
+        self.assertEqual(memory.context(self.project, query="configuración")["records"], [])
+
     def test_replace_preserves_identity_and_creation_time(self):
         record_id = self.add()
         initial = memory.show(self.project, record_id)
