@@ -1,0 +1,155 @@
+{
+  "version": "0.5.0",
+  "python": "3.12.16",
+  "platform": "Linux x86_64",
+  "goal": "Prepare a reviewed migration preview, not a general audit",
+  "summary": {
+    "baseline": {
+      "commands": 3,
+      "samples": 10,
+      "median_ms": 244.466,
+      "min_ms": 219.899,
+      "max_ms": 309.862
+    },
+    "direct": {
+      "commands": 1,
+      "samples": 10,
+      "median_ms": 97.972,
+      "min_ms": 73.318,
+      "max_ms": 120.737
+    }
+  },
+  "observations": [
+    {
+      "pair": 1,
+      "route": "baseline",
+      "commands": 3,
+      "elapsed_ms": 309.862
+    },
+    {
+      "pair": 1,
+      "route": "direct",
+      "commands": 1,
+      "elapsed_ms": 99.873
+    },
+    {
+      "pair": 2,
+      "route": "direct",
+      "commands": 1,
+      "elapsed_ms": 107.733
+    },
+    {
+      "pair": 2,
+      "route": "baseline",
+      "commands": 3,
+      "elapsed_ms": 265.127
+    },
+    {
+      "pair": 3,
+      "route": "baseline",
+      "commands": 3,
+      "elapsed_ms": 219.899
+    },
+    {
+      "pair": 3,
+      "route": "direct",
+      "commands": 1,
+      "elapsed_ms": 88.503
+    },
+    {
+      "pair": 4,
+      "route": "direct",
+      "commands": 1,
+      "elapsed_ms": 90.716
+    },
+    {
+      "pair": 4,
+      "route": "baseline",
+      "commands": 3,
+      "elapsed_ms": 235.39
+    },
+    {
+      "pair": 5,
+      "route": "baseline",
+      "commands": 3,
+      "elapsed_ms": 253.542
+    },
+    {
+      "pair": 5,
+      "route": "direct",
+      "commands": 1,
+      "elapsed_ms": 114.42
+    },
+    {
+      "pair": 6,
+      "route": "direct",
+      "commands": 1,
+      "elapsed_ms": 120.737
+    },
+    {
+      "pair": 6,
+      "route": "baseline",
+      "commands": 3,
+      "elapsed_ms": 222.197
+    },
+    {
+      "pair": 7,
+      "route": "baseline",
+      "commands": 3,
+      "elapsed_ms": 225.092
+    },
+    {
+      "pair": 7,
+      "route": "direct",
+      "commands": 1,
+      "elapsed_ms": 82.327
+    },
+    {
+      "pair": 8,
+      "route": "direct",
+      "commands": 1,
+      "elapsed_ms": 73.318
+    },
+    {
+      "pair": 8,
+      "route": "baseline",
+      "commands": 3,
+      "elapsed_ms": 233.498
+    },
+    {
+      "pair": 9,
+      "route": "baseline",
+      "commands": 3,
+      "elapsed_ms": 267.505
+    },
+    {
+      "pair": 9,
+      "route": "direct",
+      "commands": 1,
+      "elapsed_ms": 96.072
+    },
+    {
+      "pair": 10,
+      "route": "direct",
+      "commands": 1,
+      "elapsed_ms": 110.315
+    },
+    {
+      "pair": 10,
+      "route": "baseline",
+      "commands": 3,
+      "elapsed_ms": 286.811
+    }
+  ],
+  "identical_preview_reports": 20,
+  "unsupported_compare_exit": 2,
+  "unsupported_preview_exit": 2,
+  "originals_preserved": true,
+  "no_output_created": true,
+  "preview_verification": {
+    "reference_matches": 2,
+    "full_toml_values_preserved_except_changes": true,
+    "configuration_findings": 0
+  },
+  "limits": "Synthetic project-authored fixture; local subprocess elapsed time only. No human decision time, agent or provider tests, or cross-tool speed claim. Compare alone is still the correct read-only route."
+}

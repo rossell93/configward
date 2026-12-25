@@ -139,9 +139,14 @@ a public command, a new module, or an external dependency.
 
 ## Next bounded audits (no unverified deletion)
 
-- **Core usability:** test one safe Claude/Codex comparison and one
-  unsupported-format refusal against actual supported-version fixtures.
-  Check whether one guided entry path removes a confusing step.
+- **Core usability:** a [local synthetic paired pilot](../bench/core-ux-01/README.md)
+  on the 0.5.0 GitHub release compared three CLI invocations (scan, compare,
+  preview) with the direct migration preview. Twenty identical preview
+  reports, unchanged originals, preserved target-only settings and exit-2
+  refusal of an unsupported selected option support the direct route for
+  this explicit migration goal. It does not replace separate diagnosis or
+  review-only tasks, or measure human or agent performance. Continue with
+  independent first-run feedback and separately evaluate other Core goals.
 - **Read/copy interface duplication:** compare Doctor/Heal and
   Convert/Migrate outputs for consistent safety messages and explicit
   approval requirements; do not unify their write authority.
