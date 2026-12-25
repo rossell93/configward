@@ -1,0 +1,182 @@
+"""Synthetic coverage cases; never follow file links or contact MCP servers."""
+import contextlib
+import io
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import configward as core
+import configward_risk as risk
+
+
+class CoverageTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+
+    def write(self, name, content):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+        return path
+
+    def cli(self, *args, tool=core.main):
+        output, error = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(error):
+            try:
+                code = tool(list(args))
+            except SystemExit as exc:
+                self.fail(f"Unexpected argument failure {exc.code}: {error.getvalue()}")
+        return code, output.getvalue()
+
+    def covered(self, *args):
+        code, raw = self.cli(str(self.root), "--require-coverage", "--json", *args)
+        return code, json.loads(raw)
+
+    def test_empty_legacy_unchanged_but_required_coverage_fails(self):
+        code, raw = self.cli(str(self.root), "--strict", "--json")
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(raw), {"version": core.__version__, "files_checked": 0, "findings": []})
+        code, report = self.covered()
+        self.assertEqual(code, 2)
+        self.assertFalse(report["coverage_complete"])
+        self.assertEqual(report["incomplete"], [{"path": ".", "reason": "no_supported_files"}])
+
+    def test_supported_scope_and_ignored_dependencies_preserve_success(self):
+        self.write("AGENTS.md", "synthetic instructions")
+        self.write("not-supported.cfg", "anything")
+        self.write("node_modules/demo/mcp.json", "invalid")
+        code, report = self.covered("--strict")
+        self.assertEqual(code, 0)
+        self.assertTrue(report["coverage_complete"])
+        self.assertEqual(report["files_checked"], 1)
+        self.assertEqual(report["coverage"], {"files_checked": 1, "files_read": 1})
+        self.assertEqual(report["incomplete"], [])
+
+    def test_linked_supported_file_not_silently_green(self):
+        self.write("AGENTS.md", "synthetic instructions")
+        target = self.write("private-fixture.txt", "do not read linked bytes")
+        try:
+            (self.root / "mcp.json").symlink_to(target)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlinks unavailable")
+        code, report = self.covered()
+        self.assertEqual(code, 2)
+        self.assertFalse(report["coverage_complete"])
+        self.assertEqual(report["incomplete"], [{"path": "mcp.json", "reason": "linked_or_nonregular_file"}])
+        self.assertNotIn("do not read linked bytes", json.dumps(report))
+        self.assertEqual(self.cli(str(self.root), "--strict", "--json")[0], 0)
+
+    def test_risk_existing_gate_detects_omitted_supported_file(self):
+        self.write("AGENTS.md", "synthetic instructions")
+        target = self.write("source.txt", "{}")
+        try:
+            (self.root / "mcp.json").symlink_to(target)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlinks unavailable")
+        report = risk.review(self.root)
+        self.assertFalse(report["coverage_complete"])
+        self.assertEqual(report["incomplete"], [{"path": "mcp.json", "reason": "linked_or_nonregular_file"}])
+        self.assertEqual(self.cli(str(self.root), "--json", "--fail-on", "none", tool=risk.main)[0], 2)
+
+    def test_linked_directory_not_followed_and_reported(self):
+        self.write("AGENTS.md", "synthetic instructions")
+        with tempfile.TemporaryDirectory() as external:
+            (Path(external) / "mcp.json").write_text("not JSON", encoding="utf-8")
+            try:
+                (self.root / "linked").symlink_to(external, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks unavailable")
+            code, report = self.covered()
+            self.assertEqual(code, 2)
+            self.assertEqual(report["files_checked"], 1)
+            self.assertEqual(report["incomplete"], [{"path": "linked", "reason": "linked_directory"}])
+            self.assertEqual(report["findings"], [])
+            self.assertFalse(risk.review(self.root)["coverage_complete"])
+
+    def test_directory_walk_error_visible_without_absolute_path(self):
+        self.write("AGENTS.md", "synthetic instructions")
+        real_walk = os.walk
+        def walk_with_error(root, *args, **kwargs):
+            yield from real_walk(root, *args, **kwargs)
+            callback = kwargs.get("onerror")
+            if callback:
+                callback(PermissionError(13, "synthetic inaccessible directory", str(self.root / "unreadable")))
+        with patch("configward.os.walk", side_effect=walk_with_error):
+            code, report = self.covered()
+            risk_report = risk.review(self.root)
+        self.assertEqual(code, 2)
+        self.assertEqual(report["incomplete"], [{"path": "unreadable", "reason": "directory_read_error"}])
+        self.assertFalse(risk_report["coverage_complete"])
+        self.assertNotIn(str(self.root), json.dumps(report))
+        self.assertNotIn("synthetic inaccessible directory", json.dumps(report))
+
+    def test_unreadable_or_oversized_is_incomplete_not_green(self):
+        self.write("AGENTS.md", "ok")
+        self.write("CLAUDE.md", "x" * (core.LIMIT + 1))
+        (self.root / "mcp.json").write_bytes(b"\xff")
+        code, report = self.covered()
+        self.assertEqual(code, 2)
+        self.assertEqual(report["coverage"], {"files_checked": 3, "files_read": 1})
+        self.assertEqual(report["incomplete"], [
+            {"path": "CLAUDE.md", "reason": "size_limit"},
+            {"path": "mcp.json", "reason": "unreadable_file"},
+        ])
+        self.assertEqual([f["code"] for f in report["findings"]], ["SIZE", "READ"])
+
+    def test_syntax_error_is_finding_not_coverage_failure(self):
+        self.write("mcp.json", "{")
+        code, report = self.covered()
+        self.assertEqual(code, 1)
+        self.assertTrue(report["coverage_complete"])
+        self.assertEqual(report["findings"][0]["code"], "SYNTAX")
+
+    def test_sarif_and_text_report_coverage_only_when_requested(self):
+        code, raw = self.cli(str(self.root), "--sarif", "--require-coverage")
+        self.assertEqual(code, 2)
+        props = json.loads(raw)["runs"][0]["properties"]
+        self.assertFalse(props["coverage_complete"])
+        self.assertEqual(props["incomplete"], [{"path": ".", "reason": "no_supported_files"}])
+        code, raw = self.cli(str(self.root), "--require-coverage")
+        self.assertEqual(code, 2)
+        self.assertIn("Coverage incomplete", raw)
+        self.assertNotIn("properties", json.loads(self.cli(str(self.root), "--sarif")[1])["runs"][0])
+
+    def test_alias_and_direct_file_remain_compatible(self):
+        path = self.write("mcp.json", '{"mcpServers":{}}')
+        args = [str(path), "--require-coverage", "--json", "--strict"]
+        direct = self.cli(*args)
+        routed = self.cli("--tool", "scan", *args)
+        self.assertEqual(direct, routed)
+        self.assertEqual(direct[0], 0)
+
+    def test_supported_filename_used_as_directory_is_not_silently_green(self):
+        self.write("AGENTS.md", "synthetic instructions")
+        (self.root / "mcp.json").mkdir()
+        code, report = self.covered()
+        self.assertEqual(code, 2)
+        self.assertEqual(report["incomplete"], [{"path": "mcp.json", "reason": "linked_or_nonregular_file"}])
+        self.assertFalse(risk.review(self.root)["coverage_complete"])
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "FIFO unavailable")
+    def test_nonregular_supported_leaf_never_opened(self):
+        self.write("AGENTS.md", "synthetic instructions")
+        path = self.root / "mcp.json"
+        os.mkfifo(path)
+        real_open = os.open
+        def guard(file, *args, **kwargs):
+            if Path(file) == path:
+                self.fail("FIFO must not be opened")
+            return real_open(file, *args, **kwargs)
+        with patch("configward.os.open", side_effect=guard):
+            code, report = self.covered()
+        self.assertEqual(code, 2)
+        self.assertEqual(report["incomplete"], [{"path": "mcp.json", "reason": "linked_or_nonregular_file"}])
+
+
+if __name__ == "__main__":
+    unittest.main()

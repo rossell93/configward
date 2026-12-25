@@ -157,9 +157,44 @@ def _configuration_kind(path):
     return None
 
 
-def _walk_files(root):
-    for folder, dirs, names in os.walk(root, followlinks=False):
-        dirs[:] = sorted(d for d in dirs if d not in SKIP and not (Path(folder) / d).is_symlink())
+def _walk_files(root, *, incomplete=None):
+    def report_error(exc):
+        # Do not expose the raw exception or an absolute path in reports.
+        try:
+            relative = Path(exc.filename).relative_to(root).as_posix()
+        except (TypeError, ValueError):
+            relative = "."
+        incomplete.append({"path": relative, "reason": "directory_read_error"})
+
+    onerror = report_error if incomplete is not None else None
+    for folder, dirs, names in os.walk(root, followlinks=False, onerror=onerror):
+        if incomplete is None:
+            # Keep the existing discovery behavior for legacy callers.
+            dirs[:] = sorted(d for d in dirs if d not in SKIP and not (Path(folder) / d).is_symlink())
+        else:
+            kept = []
+            for name in sorted(dirs):
+                if name in SKIP:
+                    continue
+                child = Path(folder) / name
+                relative = child.relative_to(root).as_posix()
+                try:
+                    info = child.lstat()
+                except OSError:
+                    incomplete.append({"path": relative, "reason": "directory_read_error"})
+                    continue
+                # Also exclude Windows reparse-point directories (e.g. junctions).
+                if (stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0)
+                        & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)):
+                    incomplete.append({"path": relative, "reason": "linked_directory"})
+                elif not stat.S_ISDIR(info.st_mode):
+                    incomplete.append({"path": relative, "reason": "directory_read_error"})
+                else:
+                    if _configuration_kind(child) is not None:
+                        # A supported configuration name is present, but not a file.
+                        incomplete.append({"path": relative, "reason": "linked_or_nonregular_file"})
+                    kept.append(name)
+            dirs[:] = kept
         for name in sorted(names):
             yield Path(folder) / name
 
@@ -320,7 +355,7 @@ def _read_snapshot(path, maximum):
     return raw
 
 
-def _inspect_files(root):
+def _inspect_files(root, *, incomplete=None):
     """Yield one bounded snapshot at a time; callers must not log its content."""
     requested = Path(root)
     if requested.is_symlink():
@@ -331,14 +366,27 @@ def _inspect_files(root):
             raise ValueError("Unsupported configuration filename")
         paths, base = (root,), root.parent
     elif root.is_dir():
-        paths, base = _walk_files(root), root
+        paths, base = _walk_files(root, incomplete=incomplete), root
     else:
         raise ValueError("Expected an existing configuration file or directory")
     for path in paths:
         kind = _configuration_kind(path)
-        if kind is None or path.is_symlink() or not path.is_file():
+        if kind is None:
             continue
         rel = path.relative_to(base).as_posix()
+        if incomplete is None:
+            if path.is_symlink() or not path.is_file():
+                continue
+        else:
+            try:
+                info = path.lstat()
+            except OSError:
+                incomplete.append({"path": rel, "reason": "unreadable_file"})
+                continue
+            if (not stat.S_ISREG(info.st_mode) or getattr(info, "st_file_attributes", 0)
+                    & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)):
+                incomplete.append({"path": rel, "reason": "linked_or_nonregular_file"})
+                continue
         try:
             content = _read_snapshot(path, LIMIT).decode("utf-8-sig")
         except _SnapshotSizeError:
@@ -358,6 +406,27 @@ def audit(root):
         checked += 1
         findings.extend(inspection.findings)
     return checked, findings
+
+
+def _audit_with_coverage(root):
+    """Collect discovery/read completeness, independently of syntax findings."""
+    checked = read = 0
+    findings, incomplete = [], []
+    for inspection in _inspect_files(root, incomplete=incomplete):
+        checked += 1
+        findings.extend(inspection.findings)
+        if inspection.content is not None:
+            read += 1
+        else:
+            reason = "size_limit" if any(f.code == "SIZE" for f in inspection.findings) else "unreadable_file"
+            incomplete.append({"path": inspection.path, "reason": reason})
+    if checked == 0 and not incomplete:
+        incomplete.append({"path": ".", "reason": "no_supported_files"})
+    return checked, findings, {
+        "coverage_complete": not incomplete,
+        "coverage": {"files_checked": checked, "files_read": read},
+        "incomplete": incomplete,
+    }
 
 
 def to_sarif(findings):
@@ -438,20 +507,43 @@ def _scan_main(argv=None):
     formats.add_argument("--json", action="store_true", help="Machine-readable findings")
     formats.add_argument("--sarif", action="store_true", help="SARIF 2.1.0 report")
     parser.add_argument("--strict", action="store_true", help="Fail on warnings too")
+    parser.add_argument("--require-coverage", action="store_true",
+                        help="Report discovery/read completeness and fail with exit 2 if incomplete")
     parser.add_argument("--version", action="version", version=__version__)
     args = parser.parse_args(argv)
+    coverage = None
     try:
-        checked, findings = audit(args.path)
+        if args.require_coverage:
+            checked, findings, coverage = _audit_with_coverage(args.path)
+        else:
+            checked, findings = audit(args.path)
     except ValueError as exc:
         parser.error(str(exc))
+    except OSError:
+        if not args.require_coverage:
+            raise
+        parser.error("Expected an accessible configuration file or directory")
     if args.sarif:
-        print(json.dumps(to_sarif(findings), indent=2))
+        report = to_sarif(findings)
+        if coverage is not None:
+            report["runs"][0]["properties"] = coverage
+        print(json.dumps(report, indent=2))
     elif args.json:
-        print(json.dumps({"version": __version__, "files_checked": checked, "findings": [asdict(f) for f in findings]}, indent=2))
+        report = {"version": __version__, "files_checked": checked, "findings": [asdict(f) for f in findings]}
+        if coverage is not None:
+            report.update(coverage)
+        print(json.dumps(report, indent=2))
     else:
         for f in findings:
             print(f"{f.severity.upper()} {f.code} {f.path}:{f.line}: {f.message}")
         print(f"{checked} file(s) checked; {len(findings)} finding(s).")
+        if coverage is not None:
+            state = "complete" if coverage["coverage_complete"] else "incomplete"
+            print(f"Coverage {state}: {coverage['coverage']['files_read']}/{checked} attempted file(s) read.")
+            for issue in coverage["incomplete"]:
+                print("UNASSESSED " + json.dumps(issue["path"]) + ": " + issue["reason"])
+    if coverage is not None and not coverage["coverage_complete"]:
+        return 2
     return int(any(f.severity == "error" or args.strict for f in findings))
 
 
