@@ -48,11 +48,17 @@ not printed. Filenames can still be sensitive: review reports before sharing.
 Exit codes:
 - 0: complete review of supported inputs, with no findings at or above the chosen threshold.
 - 1: complete review with findings at or above the threshold.
-- 2: invalid arguments, no supported files, or an incomplete review due to unreadable/oversized files, ambiguous/invalid MCP mappings or non-object server entries.
+- 2: invalid arguments, no supported files, or an incomplete review due to
+  unreadable directories, linked directories, omitted linked/nonregular
+  supported files, unreadable/oversized files, ambiguous/invalid MCP
+  mappings or non-object server entries.
 
 The default failure threshold is high. `--fail-on none` disables the
 severity gate, not the incomplete-review gate. Coverage is limited to the
-supported files and rules; complete does not mean safe. Unrecognized or
+supported files and rules; complete does not mean safe. Risk reports shared
+local discovery omissions, without following linked directories or opening
+linked/nonregular leaves. Explicitly ignored dependency directories and
+unsupported filenames are outside scope. Unrecognized or
 unsupported client settings can still pass without findings. Run the
 standard scanner separately for structural diagnostics.
 

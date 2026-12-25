@@ -210,10 +210,12 @@ def _server_map(inspection):
 
 def review(path):
     """Assess supported files without revealing source values or server names."""
-    return _review_inspections(_inspect_files(path))
+    discovery_issues = []
+    return _review_inspections(_inspect_files(path, incomplete=discovery_issues),
+                               discovery_issues=discovery_issues)
 
 
-def _review_inspections(inspections):
+def _review_inspections(inspections, *, discovery_issues=None):
     """Build the same report from explicitly supplied fresh snapshots."""
     findings, incomplete = [], []
     coverage = {"files_checked": 0, "mcp_files": 0, "mcp_files_analyzed": 0,
@@ -248,6 +250,10 @@ def _review_inspections(inspections):
             coverage["servers_analyzed"] += 1
             for code in _entry_codes(entry):
                 add(inspection, code, server=ordinal)
+    if discovery_issues:
+        incomplete.extend(discovery_issues)
+    if coverage["files_checked"] == 0 and not incomplete:
+        incomplete.append({"path": ".", "reason": "no_supported_files"})
     complete = coverage["files_checked"] > 0 and not incomplete
     return {"version": __version__, "coverage": coverage, "coverage_complete": complete,
             "incomplete": incomplete,

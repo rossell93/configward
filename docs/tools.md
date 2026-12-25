@@ -102,6 +102,26 @@ are available for CI integrations. Scanner exit code 0 means no errors;
 1 means errors, or warnings with `--strict`; invalid path arguments return 2.
 Other tools have their own documented result and exit semantics.
 
+For CI that must reject incomplete discovery or input reads, opt in:
+
+~~~sh
+configward . --strict --require-coverage --json
+~~~
+
+`--require-coverage` adds `coverage_complete`, `coverage.files_checked`,
+`coverage.files_read`, and relative-path `incomplete` reasons to JSON (SARIF
+run properties or a text summary in other formats). Exit 2 takes precedence
+when discovery/read coverage is incomplete: no supported files, unreadable
+directories or supported files, linked/nonregular supported leaves, linked
+directories, or the byte limit. Ignored dependency directories and unsupported
+filenames are intentionally outside scope. Counts describe attempted/read
+files, not the unknown contents of an inaccessible directory. A read file
+with invalid syntax has a finding and can still count as read; coverage is
+not a security verdict, complete client schema, or filesystem sandbox.
+Without the flag, the original scanner and `--strict` reports and exit
+semantics remain unchanged. Review [Risk](risk.md) separately for static
+MCP risks and its own completeness gate.
+
 ### Validation availability by version
 
 The 0.3.0 Python CLI rejects duplicate JSON object keys and nonstandard JSON
