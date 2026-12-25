@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="title description">
+  <title id="title">ConfigWard — Build smarter. Configure safer.</title>
+  <desc id="description">Local-first tools for AI coding agents and MCP configuration; the original ConfigWard shield on a dark navy and teal background.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0b1220"/><stop offset="1" stop-color="#112735"/></linearGradient>
+    <linearGradient id="accent"><stop stop-color="#38bdf8"/><stop offset="1" stop-color="#5eead4"/></linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#38bdf8" stroke-opacity=".065"/></pattern>
+  </defs>
+  <rect x="1" y="1" width="1198" height="298" rx="26" fill="url(#background)" stroke="#294658" stroke-width="2"/>
+  <rect x="1" y="1" width="1198" height="298" rx="26" fill="url(#grid)"/>
+  <g transform="translate(48 55) scale(1.19)">
+    <rect x="4" y="4" width="152" height="152" rx="34" fill="#0b1220"/>
+    <path d="M80 20 131 39v41c0 27-21 45-51 60-30-15-51-33-51-60V39z" fill="#15363d" stroke="#5eead4" stroke-width="4" stroke-linejoin="round"/>
+    <path d="m62 63-17 17 17 17m36-34 17 17-17 17M89 53 71 107" fill="none" stroke="#e6fffb" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="80" cy="127" r="3" fill="#5eead4"/>
+  </g>
+  <g font-family="Inter,DejaVu Sans,Arial,sans-serif">
+    <text x="284" y="68" font-size="24" letter-spacing="2.1" font-weight="600" fill="#5eead4">OPEN SOURCE · LOCAL-FIRST</text>
+    <text x="280" y="160" font-size="82" font-weight="700" letter-spacing="-2" fill="#f1f5f9">ConfigWard</text>
+    <text x="284" y="210" font-size="35" fill="#b9d1df">Build smarter. Configure safer.</text>
+    <text x="284" y="251" font-size="24" fill="#7dd3fc">AI CODING AGENTS · MCP CONFIGURATION</text>
+  </g>
+  <path d="M1 280H1199" stroke="#294658" stroke-width="1"/>
+  <path d="M1 280H280" stroke="url(#accent)" stroke-width="4"/>
+  <path d="M1040 0l160 160M1098 0l102 102M979 0l221 221M1200 231l-69 69" fill="none" stroke="#38bdf8" stroke-width="2" stroke-opacity=".14"/>
+</svg>

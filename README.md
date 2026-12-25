@@ -1,8 +1,12 @@
 # ConfigWard
 
-![ConfigWard emblem](docs/logo.svg)
+<div align="center">
 
-**Build smarter. Configure safer.**
+<img src="docs/configward-header.svg" alt="ConfigWard — Build smarter. Configure safer. Local-first tooling for AI agents and MCP." width="100%">
+
+[**Try the playground**](https://rossell93.github.io/configward/#playground) · [**Install**](#install-the-optional-cli) · [**Documentation**](docs/README.md) · [**Releases**](https://github.com/rossell93/configward/releases) · [**Report an issue**](https://github.com/rossell93/configward/issues)
+
+</div>
 
 [![PyPI](https://img.shields.io/pypi/v/rossellforge-configward)](https://pypi.org/project/rossellforge-configward/) [![Tests](https://github.com/rossell93/configward/actions/workflows/tests.yml/badge.svg)](https://github.com/rossell93/configward/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 
@@ -13,6 +17,15 @@ client configurations or prepare separately approved, verified copies.
 
 The core checks do **not** launch configured MCP servers or contact their
 endpoints. A clean report does not prove security or full client compatibility.
+
+## Start here
+
+| If you want to… | Start with |
+| --- | --- |
+| Try a check in your browser | [Interactive playground](https://rossell93.github.io/configward/#playground) with synthetic data; no installation. |
+| Install the published CLI | [PyPI 0.4.0](https://pypi.org/project/rossellforge-configward/0.4.0/); use a dedicated environment. |
+| Explore the development checkout | The 0.5.0 alpha source examples below; newer commands are not in 0.4.0. |
+| Add project-local guidance to a coding agent | [Standalone Skill](docs/agent-integration.md), separate from the CLI. |
 
 ## Try a configuration check without installing anything
 
@@ -32,7 +45,20 @@ project. Unsupported filenames are ignored; see the
 
 ## Install the optional CLI
 
-To use the installed entry points, create a separate environment:
+For the recorded published 0.4.0 release, create or select a dedicated Python
+virtual environment first, then run:
+
+```sh
+python -m pip install rossellforge-configward==0.4.0
+configward --version
+configward --help
+```
+
+This installs the published package, not the 0.5.0 development checkout.
+See the [release notes](https://github.com/rossell93/configward/releases/tag/v0.4.0)
+and [version-specific installation instructions](docs/installation.md#install-a-published-package).
+
+To use the installed entry points from a reviewed source checkout, create a separate environment:
 
 ```sh
 python scripts/install.py
