@@ -6,10 +6,16 @@ command now detects this drift. The migration command additionally
 prepares a separate, verified Codex TOML candidate from an explicit
 Claude JSON reference.
 
-Install from a reviewed development checkout; this command is not in the
-published 0.4.0 package. Select existing trusted local files and a separate
-existing review directory. In this example, the target and output use the
-same filename:
+Use the verified [0.5.0 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.0)
+wheel or a reviewed 0.5.0 checkout; this command is not in the PyPI 0.4.0
+package. Select existing trusted local files and a separate existing review
+directory. When your specific goal is a migration preview, run `preview`
+directly: it already compares the selected entries and validates the proposed
+candidate. A [local synthetic usability pilot](../bench/core-ux-01/README.md)
+observed identical preview results with one invocation rather than scan,
+compare, then preview. Do not treat this as a replacement for a separately
+requested diagnosis, risk review, or read-only comparison. In this example,
+the target and output use the same filename:
 
 ~~~sh
 mkdir review
