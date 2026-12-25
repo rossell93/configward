@@ -1,7 +1,6 @@
 """Supervised, copy-only repair of strict JSON configuration trailing commas."""
 
 import argparse
-from bisect import bisect_right
 import hashlib
 import os
 from pathlib import Path
@@ -124,22 +123,16 @@ def _build(source, destination):
     offsets = doctor._trailing_comma_offsets(text)
     if not offsets:
         return blocked("no-supported-repair")
-    chunks, last = [], 0
-    for offset in offsets:
-        if text[offset] != ",":
-            raise RepairError("Invalid repair coordinates.")
-        chunks.append(text[last:offset])
-        last = offset + 1
-    chunks.append(text[last:])
-    repaired = "".join(chunks)
+    try:
+        repaired, coordinates = doctor._apply_comma_offsets(text, offsets)
+    except ValueError:
+        raise RepairError("Invalid repair coordinates.") from None
     candidate = (BOM if raw.startswith(BOM) else b"") + repaired.encode("utf-8")
     if len(raw) - len(candidate) != len(offsets):
         raise RepairError("Candidate violates the comma-only repair invariant.")
 
-    newlines = [-1] + [i for i, char in enumerate(text) if char == "\n"]
-    for offset in offsets:
-        line = bisect_right(newlines, offset)
-        report["edits"].append({"line": line, "column": offset - newlines[line - 1]})
+    report["edits"] = [{"line": line, "column": column}
+                       for line, column in coordinates]
     checked = _inspection(target, kind, repaired)
     report["candidate_codes"] = _codes(checked)
     report["risk_review"] = _risk(checked)
