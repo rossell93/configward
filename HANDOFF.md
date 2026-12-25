@@ -67,9 +67,9 @@ for every newer commit or installed package.
   PyYAML 6.0.3. The opt-in example was also run in default preview mode
   without provider credentials: no request was made.
 - The post-merge [secure-auth preview](https://github.com/rossell93/configward/actions/runs/51712574285)
-  succeeded; [Tests](https://github.com/rossell93/configward/actions/runs/51712574304)
-  was in progress at the time of this snapshot. Inspect the exact SHA's
-  current workflow status before treating remote CI as complete.
+  and [Tests](https://github.com/rossell93/configward/actions/runs/51712574304)
+  were both confirmed completed/success for the exact observed main SHA.
+  Recheck the relevant commit before treating a newer run as complete.
 - Preserve the conservative selector from #125–#127; the optional
   `metadata.configward-required-query-term` withholds mismatched candidates,
   not permissions. It is not language understanding, and bundled Skills
@@ -106,13 +106,25 @@ research questions; do not combine or extrapolate their scores.
 
 **Current readiness:** `python -B bench/competitive-01/self_check.py -v`
 passed 8/8 offline grader and schedule self-checks on the observed main.
-A local Codex CLI executable reported `0.172.0-alpha.2`, which is only a
-client-version observation, not proof of four isolated pinned profiles.
-Exact profile installation, native discovery, common tool availability,
-model and reasoning equivalence, independent reviewer and authorized
-session budget have not been established. No agent or provider call was
-made for this readiness check; 0/64 competitive scored sessions and 0/24
-specialist scored sessions remain documented.
+For the smaller MCP specialist study, offline setup of the three pinned
+profiles was exercised using Codex CLI `0.172.0-alpha.2`. Native
+`skills/list` discovery reported the expected 1 ConfigWard skill,
+2 general-plus-specialist skills, and 15 Superpowers 7.0.2 skills,
+respectively, alongside the same six system skills; each profile listed
+zero configured MCP servers. Installed resources were compared with the
+pinned source. These observations establish local resource discovery,
+not matched model sessions or execution safety. The four-arm competitive
+study has not received the equivalent setup check.
+
+A subsequent preflight stopped before any model request: the isolated
+profiles were not authenticated and the native sandbox failed to start.
+Model and reasoning equivalence in an actual session, final isolation,
+common tool availability, independent review and scored-session authorization
+remain unverified. Live calibration is deferred until these conditions
+can be established; 0/3 neutral calibrations, 0/24 MCP specialist scored
+sessions and 0/64 competitive scored sessions have run. Do not copy
+credentials, relax sandbox controls, substitute a model or claim
+comparative performance from native discovery.
 
 1. Choose one study and review its existing protocol. Use the smaller
    specialist grid when investigating MCP safety, the 64-cell grid for
