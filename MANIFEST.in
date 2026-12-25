@@ -5,7 +5,7 @@ include action.yml action_runner.py
 recursive-include tests *.py *.json *.cjs
 recursive-include docs *.md *.js *.html *.svg
 include docs/.nojekyll
-include examples/README.md examples/portable/.mcp.json examples/portable/.codex/config.toml
+include examples/README.md examples/free-ai-api.md examples/free_ai_api.py examples/portable/.mcp.json examples/portable/.codex/config.toml
 recursive-include configward_benchmark_data *.json
 recursive-include scripts *.py
 recursive-include skills *.md *.txt *.yaml
