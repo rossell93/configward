@@ -48,8 +48,14 @@ The script makes at most **one call per configured provider**, uses a
 20-second request timeout, a 4,096-byte prompt bound, a 256-token generation
 limit and a 64 KiB response bound. No telemetry or persisted requests are
 added. HTTP redirects are not followed. It never automatically retries
-with another vendor after an invalid key, other 4xx responses or a malformed
-reply. The default preview contains **only metadata**, not the prompt or keys.
+with another vendor after a malformed key, an HTTP redirect, TLS validation
+failure, other 4xx responses or a malformed reply. Keys are checked for a
+bounded visible-ASCII HTTP-header format without echoing their values; duplicate
+JSON fields, nonstandard constants, invalid UTF-8 and excessive nesting are
+rejected. Only explicitly approved fallback can follow ordinary connection
+interruptions (including an incomplete read). Other transport/protocol failures
+are redacted and stop without fallback. The default preview contains **only
+metadata**, not the prompt or keys.
 
 **Important:** command-line prompt arguments may appear in shell history or
 local process listings. Use *only synthetic/public text* in this demo.
@@ -63,8 +69,11 @@ account configuration. Free API access does **not** make a service private.
 python -B -m unittest -v tests.test_free_ai_api_example
 ```
 
-Tests inject fake transports and do not call providers. Live requests and
-real quotas have **not** been validated by these tests.
+Tests inject fake transports and do not call providers. The suite also checks
+redirect refusal and route limits, the exact response-byte boundary, TLS and
+protocol failure handling, malformed key headers and ambiguous reply JSON.
+Live requests, vendor terms and real quotas have **not** been validated by these
+tests.
 
 ## Why this is not wired into the main Runtime
 

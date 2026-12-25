@@ -10,8 +10,10 @@ the provider's current data and commercial terms.
 """
 
 import argparse
+import http.client
 import json
 import os
+import ssl
 import sys
 import urllib.error
 import urllib.request
@@ -20,6 +22,7 @@ from dataclasses import dataclass
 
 MAX_PROMPT_BYTES = 4096
 MAX_REPLY_BYTES = 65536
+MAX_KEY_LENGTH = 4096
 MAX_COMPLETION_TOKENS = 256
 TIMEOUT_SECONDS = 20
 
@@ -70,9 +73,17 @@ def _prompt_bytes(prompt):
 
 
 def _available(environ):
-    return [(p, environ[p.key_variable]) for p in PROVIDERS
-            if isinstance(environ.get(p.key_variable), str)
-            and environ[p.key_variable].strip()]
+    configured = []
+    for provider in PROVIDERS:
+        key = environ.get(provider.key_variable)
+        if not isinstance(key, str) or not key.strip():
+            continue
+        # HTTP header values must be nonempty visible ASCII, not whitespace,
+        # control characters or unbounded input. Never echo a rejected value.
+        if len(key) > MAX_KEY_LENGTH or any(not 33 <= ord(c) <= 126 for c in key):
+            raise ApiDemoError("A configured provider key has an invalid format.")
+        configured.append((provider, key))
+    return configured
 
 
 def preview(prompt, *, environ=None):
@@ -89,6 +100,19 @@ def preview(prompt, *, environ=None):
                    "data-handling rules and account billing. Fallback to another "
                    "vendor is disabled unless separately approved."),
     }
+
+
+def _unique_pairs(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate JSON field.")
+        result[key] = value
+    return result
+
+
+def _reject_json_constant(_):
+    raise ValueError("Nonstandard JSON constant.")
 
 
 def _one_call(provider, prompt, key, *, urlopen):
@@ -108,12 +132,18 @@ def _one_call(provider, prompt, key, *, urlopen):
     if len(raw) > MAX_REPLY_BYTES:
         raise ApiDemoError("Provider reply exceeded the example's size limit.")
     try:
-        parsed = json.loads(raw.decode("utf-8"))
+        parsed = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_pairs,
+                            parse_constant=_reject_json_constant)
         text = parsed["choices"][0]["message"]["content"]
-    except (ValueError, UnicodeError, KeyError, IndexError, TypeError):
+    except (ValueError, UnicodeError, KeyError, IndexError, TypeError, RecursionError):
         raise ApiDemoError("Provider returned an unusable reply.") from None
     if not isinstance(text, str) or not text.strip():
         raise ApiDemoError("Provider returned an empty reply.")
+    try:
+        # JSON may contain escaped lone surrogates even after decoding UTF-8.
+        text.encode("utf-8")
+    except UnicodeError:
+        raise ApiDemoError("Provider returned an unusable reply.") from None
     return {"status": "ok", "provider": provider.name,
             "model": provider.model, "text": text}
 
@@ -142,8 +172,22 @@ def run(prompt, *, environ=None, consent=False, allow_fallback=False, urlopen=No
         except urllib.error.HTTPError as error:
             if error.code != 429 and not 500 <= error.code < 600:
                 raise ApiDemoError("Provider refused the request; no fallback attempted.") from None
-        except (urllib.error.URLError, TimeoutError):
+        except ssl.SSLError:
+            raise ApiDemoError("TLS validation failed; no fallback attempted.") from None
+        except urllib.error.URLError as error:
+            if isinstance(error.reason, ssl.SSLError):
+                raise ApiDemoError("TLS validation failed; no fallback attempted.") from None
+            if (isinstance(error.reason, (PermissionError, ValueError))
+                    or (isinstance(error.reason, http.client.HTTPException)
+                        and not isinstance(error.reason, (http.client.IncompleteRead, ConnectionError)))):
+                raise ApiDemoError("Transport could not be opened safely; no fallback attempted.") from None
             pass
+        except (TimeoutError, ConnectionError, http.client.IncompleteRead):
+            pass
+        except ApiDemoError:
+            raise
+        except (http.client.HTTPException, OSError, ValueError):
+            raise ApiDemoError("Transport could not complete safely; no fallback attempted.") from None
     raise ApiDemoError("No approved provider could complete the request.")
 
 
