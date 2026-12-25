@@ -5,17 +5,75 @@ the optional skills dependency. All commands are fixed and use synthetic data.
 """
 import argparse
 import importlib.metadata
+import hashlib
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import tomllib
 
 
 TOOLS = ("scan", "doctor", "convert", "compare", "migrate", "risk", "skills", "optimize",
          "memory", "workflow", "agents", "orchestrate", "assist", "dashboard", "benchmark")
+
+
+def coverage_smoke(run, root):
+    """Distinguish a complete review, an omitted scope, and syntax findings."""
+    valid = root / "valid"
+    empty = root / "empty"
+    invalid = root / "invalid"
+    omitted = root / "omitted"
+    for folder in (valid, empty, invalid, omitted):
+        folder.mkdir(parents=True)
+    (valid / ".mcp.json").write_bytes(b'{"mcpServers":{"demo":{"command":"demo-server"}}}')
+    (invalid / ".mcp.json").write_bytes(b"{")
+    (omitted / "AGENTS.md").write_bytes(b"Synthetic instructions.")
+    (omitted / "mcp.json").mkdir()
+
+    def scan(folder, code, *flags):
+        return json.loads(run(folder, "--json", *flags, expected_code=code))
+
+    legacy = scan(empty, 0, "--strict")
+    assert set(legacy) == {"version", "files_checked", "findings"} and legacy["files_checked"] == 0
+    complete = scan(valid, 0, "--require-coverage", "--strict")
+    assert complete["coverage_complete"] is True and complete["findings"] == []
+    assert complete["coverage"] == {"files_checked": 1, "files_read": 1}
+    assert complete["incomplete"] == []
+    incomplete = scan(empty, 2, "--require-coverage")
+    assert incomplete["coverage_complete"] is False
+    assert incomplete["coverage"] == {"files_checked": 0, "files_read": 0}
+    assert incomplete["incomplete"] == [{"path": ".", "reason": "no_supported_files"}]
+    skipped = scan(omitted, 2, "--require-coverage")
+    assert skipped["coverage_complete"] is False and skipped["findings"] == []
+    assert skipped["coverage"] == {"files_checked": 1, "files_read": 1}
+    assert skipped["incomplete"] == [{"path": "mcp.json", "reason": "linked_or_nonregular_file"}]
+    syntax = scan(invalid, 1, "--require-coverage")
+    assert syntax["coverage_complete"] is True and syntax["coverage"] == {"files_checked": 1, "files_read": 1}
+    assert [finding["code"] for finding in syntax["findings"]] == ["SYNTAX"]
+    print("Installed scanner coverage: 5/5 synthetic cases passed.")
+
+
+def verify_local_wheel(version, root, env, command):
+    """If the build's wheel is present, exercise the reviewed offline installer."""
+    source = Path(__file__).resolve().parents[1]
+    wheel = source / "dist" / f"rossellforge_configward-{version}-py3-none-any.whl"
+    if not wheel.is_file():
+        print("Local build wheel not present; separate installer smoke not run.")
+        return
+    digest = hashlib.sha256(wheel.read_bytes()).hexdigest()
+    dest = root / "verified-wheel"
+    args = [sys.executable, "-I", str(source / "scripts" / "install.py"),
+            "--dest", str(dest), "--wheel", str(wheel), "--sha256", digest, "--verify-source"]
+    subprocess.run([*args, "--dry-run"], cwd=root, env=env, timeout=120, check=True)
+    assert not dest.exists(), "Dry run created the environment."
+    subprocess.run(args, cwd=root, env=env, timeout=120, check=True)
+    launcher = dest / ("Scripts/configward.exe" if os.name == "nt" else "bin/configward")
+    assert command(str(launcher), "--version").strip() == version
+    coverage_smoke(lambda *a, **kw: command(str(launcher), *a, **kw), root / "fresh-coverage")
+    print(f"Reviewed wheel installed in a fresh environment: SHA256 {digest}")
 
 
 def verify(version):
@@ -42,12 +100,12 @@ def verify(version):
         env.pop("PYTHONPATH", None)
         env.update(HOME=str(home), USERPROFILE=str(home), PYTHONUTF8="1")
 
-        def command(name, *args, data=None):
+        def command(name, *args, data=None, expected_code=0):
             exe = shutil.which(name)
             assert exe, "Missing installed entry point: " + name
             result = subprocess.run([exe, *map(str, args)], input=data, capture_output=True,
                                     cwd=root, env=env, timeout=30, check=False)
-            if result.returncode:
+            if result.returncode != expected_code:
                 raise RuntimeError(f"Synthetic smoke failed: {name} ({result.returncode}): "
                                    + result.stderr.decode("utf-8", errors="replace")[:2000])
             return result.stdout.decode("utf-8")
@@ -65,6 +123,8 @@ def verify(version):
         scanner = report("scan", project, "--strict", "--json")
         assert scanner["files_checked"] == 3 and not scanner["findings"]
         assert scanner == json.loads(command("configward", project, "--strict", "--json"))
+        coverage_smoke(lambda *a, **kw: command("configward", *a, **kw), root / "coverage")
+        verify_local_wheel(version, root, env, command)
         assert not report("doctor", project, "--json")["diagnostics"]
         converted = tomllib.loads(tool("convert", "--from", "claude", "--to", "codex", config))
         assert converted["mcp_servers"]["demo"]["command"] == "demo-server"
