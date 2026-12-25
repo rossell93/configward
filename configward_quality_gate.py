@@ -3,14 +3,15 @@
 import argparse
 import hashlib
 import json
-import os
 from pathlib import Path
 import re
-import stat
 import sys
 import xml.etree.ElementTree as ET
 
-from configward import _parse_strict_json
+from configward import (
+    _identity, _parse_strict_json, _read_snapshot, _regular, _same_leaf,
+    _snapshot, _SnapshotReadError,
+)
 import configward_workflow as workflow
 
 
@@ -71,61 +72,12 @@ def _digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def _regular(info):
-    return (stat.S_ISREG(info.st_mode) and info.st_nlink == 1
-            and not (getattr(info, "st_file_attributes", 0)
-                     & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)))
-
-
-def _identity(info):
-    return info.st_dev, info.st_ino
-
-
-def _snapshot(info):
-    return (*_identity(info), info.st_size, info.st_mtime_ns,
-            info.st_ctime_ns)
-
-
-def _same_leaf(before, opened, *, windows):
-    # Windows path metadata can lag the information obtained from an
-    # opened handle, especially after a write. Compare object identities
-    # across those APIs, then compare full snapshots on the same handle.
-    # An absent inode cannot establish object identity.
-    if not before.st_ino or not opened.st_ino:
-        return False
-    if not _regular(before) or not _regular(opened):
-        return False
-    if windows:
-        return _identity(before) == _identity(opened)
-    return _snapshot(before) == _snapshot(opened)
-
-
 def _read(path, maximum):
-    """Bound reads and refuse linked/nonregular leaves in a stable trusted directory."""
-    selected = Path(path)
-    before = selected.lstat()
-    if not _regular(before) or before.st_size > maximum:
-        raise GateError("Selected artifact is linked, nonregular or oversized.")
-    flags = (os.O_RDONLY | getattr(os, "O_BINARY", 0)
-             | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
-    fd = os.open(selected, flags)
+    """Keep Quality Gate's error contract while sharing Core's guarded reader."""
     try:
-        with os.fdopen(fd, "rb", closefd=False) as stream:
-            opened = os.fstat(fd)
-            windows = os.name == "nt"
-            if (not _same_leaf(before, opened, windows=windows)
-                    or opened.st_size > maximum
-                    or not _same_leaf(selected.lstat(), opened, windows=windows)):
-                raise GateError("Selected artifact changed before reading.")
-            raw = stream.read(maximum + 1)
-            after = os.fstat(fd)
-            if (len(raw) > maximum or len(raw) != opened.st_size
-                    or not _regular(after) or _snapshot(after) != _snapshot(opened)
-                    or not _same_leaf(selected.lstat(), after, windows=windows)):
-                raise GateError("Selected artifact changed or exceeded its limit.")
-    finally:
-        os.close(fd)
-    return raw
+        return _read_snapshot(path, maximum)
+    except _SnapshotReadError as exc:
+        raise GateError(str(exc)) from None
 
 
 def _json(raw):

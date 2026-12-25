@@ -90,7 +90,12 @@ The development CLI also accepts a supported file directly, for example
 `configward .vscode/mcp.json`. See the [MCP compatibility matrix](mcp-compatibility.md)
 for discovery scope, client examples and limitations. Files outside supported
 names are not scanned. Reads are bounded, common dependency directories are
-ignored, and symlinks are not traversed.
+ignored, and symlinks are not traversed. Scanner, Doctor and Risk share
+a guarded regular-file snapshot reader with the Quality Gate: a hardlinked
+or changing selected file is not inspected; the scanner reports `READ`,
+while an initially oversized regular file reports `SIZE`. This checks leaf
+identity and stability in a trusted directory, not arbitrary ancestors or
+a hostile filesystem sandbox.
 
 Findings include relative paths, rule IDs and severity. JSON and SARIF 2.1.0
 are available for CI integrations. Scanner exit code 0 means no errors;
