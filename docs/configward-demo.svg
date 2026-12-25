@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680" role="img" aria-labelledby="title description">
+  <title id="title">ConfigWard: from findings to a reviewed configuration</title>
+  <desc id="description">Illustration of the real browser checker result on its synthetic sample: two errors and one warning before manually correcting the command, arguments and environment mapping; zero errors and warnings on the corrected sample. Limited checks, not a security guarantee.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0b1220"/><stop offset="1" stop-color="#122b36"/></linearGradient>
+    <linearGradient id="accent"><stop stop-color="#38bdf8"/><stop offset="1" stop-color="#5eead4"/></linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#38bdf8" stroke-opacity=".06"/></pattern>
+  </defs>
+  <rect x="1" y="1" width="1198" height="678" rx="26" fill="url(#background)" stroke="#294658" stroke-width="2"/>
+  <rect x="1" y="1" width="1198" height="678" rx="26" fill="url(#grid)"/>
+  <g font-family="Inter,DejaVu Sans,Arial,sans-serif">
+    <text x="44" y="49" font-size="21" font-weight="600" letter-spacing="2.1" fill="#5eead4">CONFIGWARD · LIVE PLAYGROUND DEMO</text>
+    <text x="42" y="103" font-size="44" font-weight="700" fill="#f1f5f9">Find. Review. Recheck.</text>
+    <text x="44" y="140" font-size="24" fill="#a9c1d0">Observed results from the built-in synthetic MCP example.</text>
+    <rect x="42" y="168" width="540" height="427" rx="20" fill="#111d2b" stroke="#405163"/>
+    <rect x="618" y="168" width="540" height="427" rx="20" fill="#111d2b" stroke="#2b665f"/>
+    <g>
+      <rect x="62" y="188" width="190" height="33" rx="16" fill="#412c20" stroke="#91572f"/>
+      <text x="157" y="211" text-anchor="middle" font-size="17" font-weight="700" fill="#ffcf8b">01 / BEFORE</text>
+      <text x="62" y="254" font-size="29" font-weight="700" fill="#f1f5f9">2 errors · 1 warning</text>
+      <text x="62" y="284" font-size="19" fill="#9eb8c9">Excerpt: incomplete server</text>
+      <rect x="62" y="301" width="500" height="118" rx="10" fill="#0b1220" stroke="#334155"/>
+      <g font-family="DejaVu Sans Mono,monospace" font-size="20" fill="#e2e8f0">
+        <text x="79" y="326">"incomplete": {</text>
+        <text x="99" y="352" fill="#fbbf24">"args": [42],</text>
+        <text x="99" y="378" fill="#fb7185">"env": []</text>
+        <text x="79" y="404">}</text>
+      </g>
+      <g font-size="18">
+        <circle cx="74" cy="447" r="6" fill="#fbbf24"/>
+        <text x="88" y="453" fill="#ffe3a2" font-weight="700">TRANSPORT</text><text x="88" y="476" fill="#c2d0db">No recognized command or URL.</text>
+        <circle cx="74" cy="495" r="6" fill="#fb7185"/>
+        <text x="88" y="501" fill="#fecdd3" font-weight="700">ARGS</text><text x="88" y="524" fill="#c2d0db">MCP args must be an array of strings.</text>
+        <circle cx="74" cy="543" r="6" fill="#fb7185"/>
+        <text x="88" y="549" fill="#fecdd3" font-weight="700">MAPPING</text><text x="88" y="572" fill="#c2d0db">MCP env must be an object.</text>
+      </g>
+    </g>
+    <g>
+      <rect x="638" y="188" width="256" height="33" rx="16" fill="#153d3b" stroke="#377c70"/>
+      <text x="766" y="211" text-anchor="middle" font-size="17" font-weight="700" fill="#8df9df">02 / MANUAL FIX + RECHECK</text>
+      <text x="638" y="254" font-size="29" font-weight="700" fill="#f1f5f9">0 errors · 0 warnings</text>
+      <text x="638" y="284" font-size="19" fill="#9eb8c9">Excerpt: corrected server</text>
+      <rect x="638" y="301" width="500" height="142" rx="10" fill="#0b1220" stroke="#377c70"/>
+      <g font-family="DejaVu Sans Mono,monospace" font-size="20" fill="#e2e8f0">
+        <text x="655" y="326">"incomplete": {</text>
+        <text x="675" y="352" fill="#8df9df">"command": "example-tool",</text>
+        <text x="675" y="378" fill="#8df9df">"args": ["42"],</text>
+        <text x="675" y="404" fill="#8df9df">"env": {}</text>
+        <text x="655" y="430">}</text>
+      </g>
+      <circle cx="658" cy="480" r="16" fill="#153d3b" stroke="#5eead4" stroke-width="2"/>
+      <path d="m650 480 6 6 10-12" fill="none" stroke="#5eead4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="686" y="486" font-size="21" font-weight="700" fill="#8df9df">No issues found by these limited checks.</text>
+      <text x="638" y="535" font-size="19" fill="#c2d0db">The sample was manually reviewed and edited.</text>
+      <text x="638" y="562" font-size="19" fill="#c2d0db">No MCP server was launched.</text>
+    </g>
+    <path d="M42 618H1158" stroke="url(#accent)" stroke-width="2"/>
+    <text x="44" y="648" font-size="19" fill="#a9c1d0">Illustrated from observed results · Synthetic data · Limited checks, not a security certification.</text>
+  </g>
+</svg>

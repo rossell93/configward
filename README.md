@@ -27,6 +27,15 @@ endpoints. A clean report does not prove security or full client compatibility.
 | Explore the development checkout | The 0.5.0 alpha source examples below; newer commands are not in 0.4.0. |
 | Add project-local guidance to a coding agent | [Standalone Skill](docs/agent-integration.md), separate from the CLI. |
 
+## Live demonstration: find, review, recheck
+
+[![Observed synthetic MCP findings before and after a manual correction](docs/configward-demo.svg)](docs/visual-demo.md)
+
+[Reproduce the checker and converter demonstration](docs/visual-demo.md) or
+[try it live in your browser](https://rossell93.github.io/configward/#playground).
+The illustrated result uses synthetic data and limited checks; it is not an
+automatic repair or security certification.
+
 ## Try a configuration check without installing anything
 
 From a reviewed source checkout with Python 3.11 or newer, run:
