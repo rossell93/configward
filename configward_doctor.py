@@ -19,8 +19,8 @@ class Rule:
 RULES = {
     "SIZE": Rule("Inspection limit", "The file exceeds the 1 MB inspection limit.",
                  "Inspect the full file locally with an appropriate tool. Do not truncate a configuration to pass this check."),
-    "READ": Rule("Unreadable configuration", "The file could not be read as UTF-8.",
-                 "Check file permissions and encoding. Save a reviewed copy as UTF-8; do not broaden permissions unnecessarily."),
+    "READ": Rule("Unreadable configuration", "The file could not be read as a stable regular UTF-8 file.",
+                 "Check file permissions, encoding and whether the file is linked or changing. Use a reviewed stable UTF-8 copy; do not broaden permissions unnecessarily."),
     "EMPTY": Rule("Empty configuration", "There is no non-whitespace content.",
                   "Restore the intended content from version control or write the minimal configuration required by your client."),
     "SECRET": Rule("Possible embedded credential", "A recognized credential pattern was found.",

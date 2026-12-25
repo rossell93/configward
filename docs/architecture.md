@@ -103,6 +103,13 @@ module. Errors, allowed inputs, file semantics and security boundaries may
 differ. A verified reduction in duplication should remove behavior or code
 without expanding the outward-facing API.
 
+The guarded snapshot implementation now lives in dependency-free Core and
+is shared by Scanner, Doctor, Risk, and the Quality Gate adapter. Existing
+Gate callers retain their error contract; scanner selection and `SIZE`/`READ`
+diagnostics remain separate from the artifact policy. This rejects linked
+regular-file leaves and detected replacement or mutation without reading
+from them into analysis; it is not a filesystem sandbox.
+
 One verified refactor now shares the existing strict JSON parse policy across
 the scanner, converter, comparer and Quality Gate. Byte limits, secret checks,
 JSONC normalization, client-specific validation and error reporting remain
