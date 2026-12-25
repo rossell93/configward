@@ -38,6 +38,11 @@
 
 ## 0.5.0 — alpha
 
+- Share guarded file snapshots between Core and Quality Gate. Scanner, Doctor and Risk refuse linked or detected unstable selected files; this is not an OS sandbox.
+- Add opt-in `--require-coverage` reporting in text, JSON and SARIF, with exit 2 for incomplete coverage. Preserve legacy scanner semantics; include discovery omissions in Risk's completeness check. A complete scan is not a security certification.
+- Exercise the installed coverage contract and digest-pinned offline wheel installer in the package smoke tests. The standalone optional AI API example remains preview-only by default and separate from Runtime; no provider was activated.
+- Add a reproducible browser checker and converter walkthrough with synthetic input and limited-check results. Refine public documentation and discovery without changing the engine or claiming independent competitive benchmark results.
+
 - Prepare the 0.5.0 distribution with all fifteen unified CLI tools and the advanced Python modules. Keep PyPI publication manual and explicitly gated. Align the release dry run with installed MCP, runtime, tokenizer, orchestration, repair and benchmark validation; include reproducible benchmark fixtures in the source archive. No live competitive benchmark results or general superiority claims.
 
 - Prepare a fixed competitive study design for baseline Codex, ConfigWard, Superpowers and ECC, with four new tasks, balanced repeated sessions, source revision pins, explicit conditions freeze, isolated staging and replayable grading/scoring of actual retained observations. Add eight offline design and grader regression tests; no competitive sessions or superiority claims.

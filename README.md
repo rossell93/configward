@@ -23,8 +23,8 @@ endpoints. A clean report does not prove security or full client compatibility.
 | If you want to… | Start with |
 | --- | --- |
 | Try a check in your browser | [Interactive playground](https://rossell93.github.io/configward/#playground) with synthetic data; no installation. |
-| Install the published CLI | [PyPI 0.4.0](https://pypi.org/project/rossellforge-configward/0.4.0/); use a dedicated environment. |
-| Explore the development checkout | The 0.5.0 alpha source examples below; newer commands are not in 0.4.0. |
+| Install the published CLI | [PyPI release history](https://pypi.org/project/rossellforge-configward/#history); choose a listed version in a dedicated environment. |
+| Explore the 0.5.0 alpha | Use the matching published package if listed, or a reviewed source checkout; newer commands are not in 0.4.0. |
 | Add project-local guidance to a coding agent | [Standalone Skill](docs/agent-integration.md), separate from the CLI. |
 
 ## Live demonstration: find, review, recheck
@@ -54,17 +54,20 @@ project. Unsupported filenames are ignored; see the
 
 ## Install the optional CLI
 
-For the recorded published 0.4.0 release, create or select a dedicated Python
-virtual environment first, then run:
+Create or select a dedicated Python virtual environment. Check the [PyPI
+release history](https://pypi.org/project/rossellforge-configward/#history):
+if 0.5.0 is listed, install that version explicitly:
 
 ```sh
-python -m pip install rossellforge-configward==0.4.0
+python -m pip install rossellforge-configward==0.5.0
 configward --version
-configward --help
+configward --tools
 ```
 
-This installs the published package, not the 0.5.0 development checkout.
-See the [release notes](https://github.com/rossell93/configward/releases/tag/v0.4.0)
+If 0.5.0 is not listed, the recorded 0.4.0 package remains available with
+`python -m pip install rossellforge-configward==0.4.0`, or use a reviewed
+0.5.0 checkout below. A GitHub pre-release does not by itself establish a
+PyPI upload. See [GitHub releases](https://github.com/rossell93/configward/releases)
 and [version-specific installation instructions](docs/installation.md#install-a-published-package).
 
 To use the installed entry points from a reviewed source checkout, create a separate environment:
@@ -89,7 +92,7 @@ See [full installation instructions](docs/installation.md) and
 
 | Component | Source version | Intended use |
 | --- | --- | --- |
-| [Core CLI](docs/tools.md) | 0.5.0 **alpha checkout** | Local configuration diagnosis, comparison and reviewed migration |
+| [Core CLI](docs/tools.md) | 0.5.0 **alpha** | Local configuration diagnosis, comparison and reviewed migration |
 | [Standalone Skill](docs/agent-integration.md) | 1.0.0 | A host-aware workflow for planning, tool selection and checking deliverables |
 | [Portable skill plugin](docs/plugin-distribution.md) | 0.2.0 | Distributable skill bundle, separate from the Python engine |
 | [Integrations](docs/README.md#integrations) | Independent | Optional VS Code, GitHub Actions and MCP routes |
