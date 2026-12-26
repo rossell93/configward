@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.5.1a2 — alpha candidate (GitHub only)
+
+- Make empty or unsupported-only human-readable Scanner and Doctor checks explicitly unassessed without changing legacy exit codes or structured output (#151, #152).
+- Preserve Scanner text/SARIF and Dashboard HTML output for unusual paths, including nonprinting characters and undecodable POSIX filename bytes (#156, #157).
+- Detect recognizable credential markers after valid JSON/JSONC/TOML string decoding in the local Scanner and browser checker; this is a limited heuristic, not a guarantee of secret-free configuration (#159).
+- Add local-in-tab read-only Copilot MCP migration boundary and public fixed-remote Agent Plugins authentication preflights. The browser tools do not resolve credentials, contact servers, convert configurations or establish runtime compatibility or approval (#153–155, #158).
+- Document the exact published 0.5.1a1 offline installation, scanner discovery and first-run coverage checks; exercise complete and incomplete coverage and comparison match/drift with synthetic examples (#150, #160).
+- Bound the optional CI dependency installation step to 20 minutes without bypassing failures or changing the test matrix (#161).
+
 ## 0.5.1a1 — alpha candidate (GitHub only)
 
 - Add opt-in Quality Gate v3 policy for explicitly selected input byte bindings; reject stale, missing or invalid configurations independently of unchanged revision and test artifacts. Preserve v1/v2 policy and manifest contracts.

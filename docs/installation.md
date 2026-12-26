@@ -8,7 +8,7 @@ not install the Python package.
 
 ## Versions and recorded release status
 
-This checkout uses **0.5.1a1 (alpha)**. The [0.5.1a1 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a1) was published from revision `2afe2daef0c495e841d74c9eb3fea589765366dd`; later development checkouts may differ even when their version strings match. It includes fifteen unified commands
+This checkout uses **0.5.1a2 (alpha candidate)**. The installation instructions below remain pinned to the earlier verified release until matching 0.5.1a2 release artifacts are published and verified. The [0.5.1a1 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a1) was published from revision `2afe2daef0c495e841d74c9eb3fea589765366dd`; later development checkouts may differ even when their version strings match. It includes fifteen unified commands
 and the advanced modules listed in the [tool reference](tools.md). The
 repository's documented release history records [0.4.0 on PyPI](https://pypi.org/project/rossellforge-configward/0.4.0/)
 and its [publication run](https://github.com/rossell93/configward/actions/runs/47582668535).
