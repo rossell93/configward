@@ -12,20 +12,29 @@ From a reviewed development checkout, install with `python -m pip install .`.
 configward-doctor .
 configward-doctor .mcp.json --json
 configward-doctor . --strict
+configward --tool doctor . --require-coverage --json
 configward-doctor --rule JSON_DUPLICATE_KEY
 configward-doctor --list-rules
 ~~~
 
-The published Python v0.3.0 package does not yet include Doctor.
+Doctor was not included in Python v0.3.0. Published v0.4.0 and the
+GitHub v0.5.1a3 prerelease include Doctor, but the opt-in Doctor coverage
+flag described here is a newer source-only change until a release includes it.
 
 Every diagnostic includes a static rule explanation, likely cause, and review
 action. The JSON report includes the existing path, rule ID, severity and line,
 plus a summary and repair plans. The exit code is 0 for no errors, 1 for errors
 (or warnings with --strict), and 2 for invalid arguments.
 
-A text diagnosis of zero supported files warns on stderr. Its legacy exit
-code and stdout, and JSON report, remain unchanged. Run the scanner with
-`--require-coverage` on the same scope when incomplete discovery must fail.
+A text diagnosis of zero supported files warns on stderr. Without the new
+opt-in `--require-coverage` flag, its legacy exit code, stdout and JSON report
+remain unchanged. In a reviewed checkout containing the flag, Doctor reports
+coverage using the same single-pass snapshots as Scanner. Exit 2 takes
+precedence when discovery or reads are incomplete; otherwise the usual
+finding and `--strict` exit codes apply. The report adds `coverage_complete`,
+`coverage.files_checked`, `coverage.files_read`, and relative-path `incomplete`
+reasons, without rereading files or writing repairs. It is not a security
+verdict. The flag cannot be combined with rule lookup.
 
 ## Repair planning
 

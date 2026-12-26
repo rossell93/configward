@@ -7,7 +7,7 @@ import json
 import sys
 from pathlib import PurePosixPath
 
-from configward import __version__, _inspect_content, _inspect_files
+from configward import __version__, _inspect_content, _inspect_files, _inspections_with_coverage
 
 
 @dataclass(frozen=True)
@@ -155,9 +155,14 @@ def _repair_plan(inspection):
     }
 
 
-def diagnose(path):
+def diagnose(path, *, require_coverage=False):
     """Inspect one snapshot per file; never expose or modify source content."""
-    return _diagnose_inspections(_inspect_files(path))
+    if not require_coverage:
+        return _diagnose_inspections(_inspect_files(path))
+    coverage = {}
+    report = _diagnose_inspections(_inspections_with_coverage(path, coverage))
+    report.update(coverage)
+    return report
 
 
 def _diagnose_inspections(inspections):
@@ -195,10 +200,12 @@ def main(argv=None, *, prog=None):
     rule_modes.add_argument("--list-rules", action="store_true", help="List all diagnostic explanations")
     parser.add_argument("--json", action="store_true", help="Machine-readable report")
     parser.add_argument("--strict", action="store_true", help="Fail on warnings as well as errors")
+    parser.add_argument("--require-coverage", action="store_true",
+                        help="Report discovery/read completeness and fail with exit 2 if incomplete")
     args = parser.parse_args(argv)
     if args.rule or args.list_rules:
-        if args.path is not None or args.strict:
-            parser.error("Rule lookup cannot be combined with a path or --strict")
+        if args.path is not None or args.strict or args.require_coverage:
+            parser.error("Rule lookup cannot be combined with a path, --strict or --require-coverage")
         codes = [args.rule] if args.rule else sorted(RULES)
         entries = [{"code": code, **asdict(RULES[code])} for code in codes]
         if args.json:
@@ -210,7 +217,8 @@ def main(argv=None, *, prog=None):
                 print("  Review: " + entry["action"])
         return 0
     try:
-        report = diagnose(args.path or ".")
+        report = (diagnose(args.path or ".", require_coverage=True) if args.require_coverage
+                  else diagnose(args.path or "."))
     except (ValueError, OSError) as exc:
         # Filesystem exception strings may reveal absolute paths or input.
         parser.error("Expected an accessible supported file or directory")
@@ -232,10 +240,17 @@ def main(argv=None, *, prog=None):
         summary = report["summary"]
         print(f'{report["files_checked"]} file(s); {summary["errors"]} error(s), '
               f'{summary["warnings"]} warning(s), {summary["repair_plans"]} repair plan(s). No files modified.')
-        if report["files_checked"] == 0:
+        if args.require_coverage:
+            state = "complete" if report["coverage_complete"] else "incomplete"
+            print(f"Coverage {state}: {report['coverage']['files_read']}/{report['files_checked']} attempted file(s) read.")
+            for issue in report["incomplete"]:
+                print("UNASSESSED " + json.dumps(issue["path"]) + ": " + issue["reason"])
+        elif report["files_checked"] == 0:
             print("No supported files checked; this is not a diagnosis. "
                   "Use configward --require-coverage on the same scope to check coverage.",
                   file=sys.stderr)
+    if args.require_coverage and not report["coverage_complete"]:
+        return 2
     return int(bool(report["summary"]["errors"] or (args.strict and report["summary"]["warnings"])))
 
 
