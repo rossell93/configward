@@ -57,7 +57,15 @@ Coordinates use 1-based lines (LF/CRLF) and Unicode code-point columns,
 excluding a UTF-8 BOM. They refer to the inspected snapshot, not a live editor.
 Review the original text before making a change; rerun Doctor if the file
 has changed. Plans contain only comma deletion coordinates, not source values
-or a raw diff. No apply mode exists yet. The user must edit and recheck.
+or a raw diff. Doctor has no apply mode. You can manually edit and recheck,
+or separately request a [Heal copy preview](self-healing.md) for a selected
+strict JSON file. For a candidate with no remaining Doctor checks, the
+development text report points to `python -m configward_heal preview SOURCE
+DESTINATION` (replace the placeholders with a file and an unused matching
+filename in an existing trusted review directory). Heal independently checks
+configuration and risk, may refuse the copy, and requires separate explicit
+approval before creating a new file. Doctor never writes or grants approval;
+its JSON report and exit codes are unchanged.
 
 Editor-managed .vscode/mcp.json already accepts supported JSONC syntax, so
 valid trailing commas do not require repair. Other syntax errors, TOML and

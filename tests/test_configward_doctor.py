@@ -225,6 +225,41 @@ class DoctorTests(unittest.TestCase):
         self.assertEqual([(f.path, f.code, f.line) for f in findings],
                          [(d["path"], d["code"], d["line"]) for d in report["diagnostics"]])
 
+    def test_copy_review_hint_for_candidate_without_remaining_checks(self):
+        command = "python -m configward_heal preview SOURCE DESTINATION"
+        for raw in ('{"mcpServers":{"x":{"command":"demo",},},}',
+                    '{"mcpServers":{"x":{"url":"http://example.invalid",},},}'):
+            with self.subTest(raw=raw):
+                path = self.write(".mcp.json", raw)
+                original = path.read_bytes()
+                code, text = self.cli([str(path)])
+                self.assertEqual(code, 1)
+                self.assertEqual(text.count(command), 1)
+                self.assertIn("matching filename", text)
+                self.assertIn("may refuse", text)
+                self.assertIn("not approval", text)
+                self.assertIn("No files modified", text)
+                code, serialized = self.cli([str(path), "--json"])
+                self.assertEqual(code, 1)
+                self.assertEqual(json.loads(serialized), diagnose(path))
+                self.assertNotIn(command, serialized)
+                self.assertEqual(path.read_bytes(), original)
+                self.assertEqual(list(self.root.iterdir()), [path])
+
+    def test_copy_review_hint_omitted_when_no_viable_plan_or_coverage_incomplete(self):
+        command = "python -m configward_heal preview SOURCE DESTINATION"
+        for raw in ('{"mcpServers":{"x":{},},}', '{"mcpServers":{"x":{"command":"demo"}}}',
+                    '{"mcpServers":'):
+            path = self.write(".mcp.json", raw)
+            _, text = self.cli([str(path)])
+            self.assertNotIn(command, text)
+        path = self.write(".mcp.json", '{"mcpServers":{"x":{"command":"demo",},},}')
+        self.write("AGENTS.md", "x" * (configward.LIMIT + 1))
+        code, text = self.cli([str(self.root), "--require-coverage"])
+        self.assertEqual(code, 2)
+        self.assertNotIn(command, text)
+        self.assertEqual(path.read_text(encoding="utf-8"), '{"mcpServers":{"x":{"command":"demo",},},}')
+
     def test_warning_exit_codes_and_text(self):
         path = self.write(".mcp.json", "{}")
         code, output = self.cli([str(path)])

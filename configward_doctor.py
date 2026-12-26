@@ -237,6 +237,12 @@ def main(argv=None, *, prog=None):
             if plan["remaining_codes"]:
                 print("  Remaining checks: " + ", ".join(plan["remaining_codes"]))
             print("  " + plan["note"])
+        if (report.get("coverage_complete", True)
+                and any(not plan["remaining_codes"] for plan in report["repair_plans"])):
+            print("Optional separate-copy review: python -m configward_heal preview SOURCE DESTINATION")
+            print("  Select one strict JSON file and a separate trusted existing review directory; "
+                  "use the matching filename. Heal rechecks the candidate and risk and may refuse. "
+                  "This Doctor plan is not approval.")
         summary = report["summary"]
         print(f'{report["files_checked"]} file(s); {summary["errors"]} error(s), '
               f'{summary["warnings"]} warning(s), {summary["repair_plans"]} repair plan(s). No files modified.')
