@@ -113,6 +113,29 @@ class RiskTests(unittest.TestCase):
         self.assertEqual(report["coverage"]["invalid_entries"], 1)
         self.assertEqual(report["coverage"]["servers_analyzed"], 1)
 
+    def test_read_coverage_does_not_imply_risk_mapping_coverage(self):
+        from configward import main as core_main
+        from configward_doctor import main as doctor_main
+
+        path = self.json_entry(False)
+        before = path.read_bytes()
+        for entrypoint in (core_main, doctor_main):
+            with self.subTest(entrypoint=entrypoint.__module__):
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output):
+                    code = entrypoint([str(path), "--require-coverage", "--json"])
+                report = json.loads(output.getvalue())
+                self.assertEqual(code, 1)  # structure is invalid, but the file was read
+                self.assertTrue(report["coverage_complete"])
+                self.assertEqual(report["coverage"], {"files_checked": 1, "files_read": 1})
+        code, output = self.cli([str(path), "--fail-on", "none", "--json"])
+        risk = json.loads(output)
+        self.assertEqual(code, 2)  # disabling severity gates cannot bypass coverage
+        self.assertFalse(risk["coverage_complete"])
+        self.assertEqual(risk["coverage"]["invalid_entries"], 1)
+        self.assertEqual(risk["coverage"]["servers_analyzed"], 0)
+        self.assertEqual(path.read_bytes(), before)
+
     def test_read_and_size_failures(self):
         self.write("AGENTS.md", "x" * 1000001)
         (self.root / ".mcp.json").write_bytes(b"\xff")
