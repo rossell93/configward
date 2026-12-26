@@ -24,7 +24,7 @@ endpoints. A clean report does not prove security or full client compatibility.
 | --- | --- |
 | Try a check in your browser | [Interactive playground](https://rossell93.github.io/configward/#playground) with synthetic data; no installation. |
 | Install the published CLI | [PyPI release history](https://pypi.org/project/rossellforge-configward/#history); choose a listed version in a dedicated environment. |
-| Explore the 0.5.0 alpha | [Install the GitHub pre-release wheel](docs/installation.md#install-the-050-github-pre-release), or use a reviewed source checkout. |
+| Explore the 0.5.1a1 alpha | [Install the GitHub pre-release wheel](docs/installation.md#install-the-051a1-github-pre-release), or use a reviewed source checkout. |
 | Add project-local guidance to a coding agent | [Standalone Skill](docs/agent-integration.md), separate from the CLI. |
 
 ## Live demonstration: find, review, recheck
@@ -54,8 +54,8 @@ project. Unsupported filenames are ignored; see the
 
 ## Install the optional CLI
 
-**Try 0.5.0:** download the [GitHub pre-release wheel](https://github.com/rossell93/configward/releases/tag/v0.5.0)
-and follow the [verified offline installation steps](docs/installation.md#install-the-050-github-pre-release).
+**Try 0.5.1a1:** download the [GitHub pre-release wheel](https://github.com/rossell93/configward/releases/tag/v0.5.1a1)
+and follow the [verified offline installation steps](docs/installation.md#install-the-051a1-github-pre-release).
 No source checkout or package index is required for the Core CLI.
 
 For PyPI, check the [release history](https://pypi.org/project/rossellforge-configward/#history)
@@ -86,7 +86,7 @@ See [full installation instructions](docs/installation.md) and
 
 | Component | Source version | Intended use |
 | --- | --- | --- |
-| [Core CLI](docs/tools.md) | 0.5.1a1 **alpha source** (0.5.0 GitHub pre-release) | Local configuration diagnosis, comparison and reviewed migration |
+| [Core CLI](docs/tools.md) | 0.5.1a1 **alpha** ([GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a1)) | Local configuration diagnosis, comparison and reviewed migration |
 | [Standalone Skill](docs/agent-integration.md) | 1.0.0 | A host-aware workflow for planning, tool selection and checking deliverables |
 | [Portable skill plugin](docs/plugin-distribution.md) | 0.2.0 | Distributable skill bundle, separate from the Python engine |
 | [Integrations](docs/README.md#integrations) | Independent | Optional VS Code, GitHub Actions and MCP routes |
