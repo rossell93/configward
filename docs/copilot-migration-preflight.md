@@ -1,0 +1,56 @@
+# Read-only Copilot MCP migration preflight
+
+Microsoft's [MCP configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) and [migration guide](https://code.visualstudio.com/docs/agent-customization/migrate-customizations) describe a transition from the old VS Code Local harness to the native Copilot configuration. As of 26 December 2026, the reference announces removal of Local in February 2027. Recheck the official documentation before migrating.
+
+## What ConfigWard can and cannot tell you
+
+The editor-managed `.vscode/mcp.json` uses a `servers` mapping; Copilot's native workspace-root `.mcp.json` and user `mcp-config.json` use `mcpServers`. ConfigWard recognizes these filenames for static scanning. **Read coverage is not compatibility coverage.** The current comparison accepts Claude, Codex and VS Code only; it has no Copilot client mode. The converter supports only its documented conservative Claude/Codex subset. Do not select `claude` for a native Copilot file merely because both use a similarly named JSON mapping.
+
+On disposable, synthetic copies, from a reviewed source checkout, run:
+
+```sh
+python configward.py --require-coverage ./review/editor/.vscode/mcp.json
+python configward.py --require-coverage ./review/native/mcp-config.json
+python configward_risk.py ./review/editor/.vscode/mcp.json
+python configward_risk.py ./review/native/mcp-config.json
+```
+
+The scanner and Risk inspect local selected inputs only. Neither starts servers, resolves variables, reads secret storage or proves a new runtime will accept the old configuration. Use the original provider editor and review the destination manually. Never paste actual credentials into shared files or public examples.
+
+## Manual boundary checks
+
+| Editor or native feature | Review before migration |
+| --- | --- |
+| Input prompts and command-derived values | Distinguish references from actual secrets. Native Copilot does not reproduce the editor's prompt/command secret mechanism. Choose an authorized authentication method; never substitute literal secrets. |
+| Environment references and files | Syntax and host environment differ. Verify on the actual execution host; do not copy `envFile` or assume a variable from another machine exists. |
+| Sandbox and development controls | Review both per-server and top-level controls. A portable entry does not automatically retain editor-specific sandbox rules. Check the destination session and server permissions. |
+| OAuth settings and working directory | Native and editor forms differ. Follow provider authentication guidance; verify required paths on the destination host. |
+| Native `tools` selection | Recheck tool scope and approvals. A matching command/URL does not establish equivalent available tools or permission boundaries. |
+
+Keep the original file and verify the intended server in the correct client under approved credentials and permissions before removing it. Do not treat successful static checks or identical literal fields as authorization to run a server.
+
+## Reproducible boundary evidence
+
+A six-case local synthetic matrix (native tool selection, password input, per-server sandbox, top-level sandbox, environment file, OAuth) exercised existing scanner/Risk/compare commands on neutral placeholder files. All six cases had complete static read coverage and no findings at the default Risk threshold. The unsupported `copilot` comparison argument refused with exit 2. A deliberately mislabeled `claude` target was tested solely to expose a misuse: five cases were unassessed (exit 2), and the top-level sandbox-only case reported literal equality while explicitly counting one ignored source root setting. This demonstrates why users must not mislabel formats or infer permission equivalence. No source was modified, no endpoint connected, and no server was launched. These are synthetic observations, not proof of actual client migration or independent adoption.
+
+For example, the following disposable editor configuration contains a
+root-level sandbox rule. Its server command is a placeholder and must not
+be started:
+
+```json
+{
+  "servers": {"sample": {"type": "stdio", "command": "example-placeholder", "args": []}},
+  "sandbox": {"filesystem": {"allowWrite": ["${workspaceFolder}"]}}
+}
+```
+
+A native file with only the literal server definition omits that control:
+
+```json
+{
+  "mcpServers": {"sample": {"type": "stdio", "command": "example-placeholder", "args": []}}
+}
+```
+
+Both can pass static read checks; the omitted boundary still needs review.
+This example is intentionally not a proposed migrated configuration.

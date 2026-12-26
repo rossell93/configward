@@ -37,6 +37,15 @@ VS Code JSONC; same-client comparison is also supported. The first input
 is the desired reference and the second the current target. Select these
 explicitly; the command does not discover a source of truth automatically.
 
+## VS Code and native Copilot
+
+Native Copilot's portable `mcpServers` files are not a supported comparison
+client merely because they share a JSON root name with Claude. Static
+scanning can read them; it does not assess migration equivalence. See the
+[read-only Copilot MCP migration preflight](copilot-migration-preflight.md)
+for current provider guidance, boundary checks and reproducible synthetic
+observations.
+
 ## Supported comparison
 
 Only the literal MCP server mapping is compared. Other top-level
