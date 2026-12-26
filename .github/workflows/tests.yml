@@ -196,7 +196,7 @@ jobs:
               "".join(hashlib.sha256(p.read_bytes()).hexdigest() + "  " + p.name + "\n" for p in files),
               encoding="ascii",
           )
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: configward-python-distributions
           path: |
@@ -209,7 +209,7 @@ jobs:
         run: python scripts/package_plugin.py --output configward-plugin.zip --apply > configward-plugin-package.json
       - name: Verify the standalone ConfigWard plugin package before upload
         run: python scripts/package_plugin.py --check configward-plugin.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: configward-plugin-package
           path: |
@@ -311,7 +311,7 @@ jobs:
               assert not manifest.get("dependencies")
               assert package.read("extension/checker.cjs") == open("docs/checker.js", "rb").read()
               assert not any(name.startswith("extension/test/") for name in names)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: configward-vscode-vsix
           path: dist/configward-vscode-0.1.1.vsix
