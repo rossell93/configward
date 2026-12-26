@@ -35,8 +35,14 @@ references matching a narrow placeholder pattern are not assumed to be safe;
 they simply do not trigger the literal-value rule. HTTPS and version pins
 do not establish trust. Literal loopback detection does not use DNS.
 Package and container checks deliberately recognize only simple invocation
-forms; unknown flags, wrappers, aliases and complex specifications may be
-missed. There is no full client schema or shell parser.
+forms. The container check recognizes the documented Docker `container run`
+and `container create` aliases and a leading literal `--name VALUE` or
+`--name=VALUE` option for Docker and Podman. Names are consumed as option
+values, not flags; arguments after an image or `--` are not examined.
+Unknown options, nonliteral names, wrappers, aliases and complex specifications
+may still be missed. See the [Docker CLI reference](https://docs.docker.com/reference/cli/docker/container/run/)
+and [Podman CLI reference](https://docs.podman.io/en/stable/markdown/podman-run.1.html).
+There is no full client schema or shell parser.
 
 ## Reports and CI
 

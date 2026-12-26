@@ -260,6 +260,9 @@ class SelfHealingTests(unittest.TestCase):
             ('{"mcpServers":{"demo":{"url":"http://example.invalid",},},}', "MCP_HTTP_REMOTE"),
             ('{"mcpServers":{"demo":{"command":"demo","env":{"API_KEY":"PRIVATE_VALUE",},},},}',
              "MCP_LITERAL_ENV"),
+            ('{"mcpServers":{"demo":{"command":"docker","args":["container","run",'
+             '"--name","synthetic-demo","--privileged","example.invalid/demo"],},},}',
+             "MCP_PRIVILEGED_CONTAINER"),
         ):
             self.source.write_text(raw, encoding="utf-8")
             report = self.preview()
@@ -277,6 +280,8 @@ class SelfHealingTests(unittest.TestCase):
             ("json", '{"mcpServers":{"a":{"command":"demo"}}}', True, []),
             ("json", '{"mcpServers":{"a":{"url":"http://example.invalid"}}}',
              True, ["MCP_HTTP_REMOTE"]),
+            ("json", '{"mcpServers":{"a":{"command":"podman","args":["run","--name=synthetic-demo",'
+             '"--privileged","example.invalid/demo"]}}}', True, ["MCP_PRIVILEGED_CONTAINER"]),
             ("json", '{"mcpServers":{"a":{"url":"http://example.invalid"},"b":3}}', False, []),
             ("json", '{"mcpServers":[]}', False, []),
             ("json", '{"mcpServers":{"a":{"command":"demo",},},}', False, []),

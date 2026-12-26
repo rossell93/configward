@@ -40,6 +40,35 @@ class RiskTests(unittest.TestCase):
                 self.assertTrue(report["coverage_complete"])
                 self.assertEqual(sorted(f["code"] for f in report["findings"]), case["expected"])
 
+    def test_privileged_container_after_literal_name_is_reviewed(self):
+        cases = (
+            ("docker", ["run", "--name", "synthetic-demo", "--privileged", "example.invalid/demo"], True),
+            ("podman", ["create", "--name=synthetic-demo", "--privileged=true", "example.invalid/demo"], True),
+            ("docker", ["container", "run", "--name=synthetic-demo", "--privileged", "example.invalid/demo"], True),
+            ("docker", ["container", "create", "--privileged", "example.invalid/demo"], True),
+            ("docker", ["run", "--name", "synthetic-demo", "example.invalid/demo", "--privileged"], False),
+            ("docker", ["run", "--name=--privileged", "example.invalid/demo"], False),
+            ("docker", ["run", "--name", "--privileged", "example.invalid/demo"], False),
+            ("docker", ["run", "--name", "synthetic-demo", "--", "example.invalid/demo", "--privileged"], False),
+            ("docker", ["run", "--unknown", "value", "--privileged", "example.invalid/demo"], False),
+            ("podman", ["run", "--name", "synthetic-demo", "--privileged=false", "example.invalid/demo"], False),
+            ("docker", ["run", "--rm", "--privileged", "example.invalid/demo"], True),
+            ("docker", ["container", "exec", "--privileged", "example.invalid/demo"], False),
+        )
+        for command, args, expected in cases:
+            with self.subTest(command=command, args=args):
+                path = self.json_entry({"command": command, "args": args})
+                before = path.read_bytes()
+                code, raw = self.cli([str(path), "--json"])
+                report = json.loads(raw)
+                self.assertTrue(report["coverage_complete"])
+                self.assertEqual(code, int(expected))
+                self.assertEqual([f["code"] for f in report["findings"]],
+                                 ["MCP_PRIVILEGED_CONTAINER"] if expected else [])
+                self.assertNotIn("synthetic-demo", raw)
+                self.assertNotIn("example.invalid/demo", raw)
+                self.assertEqual(path.read_bytes(), before)
+
     def test_jsonc_and_toml_and_optional_gemini(self):
         self.write(".vscode/mcp.json", '{// editor\n"servers":{"x":{"url":"http://example.invalid",},},}')
         self.write(".codex/config.toml", '[mcp_servers.demo]\ncommand = "npx"\nargs = ["demo"]')
