@@ -76,6 +76,10 @@ ERROR EMPTY AGENTS.md:0: Configuration is empty.
 1 file(s) checked; 1 finding(s).
 ~~~
 
+A text scan that checks zero supported files warns on stderr; its legacy
+exit code and stdout remain unchanged. Use `--require-coverage` when a
+zero-file or incomplete assessment must fail. JSON/SARIF schemas are unchanged.
+
 ### Supported files and checks
 
 | Files | Checks |
