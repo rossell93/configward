@@ -167,9 +167,15 @@ a public command, a new module, or an external dependency.
 - **Read/copy interface duplication:** compare Doctor/Heal and
   Convert/Migrate outputs for consistent safety messages and explicit
   approval requirements; do not unify their write authority.
-- **Optional layer relevance:** exercise a supervised Workflow task and
-  benchmark actual user completion time, errors and unnecessary tool calls
-  with and without the Skill, using independent matched observations.
+- **Optional layer relevance:** a [synthetic Workflow exercise](../bench/workflow-practical-01/README.md)
+  completed four tasks via 20 explicit record invocations. An early dependent
+  record was rejected; reopening the changed source preserved the independent
+  task and invalidated two transitive dependents. It required 27 CLI invocations
+  in total, so retain Workflow as an optional evidence layer rather than
+  requiring it for simple Core tasks. It is not content-change detection or
+  independent validation. Benchmark actual user completion time, errors and
+  unnecessary tool calls with and without the Skill using independent matched
+  observations, and evaluate Labs separately.
 - **Package layout:** consider future `src/` implementation boundaries with
   thin compatibility shims only after import and CLI consumers are mapped.
   This first pass deliberately does **not** move existing modules.
