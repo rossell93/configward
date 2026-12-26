@@ -3,6 +3,8 @@ import hashlib
 import io
 import os
 import json
+import subprocess
+import sys
 from pathlib import Path
 import tempfile
 import unittest
@@ -120,6 +122,41 @@ class DashboardTests(unittest.TestCase):
         self.assertNotIn("<script", html)
         self.assertIn("Content-Security-Policy", html)
         self.assertNotIn("<img", html)
+
+    def test_html_escapes_nonprinting_locations_and_surrogate_values(self):
+        paths = ["ordinary/AGENTS.md", "café/AGENTS.md", "line\nbreak/AGENTS.md",
+                 "tab\tname/AGENTS.md", "direction\u202econtrol/AGENTS.md",
+                 "bad-\udcff/AGENTS.md", ""]
+        report = {"version": dashboard.__version__, "review_incomplete": False, "notice": "Review only.",
+                  "sections": [dashboard._section("Paths", "reviewed", {},
+                     [dashboard._row("warning", "EXAMPLE", path, "Example\ud800")
+                      for path in paths], "Review.")]}
+        before = json.dumps(report)
+        html = dashboard.render_html(report)
+        html.encode("utf-8")  # actual export must be valid UTF-8
+        for path in paths[:2]:
+            self.assertIn(path, html)
+        for path in paths[2:-1]:
+            self.assertNotIn(path, html)
+            self.assertIn(json.dumps(path)[1:-1], html)
+        self.assertIn(r"Example\ud800", html)
+        self.assertEqual(json.dumps(report), before)
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux byte filename fixture")
+    def test_binary_stdout_dashboard_handles_real_invalid_utf8_path(self):
+        raw_path = os.fsencode(self.root) + b"/byte-\xff"
+        os.makedirs(raw_path)
+        with open(raw_path + b"/AGENTS.md", "wb") as stream:
+            stream.write(b"")
+        command = [sys.executable, str(Path(dashboard.__file__).resolve()), str(self.root)]
+        html = subprocess.run(command, capture_output=True, check=False)
+        self.assertEqual((html.returncode, html.stderr), (0, b""))
+        self.assertIn(r"byte-\udcff/AGENTS.md", html.stdout.decode("utf-8"))
+        structured = subprocess.run(command + ["--json"], capture_output=True, check=True)
+        report = json.loads(structured.stdout)
+        self.assertEqual(self.sections(report)["Diagnostics"]["rows"][0]["location"],
+                         "byte-\udcff/AGENTS.md")
+        self.assertEqual(subprocess.run(command + ["--strict"], capture_output=True).returncode, 1)
 
     def test_row_limit_preserves_finding_count(self):
         section = dashboard._section("Example", "reviewed", {"Count": 125},

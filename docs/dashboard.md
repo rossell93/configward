@@ -14,7 +14,10 @@ configward-dashboard . --json > configward-report.json
 
 Open the HTML file directly in a browser. The report uses embedded styles,
 native expandable detail tables, no JavaScript, no remote assets, and a
-restrictive Content Security Policy.
+restrictive Content Security Policy. Locations containing nonprinting
+characters are quoted and escaped in HTML; isolated surrogate values are
+shown as visible escapes so the report remains valid UTF-8. Structured JSON
+retains the original values.
 Always choose a new output file. Shell redirection can overwrite files
 before ConfigWard starts.
 
