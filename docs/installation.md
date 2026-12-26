@@ -1,6 +1,6 @@
 # Install the ConfigWard CLI
 
-Use the same installer on Windows, macOS and Linux to put ConfigWard and its command-line tools in a dedicated Python environment. Start with Python 3.11 or newer, support for `venv` and `ensurepip`, and a checkout or unpacked source distribution containing `scripts/install.py`.
+Use a dedicated Python environment on Windows, macOS or Linux. Start with Python 3.11 or newer and support for `venv` and `ensurepip`. The [published GitHub wheel](#install-the-050-github-pre-release) needs no source checkout. The source installer requires a checkout or unpacked source distribution containing `scripts/install.py`.
 
 The CLI is optional for the standalone [ConfigWard skill](agent-integration.md).
 Installing the skill or the [skills-only plugin](plugin-distribution.md) does
@@ -12,7 +12,7 @@ This checkout prepares **0.5.0 (alpha)**. It includes fifteen unified commands
 and the advanced modules listed in the [tool reference](tools.md). The
 repository's documented release history records [0.4.0 on PyPI](https://pypi.org/project/rossellforge-configward/0.4.0/)
 and its [publication run](https://github.com/rossell93/configward/actions/runs/47582668535).
-That historical record is separate from a 0.5.0 publication. Consult the current
+The [0.5.0 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.0) was published separately from PyPI, from revision `668305bde20df25ba392555bcbe2c54d8a4145c4`. Consult the current
 [GitHub releases](https://github.com/rossell93/configward/releases) and [PyPI
 release history](https://pypi.org/project/rossellforge-configward/#history)
 independently. See the [changelog](../CHANGELOG.md) for feature history.
@@ -67,8 +67,7 @@ An unpinned command selects the version available at installation time. It does
 not select the development checkout. Once 0.5.0 is listed on PyPI, pin it with
 `python -m pip install rossellforge-configward==0.5.0` and use
 `python -m pip install "rossellforge-configward[skills]==0.5.0"` for the optional
-skills extra. Until then use the recorded 0.4.0 release or the reviewed source
-installation above. To pin 0.4.0 explicitly:
+skills extra. Until then use the [GitHub pre-release wheel](#install-the-050-github-pre-release), the recorded 0.4.0 release or a reviewed source installation. To pin 0.4.0 explicitly:
 
 ~~~sh
 python -m pip install rossellforge-configward==0.4.0
@@ -80,6 +79,79 @@ Check `configward --version` and `configward --tools` before using examples:
 the prepared compare, migrate, orchestrate and assist commands are not in 0.4.0.
 The project remains experimental. Maintainers should use the separate
 [publishing guide](../PUBLISHING.md) for release instructions.
+
+## Install the 0.5.0 GitHub pre-release
+
+Download `rossellforge_configward-0.5.0-py3-none-any.whl` from the official
+[v0.5.0 pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.0) into a **new, empty working directory**.
+This is the published alpha artifact, not the current development checkout.
+Its recorded SHA-256 is:
+
+~~~text
+f29f1d755c2d9e22f34e62ba300268249e3cc87f66ea38203d0712f5a50e80a7
+~~~
+
+Verify the downloaded wheel against this digest before installing; stop on
+a mismatch. This checks expected bytes, not a signature or authorship. The
+Core CLI can install from that local wheel using bundled pip without a package
+index. Optional integrations require additional reviewed dependencies and are
+not installed with `--no-deps`.
+
+### macOS or Linux
+
+In that directory, using a supported Python interpreter:
+
+~~~sh
+python3 -c 'import hashlib,pathlib,sys; p=pathlib.Path("rossellforge_configward-0.5.0-py3-none-any.whl"); sys.exit(0 if hashlib.sha256(p.read_bytes()).hexdigest()=="f29f1d755c2d9e22f34e62ba300268249e3cc87f66ea38203d0712f5a50e80a7" else "Wheel digest mismatch")' && \
+python3 -m venv .venv && \
+./.venv/bin/python -m pip install --no-index --no-deps --no-cache-dir ./rossellforge_configward-0.5.0-py3-none-any.whl
+~~~
+
+Only proceed if installation succeeded:
+
+~~~sh
+./.venv/bin/configward --version
+./.venv/bin/configward --tools
+mkdir synthetic
+printf '%s\n' '{"mcpServers":{"demo":{"command":"demo-server","args":["--stdio"]}}}' > synthetic/.mcp.json
+./.venv/bin/configward synthetic --require-coverage --json
+~~~
+
+### Windows PowerShell
+
+Use Python 3.12 as an example. This block stops if verification or setup
+fails; it creates a dedicated environment without changing execution policy.
+
+~~~powershell
+& {
+    $wheel = ".\rossellforge_configward-0.5.0-py3-none-any.whl"
+    if ((Get-FileHash -ErrorAction Stop -Algorithm SHA256 $wheel).Hash -ne "f29f1d755c2d9e22f34e62ba300268249e3cc87f66ea38203d0712f5a50e80a7") {
+        throw "Wheel digest mismatch"
+    }
+    py -3.12 -m venv .venv
+    if ($LASTEXITCODE -ne 0) { throw "Environment creation failed" }
+    & .\.venv\Scripts\python.exe -m pip install --no-index --no-deps --no-cache-dir $wheel
+    if ($LASTEXITCODE -ne 0) { throw "Installation failed" }
+}
+~~~
+
+Only proceed if installation succeeded:
+
+~~~powershell
+& .\.venv\Scripts\configward.exe --version
+& .\.venv\Scripts\configward.exe --tools
+New-Item -ItemType Directory -Path synthetic
+'{"mcpServers":{"demo":{"command":"demo-server","args":["--stdio"]}}}' | Set-Content -Encoding utf8 synthetic\.mcp.json
+& .\.venv\Scripts\configward.exe synthetic --require-coverage --json
+~~~
+
+Expect version `0.5.0`, the fifteen unified tools, and a synthetic scan with
+one file checked/read, complete coverage and no findings. The placeholder
+server is not launched. This procedure was reproduced with the exact published
+wheel in a fresh Linux environment; Windows/macOS instructions use their
+native paths, and no separate manual install observation is claimed there.
+Keep existing working environments intact; choose a different directory
+for subsequent releases.
 
 ## Install a local wheel offline
 
