@@ -53,6 +53,19 @@ directory with no supported files, coverage is incomplete and the exit code
 is 2; a zero-file scan is not evidence that the project was checked.
 These are synthetic placeholders; ConfigWard does not launch the sample MCP
 servers. On Windows, `py -3.12` can replace `python` if necessary.
+
+To explain findings and check the same read coverage in one pass on this
+reviewed **development checkout**, use Doctor:
+
+```sh
+python configward.py --tool doctor examples/portable --strict --require-coverage
+```
+
+This is read-only. The frozen GitHub 0.5.1a3 wheel predates Doctor's
+coverage flag; with that wheel, run Doctor and the scanner separately if
+both explanations and coverage are required. See the
+[installed first-run comparison](bench/core-ux-01/README.md#installed-first-run-doctor-coverage).
+
 Use `python configward.py /path/to/project --json` only for a trusted local
 project. Unsupported filenames are ignored; see the
 [supported file matrix](docs/tools.md#supported-files-and-checks).

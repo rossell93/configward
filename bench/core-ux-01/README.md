@@ -80,3 +80,59 @@ local elapsed medians, not human or agent performance.
 For diagnostic explanations or broader review, keep Doctor separate.
 No export, authentication, server execution or approval exemption is
 introduced; the human review and digest-bound new-copy steps still apply.
+
+## Installed first-run Doctor coverage
+
+A separate local synthetic first-run check used two freshly created Python
+3.12.16 Linux environments, each installed offline with `--no-index
+--no-deps`. The published 0.5.1a3 wheel was checked against SHA-256
+`bab0f893ca0ccb24178a39f422f1bf11313b5d71a5363b7fbcdbb078a8ae0f2a`;
+the comparison wheel was built from exact development revision
+`34a4cb5c7afb118dc8685b502fd73814187b784e`. Both identify themselves as
+0.5.1a3, but their contents are different. This is not new release evidence.
+
+Each original example remained unchanged; no output copy, configured command,
+agent or remote endpoint was launched. For the specific goal "explain findings
+and require read coverage", the frozen wheel used two installed CLI invocations:
+
+```sh
+configward --tool doctor SCOPE --json
+configward SCOPE --require-coverage --json
+```
+
+The development wheel used one:
+
+```sh
+configward --tool doctor SCOPE --require-coverage --json
+```
+
+For the first scope, use `examples/portable` from a reviewed checkout. For
+Linux reproduction of the other two, create a private temporary directory
+from that checkout and prepare only synthetic data:
+
+```sh
+work=$(mktemp -d)
+mkdir "$work/linked" "$work/invalid"
+cp examples/portable/.mcp.json "$work/linked/.mcp.json"
+ln -s "$PWD/examples/portable" "$work/linked/linked-example"
+printf '%s\n' '{"mcpServers":{"demo":{"command":19}}}' > "$work/invalid/.mcp.json"
+```
+
+Run the three commands above with each of these directories as `SCOPE`,
+using the matching environment's launcher. The symlink itself must not be
+traversed; do not point it at private configurations or system directories.
+
+| Synthetic scope | Published Doctor exit | Published coverage exit | Development combined exit |
+| --- | ---: | ---: | ---: |
+| Reviewed portable examples (2 supported files) | 0 | 0 | 0 |
+| Valid MCP file plus linked directory | 0 | 2 | 2 |
+| Readable MCP JSON with a non-string command | 1 | 1 | 1 |
+
+The linked directory is important: the old Doctor's success alone did not
+establish coverage. The unified invocation fails explicitly. In the last
+case the input was read, but its structure was invalid. Both installations
+also reported drift on an explicitly changed Codex command and returned
+`ready-for-review` on the standalone migration preview without writing a copy.
+The observations ran alongside unrelated rendering work, so elapsed timings
+are not used to support a speed claim. This is an installed synthetic
+workflow check, not independent human feedback or a security certification.
