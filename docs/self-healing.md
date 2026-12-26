@@ -8,9 +8,18 @@ does not ask a model to rewrite files or try arbitrary repairs.
 
 The original is never overwritten. ConfigWard can create a separately
 approved new copy only when the exact candidate has no findings from
-the supported configuration checks or a complete static MCP risk review.
+the supported configuration checks **and** a complete static MCP risk review.
 
 ## 1. Diagnose and preview
+
+If the goal is specifically to prepare a comma-only copy for review, start
+with `configward_heal preview`: it already inspects the original and the
+candidate. Use [Doctor](doctor.md) separately when you need explanations
+and read-only diagnosis. A Doctor coordinate plan is not a Heal approval;
+additional configuration or risk findings can still block a copy. A
+[synthetic paired pilot](../bench/core-ux-01/README.md#repair-preview-pilot)
+observed identical Heal reports with one invocation rather than two for
+this explicit goal, not an independent usability or security evaluation.
 
 Choose a trusted local project and a separate review directory that
 already exists. The destination must use the same supported filename
