@@ -155,3 +155,37 @@ test('public plugin preflight safely handles prototype-like names and bounded la
  const large=inspectPublicPluginAuth(pluginArm(oauth({defaultScopes:Array(100000).fill('x')})));assert.equal(large.status,'no-known-flags');
  const malformed=inspectPublicPluginAuth(pluginArm(oauth({defaultScopes:Array(100000).fill('x').concat(null)})));assert(pcodes(malformed).includes('SCOPE_FORMAT_REVIEW'));
 });
+test('shared checker recognizes escaped credential markers in decoded JSON values',()=>{
+ const fake='ghp_'+'Z'.repeat(30);
+ const normal=JSON.stringify({mcpServers:{synthetic:{command:'demo',env:{EXAMPLE:fake}}}});
+ const escaped=normal.replace('ghp_',String.raw`\u0067hp_`);
+ const findings=inspect(escaped);
+ assert.equal(findings.filter(f=>f.code==='SECRET').length,1);
+ assert(!JSON.stringify(findings).includes(fake));
+ assert.equal(inspect(normal).filter(f=>f.code==='SECRET').length,1);
+});
+test('shared JSONC checker recognizes escaped credential-like object keys without disclosing them',()=>{
+ const fake='ghp_'+'Q'.repeat(30);
+ const raw=JSON.stringify({servers:{synthetic:{command:'demo',env:{[fake]:'placeholder'}}}}).replace('ghp_',String.raw`\u0067hp_`);
+ const findings=inspect('// synthetic\n'+raw,{jsonc:true});
+ assert.equal(findings.filter(f=>f.code==='SECRET').length,1);
+ assert(!JSON.stringify(findings).includes(fake));
+ assert.equal(inspect('{"mcpServers":{"x":{"command":"demo","args":["\\\\u0067hp_'+ 'Z'.repeat(30)+'"]}}}').filter(f=>f.code==='SECRET').length,0);
+});
+test('decoded marker diagnostics retain physical JSONC line and do not duplicate raw marker',()=>{
+ const fake='ghp_'+'M'.repeat(30);
+ const raw=JSON.stringify({servers:{demo:{command:'placeholder',env:{X:fake}}}},null,2).replace('ghp_',String.raw`\u0067hp_`);
+ const input='// synthetic\n'+raw;
+ const expected=input.split('\n').findIndex(line=>line.includes('u0067hp_'))+1;
+ const findings=inspect(input,{jsonc:true}).filter(f=>f.code==='SECRET');
+ assert.equal(findings.length,1);assert.equal(findings[0].line,expected);
+ assert.equal(inspect(JSON.stringify({servers:{demo:{command:'placeholder',env:{A:fake,B:fake}}}}).replace('ghp_',String.raw`\u0067hp_`)).filter(f=>f.code==='SECRET').length,1);
+});
+test('malformed escaped marker and JSONC comment are not treated as decoded fields',()=>{
+ const marker=String.raw`\u0067hp_`+'Z'.repeat(30);
+ const malformed='{"mcpServers":{"x":{"command":"demo","args":["'+marker+'"';
+ assert(inspect(malformed).some(f=>f.code==='SYNTAX'));
+ assert(!inspect(malformed).some(f=>f.code==='SECRET'));
+ const comment='// '+marker+'\n{"servers":{"demo":{"command":"placeholder"}}}';
+ assert(!inspect(comment,{jsonc:true}).some(f=>f.code==='SECRET'));
+});
