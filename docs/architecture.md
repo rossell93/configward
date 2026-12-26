@@ -90,6 +90,15 @@ coverage, real agent utility, or complete authorization auditing.
   `configward_quality_gate._read`. They now share that regular-file,
   size-bounded snapshot path. The parser and portable conversion policy
   remain independent because their allowed inputs and output contracts differ.
+  Migration previously performed an extra reference parse and converted each
+  changed server again after full portable conversion. It now reuses the
+  parsed, validated converter output and private Codex renderer for individual
+  fragments. The three-change pilot reduced full conversion calls from four
+  to one and comparison mapping parses from five to four; a 64-addition
+  fixture reduced conversion calls from 65 to one. The final candidate full
+  TOML comparison, independent reference comparison, scanner and approval
+  binding remain unchanged. These are deterministic work counts, not a
+  general timing or security claim.
 - **Workflow vs Agents vs Router vs Orchestrator:** these are layered
   responsibilities rather than evidence of duplicate implementation.
   Audit revalidation and common approval/document schemas before refactoring.
