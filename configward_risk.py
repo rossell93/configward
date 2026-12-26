@@ -213,16 +213,24 @@ def review(path):
                                discovery_issues=discovery_issues)
 
 
-def _review_inspections(inspections, *, discovery_issues=None):
-    """Build the same report from explicitly supplied fresh snapshots."""
+def _review_inspections(inspections, *, discovery_issues=None, codes_only=False):
+    """Review fresh snapshots; optionally project only the conservative copy-policy codes."""
     findings, incomplete = [], []
+    codes = set()
     coverage = {"files_checked": 0, "mcp_files": 0, "mcp_files_analyzed": 0,
                 "servers_analyzed": 0, "invalid_entries": 0}
 
     def add(inspection, code, *, server=0, line=0):
+        if codes_only:
+            codes.add(code)
+            return
         rule = RULES[code]
         findings.append({"path": inspection.path, "code": code, "server_ordinal": server,
                          "line": line, **asdict(rule)})
+
+    def mark_incomplete(item):
+        if not codes_only or not incomplete:
+            incomplete.append(item)
 
     for inspection in inspections:
         coverage["files_checked"] += 1
@@ -231,28 +239,40 @@ def _review_inspections(inspections, *, discovery_issues=None):
                 add(inspection, "CREDENTIAL_PATTERN", line=finding.line)
         if inspection.kind == "markdown":
             if inspection.content is None:
-                incomplete.append({"path": inspection.path, "reason": "unreadable_or_oversized"})
+                mark_incomplete({"path": inspection.path, "reason": "unreadable_or_oversized"})
             continue
         coverage["mcp_files"] += 1
         servers = _server_map(inspection)
         if servers is None:
-            incomplete.append({"path": inspection.path, "reason": "no_reliable_server_mapping"})
+            mark_incomplete({"path": inspection.path, "reason": "no_reliable_server_mapping"})
             continue
         coverage["mcp_files_analyzed"] += 1
+        # A compact candidate cannot be approved if any entry is unassessed.
+        # Avoid rendering or analyzing partial mappings whose codes are omitted.
+        if codes_only and any(not isinstance(entry, dict) for entry in servers.values()):
+            mark_incomplete({"path": inspection.path, "reason": "invalid_server_entry"})
+            continue
         for ordinal, entry in enumerate(servers.values(), 1):
             if not isinstance(entry, dict):
                 coverage["invalid_entries"] += 1
-                incomplete.append({"path": inspection.path, "reason": "invalid_server_entry",
+                mark_incomplete({"path": inspection.path, "reason": "invalid_server_entry",
                                    "server_ordinal": ordinal})
                 continue
             coverage["servers_analyzed"] += 1
             for code in _entry_codes(entry):
                 add(inspection, code, server=ordinal)
     if discovery_issues:
-        incomplete.extend(discovery_issues)
+        if codes_only:
+            mark_incomplete(discovery_issues[0])
+        else:
+            incomplete.extend(discovery_issues)
     if coverage["files_checked"] == 0 and not incomplete:
-        incomplete.append({"path": ".", "reason": "no_supported_files"})
+        mark_incomplete({"path": ".", "reason": "no_supported_files"})
     complete = coverage["files_checked"] > 0 and not incomplete
+    if codes_only:
+        if not complete:
+            codes.intersection_update({"CREDENTIAL_PATTERN"})
+        return {"coverage_complete": complete, "codes": sorted(codes)}
     return {"version": __version__, "coverage": coverage, "coverage_complete": complete,
             "incomplete": incomplete,
             "summary": {level: sum(f["severity"] == level for f in findings) for level in LEVELS},
