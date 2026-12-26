@@ -208,6 +208,26 @@ class _Inspection:
     content: str | None = field(default=None, repr=False, compare=False)
 
 
+def _contains_decoded_secret(config):
+    """Recognize the same credential marker heuristic in parsed strings/keys.
+
+    Iterative bounded traversal of already parsed local configuration; never
+    resolve values, report their text, or claim complete secret detection.
+    """
+    pending = [config]
+    while pending:
+        value = pending.pop()
+        if isinstance(value, str):
+            if SECRET.search(value):
+                return True
+        elif isinstance(value, dict):
+            pending.extend(value.keys())
+            pending.extend(value.values())
+        elif isinstance(value, list):
+            pending.extend(value)
+    return False
+
+
 def _inspect_content(content, name, kind, rel):
     """Check a decoded, bounded file snapshot without accessing the filesystem."""
     findings = []
@@ -249,6 +269,8 @@ def _inspect_content(content, name, kind, rel):
         except (ValueError, RecursionError):
             add("SYNTAX", "Invalid or excessively nested JSON or TOML configuration.")
             return findings
+        if not any(finding.code == "SECRET" for finding in findings) and _contains_decoded_secret(config):
+            add("SECRET", "Possible embedded credential in decoded configuration; review and rotate if real.")
         if not isinstance(config, dict):
             add("OBJECT", "Expected a configuration object.")
             return findings

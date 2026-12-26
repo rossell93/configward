@@ -64,7 +64,8 @@ function normalizeJSONC(raw) {
   return chars.join('');
 }
 
-function parseJSON(raw) {
+function parseJSON(raw, onDecodedCredential = null) {
+  let decodedCredentialSeen = false;
   // Inspect decoded object keys without exposing key text or values.
   const scopes = [];
   for (let i = 0; i < raw.length; i++) {
@@ -82,6 +83,17 @@ function parseJSON(raw) {
         else if (raw[i] === '"') break;
       }
       if (i >= raw.length) throw new ParseFinding('SYNTAX', 'Unterminated JSON string.', lineAt(raw, start));
+      if (onDecodedCredential && !decodedCredentialSeen) {
+        const token = raw.slice(start, i + 1);
+        if (token.includes('\\') && !secret.test(token)) {
+          try {
+            if (secret.test(JSON.parse(token))) {
+              decodedCredentialSeen = true;
+              onDecodedCredential(start);
+            }
+          } catch { /* The full parse below reports malformed JSON without echoing input. */ }
+        }
+      }
       const scope = scopes.at(-1);
       if (scope instanceof Set) {
         let next = i + 1;
@@ -117,12 +129,17 @@ function inspect(raw, {jsonc = false, optionalMapping = false} = {}) {
     if (secret.test(line)) add('SECRET', 'Possible embedded credential on line '+(i+1)+'. Review and rotate if real.', 'error', i+1);
   });
 
-  let config;
-  try { config = parseJSON(jsonc ? normalizeJSONC(raw) : raw); }
+  let config, decodedCredentialOffset = null;
+  try { config = parseJSON(jsonc ? normalizeJSONC(raw) : raw, offset => { decodedCredentialOffset = offset; }); }
   catch (error) {
     if (error instanceof ParseFinding) add(error.code, error.message, 'error', error.line);
     else add('SYNTAX', 'Could not parse JSON configuration.');
     return findings;
+  }
+  if (decodedCredentialOffset !== null) {
+    const line = lineAt(raw, decodedCredentialOffset);
+    if (!findings.some(f => f.code === 'SECRET' && f.line === line))
+      add('SECRET', 'Possible embedded credential in a decoded JSON string on line '+line+'. Review and rotate if real.', 'error', line);
   }
   if (!object(config)) { add('OBJECT', 'Expected a configuration object.'); return findings; }
   if (Object.hasOwn(config, 'mcpServers') && Object.hasOwn(config, 'servers')) {

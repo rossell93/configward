@@ -191,7 +191,11 @@ superiority over other projects.
 
 This alpha is not a full security scanner, YAML parser or complete client
 schema validator. Credential heuristics can miss secrets or flag synthetic
-examples; matched credential values are not printed. Use only on trusted local
+examples; matched credential values are not printed. The scanner also checks
+already-parsed JSON, JSONC and TOML strings and keys for recognizable
+markers hidden by escapes; the decoded finding may not include a line
+number. This does not resolve variables, verify credentials, or establish
+that an otherwise clean configuration is secret-free. Use only on trusted local
 directories and review findings manually. A clean run does not establish
 security or compatibility. See the [security policy](../SECURITY.md) and each
 module guide for its limits and privacy boundaries.
