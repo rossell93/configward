@@ -10,7 +10,8 @@ python configward.py examples/portable --strict --require-coverage
 ~~~
 
 On Windows, `py -3.12` may replace `python`. The source checkout is the
-development 0.5.1a2 alpha candidate; a separately installed PyPI package can have
+development 0.5.1a2 alpha and may differ from the frozen GitHub pre-release;
+a separately installed PyPI package can have
 different commands. See the [installation guide](../docs/installation.md).
 
 Expected output:
