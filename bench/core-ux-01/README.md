@@ -55,3 +55,28 @@ preview, recommend the direct route rather than requiring three invocations.
 For detecting drift without preparing a copy, use compare; for broader
 syntax or risk review, use the corresponding independent diagnostics. The
 separate approval/export/verify steps remain unchanged.
+
+## Repair preview pilot
+
+A separate source-checkout pilot at `6d0aa4057995b5c6a68acb9b6e9aa5b2993cece0`
+compares Doctor JSON followed by Heal preview (two invocations) with
+Heal preview alone (one invocation). It uses the same nine synthetic
+configurations three times in alternating route order. Run locally:
+
+```sh
+python bench/core-ux-01/repair_preview.py
+```
+
+The 27 paired observations on Linux returned identical Heal JSON reports
+and exit codes; all source hashes were unchanged and no destination was
+created. Clean input needed no repair; ambiguous/unsupported input was
+blocked. Two cases had Doctor coordinate plans but Heal refused because
+of remaining configuration findings or static risk findings. A repairable
+empty server mapping is not proof of integration coverage or security.
+These are local synthetic process observations only; the script reports
+local elapsed medians, not human or agent performance.
+
+**UX decision:** for the explicit copy-preview goal, use Heal directly.
+For diagnostic explanations or broader review, keep Doctor separate.
+No export, authentication, server execution or approval exemption is
+introduced; the human review and digest-bound new-copy steps still apply.
