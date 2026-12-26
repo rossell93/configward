@@ -256,6 +256,100 @@ function inspectCopilotMigration(editorRaw, nativeRaw) {
   return finish(flags.length ? 'manual-review-required' : 'no-known-boundary-flag');
 }
 
+const publicAuthMessages = {
+  INVALID_INPUT:'Select bounded, unambiguous strict MCP JSON without possible credentials.',
+  POSSIBLE_CREDENTIAL:'A recognizable credential or credential-valued field requires local review. Use a redacted copy.',
+  SCHEMA_MARKER_REVIEW:'Check the documented Agent Plugins MCP schema marker.',
+  ROOT_FIELDS_REVIEW:'Review other root settings outside this preflight subset.',
+  SERVER_FIELDS_REVIEW:'Review other server or extension settings outside this subset.',
+  EXTENSION_REVIEW:'Review the OpenAI extension object.',
+  OUTSIDE_FIXED_REMOTE_SCOPE:'This entry is outside public fixed-remote MCP submission scope; review the applicable private, desktop, local or template requirements separately.',
+  SERVER_HTTPS_URL_REQUIRED:'Review the fixed remote server URL: absolute HTTPS, without credentials or fragments.',
+  AUTH_OBJECT_REQUIRED:'Review the explicit OpenAI authentication declaration.',
+  PUBLIC_AUTH_TYPE_REVIEW:'For public fixed-remote submissions, review the documented none, OAuth or mixed authentication types. Private/fixed-key uses have different rules.',
+  AUTH_FIELDS_REVIEW:'Review authentication fields outside this preflight subset.',
+  NONE_AUTH_FIELDS_REVIEW:'Review additional authentication fields on a no-sign-in declaration.',
+  REQUIRED_OAUTH_HTTPS_ENDPOINT:'Review required absolute HTTPS authorization and token endpoints without credentials or fragments.',
+  OAUTH_HTTPS_ENDPOINT_REVIEW:'Review optional OAuth or identity endpoints: absolute HTTPS without credentials or fragments.',
+  CLIENT_MODE_REQUIRED:'Review the documented OAuth client identification mode.',
+  PROVIDED_CLIENT_ID_REQUIRED:'A provided OAuth client requires its registered client ID.',
+  PROVIDED_CLIENT_FIELDS_REVIEW:'Review additional registered-client fields outside this subset.',
+  CLIENT_AUTH_METHOD_REVIEW:'Review the documented token-endpoint client authentication method.',
+  AUTOMATIC_CLIENT_FIELDS_REVIEW:'For automatic client registration or metadata, review extra client fields.',
+  DCR_REGISTRATION_URL_REQUIRED:'Dynamic client registration requires its HTTPS registration endpoint.',
+  OIDC_FLAG_REVIEW:'Review the optional identity enablement flag type.',
+  RESOURCE_REVIEW:'Review the optional resource identifier.',
+  SCOPE_FORMAT_REVIEW:'Review optional scope arrays; each supplied scope must be a nonblank string.'
+};
+function inspectPublicPluginAuth(raw) {
+  const flags=[];const add=code=>{if(!flags.some(f=>f.code===code)) flags.push({code,message:publicAuthMessages[code]});};
+  const finish=status=>({status,flags,runtime_assessed:false,submission_approved:false,schema_certified:false,
+    notice:'Static public fixed-remote authentication preflight only. No configuration is sent, rewritten, resolved, activated, submitted or executed. No known flags does not establish schema compliance, security, endpoint reachability or directory approval.'});
+  const block=code=>{add(code);return finish('blocked');};
+  const schema='https://agent-plugins.org/schemas/1.0.0/mcp.schema.json';
+  const endpointKeys=['authorizationUrl','tokenUrl','registrationUrl','authorizationServerBase','oidcConfigurationUrl','oidcUserinfoEndpoint'];
+  const authKeys=new Set([...endpointKeys,'type','client','resource','baseScopes','defaultScopes','oidcEnabled','oidcScopesSupported']);
+  const sensitive=new Set(['clientsecret','client_secret','privatekey','private_key','accesstoken','access_token','refreshtoken','refresh_token','apikey','api_key','token']);
+  const unknown=(obj,allowed)=>Object.keys(obj).some(k=>!allowed.includes(k));
+  const httpsUrl=value=>{
+    if(typeof value!=='string'||!/^https:\/\/[^/?#]+/i.test(value)||/[\s\p{C}\\#]/u.test(value)||/^https:\/\/[^/?#]*@/i.test(value))return false;
+    try{const u=new URL(value);return u.protocol==='https:'&&!!u.hostname&&!u.username&&!u.password&&!u.hash;}catch{return false;}
+  };
+  let input;
+  try {
+    if(typeof raw!=='string'||new TextEncoder().encode(raw).length>1000000||secret.test(raw))return block('INVALID_INPUT');
+    input=parseJSON(raw.replace(/^\uFEFF/,''));
+    if(!object(input)||!Object.hasOwn(input,'mcpServers')||!object(input.mcpServers)||!Object.keys(input.mcpServers).length||Object.keys(input.mcpServers).length>256||Object.values(input.mcpServers).some(e=>!object(e)))return block('INVALID_INPUT');
+    const pending=[input];while(pending.length){const value=pending.pop();if(typeof value==='string'){if(secret.test(value))return block('POSSIBLE_CREDENTIAL');}else if(Array.isArray(value)){for(const item of value)pending.push(item);}else if(object(value)){for(const [k,item] of Object.entries(value)){if(secret.test(k)||(sensitive.has(k.toLowerCase())&&typeof item==='string'&&item.trim()))return block('POSSIBLE_CREDENTIAL');pending.push(item);}}}
+  }catch{return block('INVALID_INPUT');}
+  if(input.$schema!==schema)add('SCHEMA_MARKER_REVIEW');
+  if(unknown(input,['$schema','mcpServers']))add('ROOT_FIELDS_REVIEW');
+  for(const entry of Object.values(input.mcpServers)){
+    const ex=Object.hasOwn(entry,'extensions')?entry.extensions:{};const oa=object(ex)&&Object.hasOwn(ex,'com.openai')?ex['com.openai']:{};
+    if(!object(ex)||!object(oa)){add('EXTENSION_REVIEW');continue;}
+    if(unknown(entry,['type','url','extensions'])||unknown(ex,['com.openai'])||unknown(oa,['auth','urlTemplates']))add('SERVER_FIELDS_REVIEW');
+    if(Object.hasOwn(oa,'urlTemplates')||entry.type!=='streamable-http'||Object.hasOwn(entry,'command')){add('OUTSIDE_FIXED_REMOTE_SCOPE');continue;}
+    if(!httpsUrl(entry.url))add('SERVER_HTTPS_URL_REQUIRED');
+    if(!Object.hasOwn(oa,'auth')||!object(oa.auth)){add('AUTH_OBJECT_REQUIRED');continue;}
+    const a=oa.auth;
+    if(!['none','oauth','mixed'].includes(a.type)){add('PUBLIC_AUTH_TYPE_REVIEW');continue;}
+    if(Object.keys(a).some(k=>!authKeys.has(k)))add('AUTH_FIELDS_REVIEW');
+    if(a.type==='none'){if(unknown(a,['type']))add('NONE_AUTH_FIELDS_REVIEW');continue;}
+    if(!httpsUrl(a.authorizationUrl)||!httpsUrl(a.tokenUrl))add('REQUIRED_OAUTH_HTTPS_ENDPOINT');
+    if(endpointKeys.some(k=>Object.hasOwn(a,k)&&!httpsUrl(a[k])))add('OAUTH_HTTPS_ENDPOINT_REVIEW');
+    const c=a.client,mode=object(c)?c.mode:undefined;
+    if(!['provided','dcr','cimd'].includes(mode))add('CLIENT_MODE_REQUIRED');
+    else if(mode==='provided'){
+      if(unknown(c,['mode','clientId','tokenEndpointAuthMethod']))add('PROVIDED_CLIENT_FIELDS_REVIEW');
+      if(!text(c.clientId))add('PROVIDED_CLIENT_ID_REQUIRED');
+      if(Object.hasOwn(c,'tokenEndpointAuthMethod')&&!['none','client_secret_basic','client_secret_post','private_key_jwt'].includes(c.tokenEndpointAuthMethod))add('CLIENT_AUTH_METHOD_REVIEW');
+    }else{
+      if(unknown(c,['mode']))add('AUTOMATIC_CLIENT_FIELDS_REVIEW');
+      if(mode==='dcr'&&!httpsUrl(a.registrationUrl))add('DCR_REGISTRATION_URL_REQUIRED');
+    }
+    if(Object.hasOwn(a,'oidcEnabled')&&typeof a.oidcEnabled!=='boolean')add('OIDC_FLAG_REVIEW');
+    if(Object.hasOwn(a,'resource')&&!text(a.resource))add('RESOURCE_REVIEW');
+    if(['baseScopes','defaultScopes','oidcScopesSupported'].some(k=>Object.hasOwn(a,k)&&(!Array.isArray(a[k])||a[k].some(s=>!text(s)))))add('SCOPE_FORMAT_REVIEW');
+  }
+  return finish(flags.length?'manual-review-required':'no-known-flags');
+}
+
+function mountPublicPluginAuth(doc) {
+  const $=id=>doc.getElementById('public-plugin-'+id);
+  const input=$('input'),output=$('output'),run=$('run'),sample=$('sample'),clear=$('clear');
+  if(![input,output,run,sample,clear].every(Boolean))return;
+  const stale=()=>{output.textContent='Input changed. Run a fresh public fixed-remote review.';};
+  input.addEventListener('input',stale);
+  clear.addEventListener('click',()=>{input.value='';output.textContent='Input and result cleared.';});
+  sample.addEventListener('click',()=>{
+    input.value=JSON.stringify({$schema:'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json',mcpServers:{sample:{type:'streamable-http',url:'https://example.invalid/mcp',extensions:{'com.openai':{auth:{type:'oauth',authorizationUrl:'https://example.invalid/auth',tokenUrl:'https://example.invalid/token',client:{mode:'dcr'}}}}}}},null,2);stale();
+  });
+  run.addEventListener('click',()=>{
+    let r;try{r=inspectPublicPluginAuth(input.value);}catch{r={status:'blocked',flags:[{code:'INVALID_INPUT',message:publicAuthMessages.INVALID_INPUT}],notice:'Review could not complete. No submission assessment was made.'};}finally{input.value='';}
+    output.textContent=r.status+'\n\n'+(r.flags.map(f=>f.code+' — '+f.message).join('\n\n')||'No known flags in this limited subset.')+'\n\n'+r.notice;
+  });
+}
+
 function mountCopilotMigration(doc) {
   const $ = id => doc.getElementById('copilot-'+id);
   const editor=$('editor'), native=$('native'), output=$('output'), run=$('run'), sample=$('sample'), clear=$('clear');
@@ -298,5 +392,6 @@ if (typeof document !== 'undefined') {
   mode.addEventListener('change',()=>{out.textContent='Mode changed. Run checks again.';});
   sample();
   mountCopilotMigration(document);
+  mountPublicPluginAuth(document);
 }
-if (typeof module !== 'undefined') module.exports = {inspect, inspectCopilotMigration, mountCopilotMigration};
+if (typeof module !== 'undefined') module.exports = {inspect, inspectCopilotMigration, mountCopilotMigration, inspectPublicPluginAuth, mountPublicPluginAuth};
