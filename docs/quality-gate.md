@@ -298,5 +298,11 @@ to 1,000,000 bytes and 10,000 testcases; metadata files are bounded.
   or merge is performed. The gate can be enforced by an external CI system.
 
 The package CI includes the regression suite and a real pytest-generated
-JUnit report evaluated by the installed command. This is a gate integration
-test, not independent evidence that a different project passed.
+JUnit report evaluated by the installed v1 command. It also checks the same
+report and revision with the installed v3 gate using an explicitly selected
+synthetic configuration. Changing the synthetic input and omitting its
+binding must each block the gate; restoring the original bytes must recover
+the exact successful result without resealing. The report, policy and
+manifest must stay unchanged. These are gate integration tests, not proof
+that the tests ran with the synthetic configuration or independent evidence
+that a different project passed.

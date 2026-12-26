@@ -151,6 +151,10 @@ jobs:
           printf '%s\n' '{"format":"configward-quality-policy-v1","require_workflow_complete":false,"checks":[{"id":"unit","min_passed":15,"max_skipped":0}]}' > quality-policy.json
           python -I -m configward_quality_gate seal quality-policy.json --revision "$GITHUB_SHA" --report unit=quality-gate-tests.xml > quality-evidence.json
           python -I -m configward_quality_gate check quality-policy.json quality-evidence.json --revision "$GITHUB_SHA" --report unit=quality-gate-tests.xml
+      - name: Verify installed input-bound v3 gate against the same JUnit report
+        working-directory: ${{ runner.temp }}
+        shell: bash
+        run: python -I "${{ github.workspace }}/scripts/verify_input_bound_gate.py" --revision "$GITHUB_SHA" --report quality-gate-tests.xml
       - name: Smoke test installed advanced skill validator
         working-directory: ${{ runner.temp }}
         shell: bash
