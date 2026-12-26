@@ -4,6 +4,7 @@ import argparse
 from bisect import bisect_right
 from dataclasses import asdict, dataclass
 import json
+import sys
 from pathlib import PurePosixPath
 
 from configward import __version__, _inspect_content, _inspect_files
@@ -227,6 +228,10 @@ def main(argv=None):
         summary = report["summary"]
         print(f'{report["files_checked"]} file(s); {summary["errors"]} error(s), '
               f'{summary["warnings"]} warning(s), {summary["repair_plans"]} repair plan(s). No files modified.')
+        if report["files_checked"] == 0:
+            print("No supported files checked; this is not a diagnosis. "
+                  "Use configward --require-coverage on the same scope to check coverage.",
+                  file=sys.stderr)
     return int(bool(report["summary"]["errors"] or (args.strict and report["summary"]["warnings"])))
 
 
