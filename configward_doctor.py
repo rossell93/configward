@@ -50,6 +50,8 @@ RULES = {
                  "Review each intended argument. Use a string array; do not blindly stringify numbers or split a shell command."),
     "MAPPING": Rule("Invalid mapping shape", "An environment or header field is not an object/table.",
                     "Use the client-supported key/value mapping. Keep credentials outside shared configuration where supported."),
+    "CODEX_OPTION_TYPE": Rule("Invalid Codex MCP policy option", "A documented Codex MCP boolean or tool list has the wrong type.",
+                              "Review the named field in the Codex configuration reference. Use TOML booleans or arrays of strings as appropriate; do not broaden tool access to make a scan pass."),
     "MULTI_TRANSPORT": Rule("Ambiguous transport", "More than one recognized transport was specified.",
                             "Choose the intended transport using client documentation. Check related arguments and authentication before removing fields."),
 }

@@ -305,6 +305,16 @@ def _inspect_content(content, name, kind, rel):
             for field in ("env", "headers", "http_headers"):
                 if field in server and not isinstance(server[field], dict):
                     add("MAPPING", "MCP " + field + " must be an object.")
+            if is_toml:
+                # These documented Codex MCP policy fields have strict types.
+                # Do not echo values or apply one client's schema to other clients.
+                for field in ("enabled", "required", "supports_parallel_tool_calls"):
+                    if field in server and type(server[field]) is not bool:
+                        add("CODEX_OPTION_TYPE", "Codex MCP " + field + " must be a boolean.")
+                for field in ("enabled_tools", "disabled_tools"):
+                    if field in server and (not isinstance(server[field], list)
+                            or not all(isinstance(item, str) for item in server[field])):
+                        add("CODEX_OPTION_TYPE", "Codex MCP " + field + " must be an array of strings.")
             if sum(isinstance(server.get(key), str) and bool(server[key].strip()) for key in ("command", "url", "httpUrl")) > 1:
                 add("MULTI_TRANSPORT", "Multiple transports defined; check client precedence.", severity="warning")
     return findings
