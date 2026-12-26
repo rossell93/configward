@@ -141,6 +141,38 @@ class StrictValidationTests(unittest.TestCase):
     def test_codex_connection_rules_do_not_apply_to_other_clients(self):
         self.assertEqual(self.inspect('{"mcpServers":{"demo":{"command":"demo","env":{"custom":3},"env_http_headers":false,"bearer_token_env_var":3}}}'), [])
 
+    def test_codex_environment_inheritance_shapes_without_echo(self):
+        from configward_doctor import diagnose
+        cases = ('"PRIVATE-SYNTHETIC"', '[123]', '[true]',
+                 '[{ name = 3, source = "local" }]',
+                 '[{ name = "PRIVATE-NAME", source = "unexpected" }]',
+                 '[{ source = "local" }]')
+        for raw in cases:
+            with self.subTest(shape=raw):
+                content = '[mcp_servers.demo]\ncommand = "demo"\nenv_vars = ' + raw + "\n"
+                findings = self.inspect(content, ".codex/config.toml")
+                self.assertEqual([(f.code, f.severity) for f in findings],
+                                 [("CODEX_CONNECTION_TYPE", "error")])
+                self.assertIn("env_vars", findings[0].message)
+                report = diagnose(self.root)
+                self.assertEqual(report["diagnostics"][0]["code"], "CODEX_CONNECTION_TYPE")
+                self.assertEqual(report["repair_plans"], [])
+                self.assertNotIn("PRIVATE-", json.dumps(report))
+
+    def test_codex_environment_inheritance_supported_shapes(self):
+        cases = ('[]', '["DEMO_MODE"]',
+                 '[{ name = "DEMO_MODE", source = "local" }]',
+                 '[{ name = "DEMO_MODE", source = "remote" }]',
+                 '["DEMO_MODE", { name = "OTHER_MODE", source = "local" }]',
+                 '[{ name = "DEMO_MODE" }]')
+        for raw in cases:
+            with self.subTest(shape=raw):
+                content = '[mcp_servers.demo]\ncommand = "demo"\nenv_vars = ' + raw + "\n"
+                self.assertEqual(self.inspect(content, ".codex/config.toml"), [])
+
+    def test_codex_environment_inheritance_check_is_not_applied_to_json_clients(self):
+        self.assertEqual(self.inspect('{"mcpServers":{"demo":{"command":"demo","env_vars":false}}}'), [])
+
     def test_strict_json_boundaries_agree_across_four_existing_consumers(self):
         cases = (
             ("duplicate", '{"mcpServers":{"demo":{"command":"one","command":"two"}}}',
