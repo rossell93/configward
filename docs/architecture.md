@@ -176,6 +176,18 @@ second distinction even when Risk's severity threshold is disabled. This
 evidence supports retaining the Risk coverage policy rather than adding
 another common flag or merging the reports.
 
+Heal's candidate review now projects the shared Risk report from the exact
+in-memory snapshot rather than independently reconstructing mapping coverage.
+The compact projection avoids allocating per-server finding records that a
+copy preview does not display.
+The original copy-preview contract is preserved: incomplete mappings retain
+only credential-pattern codes, block the copy, and never yield an approval.
+The standalone Risk report can show findings from the entries it assessed
+before reporting incomplete coverage. Eight local synthetic scenario reports
+and exit codes remained byte-identical across this refactor, including the
+approval digest for the ready candidates. Neither tool executes configured
+commands or writes a copy during preview.
+
 ## Consolidation acceptance gates
 
 1. **User value first:** demonstrate one realistic task end-to-end before
