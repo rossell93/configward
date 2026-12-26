@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.5.1a3 — alpha candidate (GitHub only)
+
+- Explain explicit input, read coverage, comparison scope and field-policy boundaries with synthetic Core checks (#164).
+- Document a reproducible direct repair-preview pilot without claiming independent agent performance or authorizing application (#165).
+- Share the strict JSON parser in static Risk review and preserve explicit tool names in CLI help and errors (#167, #168).
+- Turn root path-resolution and cyclic parent-path failures into safe argument or migration errors without echoing paths (#169, #170).
+- Validate documented Codex MCP boolean/tool-list options and environment/header connection field types locally; report field names, never supplied keys or values. Do not resolve credentials, run helpers, or automatically repair these options (#172, #173).
+- Strengthen packaging CI with the pinned artifact uploader and bounded unit-test steps without eliminating checks (#163, #171).
+
 ## 0.5.1a2 — alpha (GitHub only)
 
 Published on 2026-12-26 from verified revision

@@ -1,6 +1,6 @@
 # ConfigWard architecture and consolidation baseline
 
-**Scope:** Python 0.5.1a2 alpha candidate source, skill 1.0.0 and portable plugin 0.2.0.
+**Scope:** Python 0.5.1a3 alpha candidate source, skill 1.0.0 and portable plugin 0.2.0.
 **Snapshot reviewed:** `main` commit `faf1409b545159763b5f33f81c66994d5c7ea0c7`
 (2026-12-09). This is an ownership/inventory review, **not** a claim that
 every optional integration is production-ready.

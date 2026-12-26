@@ -8,7 +8,9 @@ not install the Python package.
 
 ## Versions and recorded release status
 
-This checkout uses **0.5.1a2 (alpha)**. The [0.5.1a2 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a2) was built from exact revision `a11a267e3d0dbfa3e2e262f17601c3addd0e1f38` and its published wheel and source distribution were verified against the successful [main CI artifact](https://github.com/rossell93/configward/actions/runs/51922066748/artifacts/17901816759). Later development checkouts may differ even when their version strings match. The published alpha includes fifteen unified commands
+This checkout uses **0.5.1a3 (alpha)**. A source version alone does not establish that a matching package has been published. Verify the exact tag, artifact and digest on [GitHub Releases](https://github.com/rossell93/configward/releases) before installing a newer published build. The historical, verified wheel instructions below still apply only to 0.5.1a2.
+
+The [0.5.1a2 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a2) was built from exact revision `a11a267e3d0dbfa3e2e262f17601c3addd0e1f38` and its published wheel and source distribution were verified against the successful [main CI artifact](https://github.com/rossell93/configward/actions/runs/51922066748/artifacts/17901816759). Later development checkouts may differ even when their version strings match. The published alpha includes fifteen unified commands
 and the advanced modules listed in the [tool reference](tools.md). The
 repository's documented release history records [0.4.0 on PyPI](https://pypi.org/project/rossellforge-configward/0.4.0/)
 and its [publication run](https://github.com/rossell93/configward/actions/runs/47582668535).
