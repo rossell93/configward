@@ -493,8 +493,13 @@ summary:focus-visible { outline: 2px solid #23486c; outline-offset: 3px; }
 
 def render_html(report):
     """Render self-contained HTML with native disclosure controls, no scripts."""
-    def e(value):
-        return escape(str(value), quote=True)
+    def e(value, *, location=False):
+        text = str(value)
+        if location and text and not text.isprintable():
+            text = json.dumps(text)
+        # HTML must remain valid UTF-8 even when a displayed value contains
+        # an isolated surrogate (for example a decoded filesystem name).
+        return escape(text.encode("utf-8", "backslashreplace").decode("utf-8"), quote=True)
 
     parts = ['<!doctype html><html lang="en"><head><meta charset="utf-8">',
              '<meta name="viewport" content="width=device-width,initial-scale=1">',
@@ -517,7 +522,7 @@ def render_html(report):
                          ' rows)</summary><div class="table-wrap"><table><thead><tr><th scope="col">Level</th><th scope="col">Rule / phase</th><th scope="col">Location</th><th scope="col">Review details</th></tr></thead><tbody>')
             for row in section["rows"]:
                 parts.extend(['<tr><td>', e(row["level"]), '</td><td>', e(row["code"]),
-                              '</td><td>', e(row["location"]), '</td><td>', e(row["message"]),
+                              '</td><td>', e(row["location"], location=True), '</td><td>', e(row["message"]),
                               '<small>', e(row["action"]), '</small></td></tr>'])
             parts.append('</tbody></table></div></details>')
         if section["omitted_rows"]:
