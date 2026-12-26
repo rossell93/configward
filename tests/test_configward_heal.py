@@ -23,6 +23,27 @@ FIXED = ('{\r\n  "mcpServers": {"demo": {"command": "private-demo", '
 
 
 class SelfHealingTests(unittest.TestCase):
+    def test_help_distinguishes_preview_export_and_read_only_verification(self):
+        expected = {
+            "preview": "Read-only preview; writes no files.",
+            "export": "Create a new copy only after explicit approval.",
+            "verify": "Read-only verification of the approved copy.",
+        }
+        for action in (None, *expected):
+            with self.subTest(action=action):
+                out = io.StringIO()
+                argv = ([action] if action else []) + ["--help"]
+                with contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as exc:
+                    heal.main(argv)
+                self.assertEqual(exc.exception.code, 0)
+                help_text = " ".join(out.getvalue().split())
+                for label in ([action] if action else expected):
+                    self.assertIn(expected[label], help_text)
+                if action == "preview":
+                    self.assertNotIn("--approve", help_text)
+                elif action:
+                    self.assertIn("--approve", help_text)
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)

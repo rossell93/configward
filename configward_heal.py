@@ -229,10 +229,19 @@ def verify(source, destination, *, approval):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("preview", "export", "verify"):
-        command = commands.add_parser(name)
+    help_text = {
+        "preview": "Read-only preview; writes no files.",
+        "export": "Create a new copy only after explicit approval.",
+        "verify": "Read-only verification of the approved copy.",
+    }
+    for name, summary in help_text.items():
+        command = commands.add_parser(name, help=summary, description=summary)
         command.add_argument("source", help="Explicit supported strict JSON configuration")
-        command.add_argument("destination", help="Separate copy with the same configuration filename")
+        command.add_argument("destination", help={
+            "preview": "Proposed separate copy path, same configuration filename; no write",
+            "export": "New copy path, same configuration filename; must not exist",
+            "verify": "Existing approved copy, same configuration filename; no write",
+        }[name])
         if name != "preview":
             command.add_argument("--approve", required=True, help="Reviewed repair preview digest")
     args = parser.parse_args(argv)
