@@ -143,8 +143,8 @@ def _render_codex(portable):
     return "\n\n".join(blocks) + "\n"
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("--from", dest="source", choices=FORMATS, required=True)
     parser.add_argument("--to", dest="target", choices=FORMATS, required=True)
     parser.add_argument("--mcp-only", action="store_true",

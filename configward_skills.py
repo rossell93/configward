@@ -455,8 +455,8 @@ def recommend(root, candidates, query, *, limit=3, byte_budget=16000):
     }
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("path", nargs="?", help="SKILL.md or directory (default: current directory)")
     parser.add_argument("--json", action="store_true", help="Machine-readable findings")
     parser.add_argument("--strict", action="store_true", help="Fail on warnings as well as errors")

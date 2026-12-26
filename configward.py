@@ -523,15 +523,18 @@ def main(argv=None):
             parser = argparse.ArgumentParser(prog="configward")
             parser.error("--tool requires a recognized name; use --tools to list names")
         module, _ = TOOLS[args[1]]
+        # The nested parser should show the same explicit route the caller used.
+        # Pass it locally rather than mutating process-wide sys.argv.
+        prog = f"{Path(sys.argv[0]).name} --tool {args[1]}"
         if module is None:
-            return _scan_main(args[2:])
-        return importlib.import_module(module).main(args[2:])
+            return _scan_main(args[2:], prog=prog)
+        return importlib.import_module(module).main(args[2:], prog=prog)
     return _scan_main(args)
 
 
-def _scan_main(argv=None):
+def _scan_main(argv=None, *, prog=None):
     parser = argparse.ArgumentParser(
-        description=__doc__,
+        prog=prog, description=__doc__,
         epilog="List all modules with --tools; use --tool NAME before module arguments."
     )
     parser.add_argument("path", nargs="?", default=".", help="Supported configuration file or directory")

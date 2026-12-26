@@ -271,8 +271,8 @@ def _positive(value):
     return number
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("path", nargs="?", default=".", help="Supported instruction file or directory")
     parser.add_argument("--json", action="store_true", help="Machine-readable inventory")
     parser.add_argument("--strict", action="store_true", help="Fail on review warnings")
