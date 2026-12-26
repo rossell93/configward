@@ -126,6 +126,11 @@ def convert_config(content, source, target, *, mcp_only=False):
                 for name, entry in sorted(servers.items())}
     if target == "claude":
         return json.dumps({"mcpServers": portable}, ensure_ascii=False, indent=2) + "\n"
+    return _render_codex(portable)
+
+
+def _render_codex(portable):
+    """Render already-validated portable entries; not an input validator."""
     if not portable:
         return "[mcp_servers]\n"
     blocks = []

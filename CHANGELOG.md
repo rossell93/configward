@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reuse the complete validated portable conversion and private Codex renderer during migration rather than re-parsing each changed server. Preserve candidate bytes, full-document verification, final comparison and approval binding; regressions measure deterministic work reduction.
+
 - Share one guarded trailing-comma candidate and character-coordinate helper across Doctor and Self-Healing. Reject malformed or duplicate internal offsets before offering a repair, preserving valid BOM/CRLF/Unicode reports, exact candidate bytes and approval-bound new-copy policy.
 
 - Prepare the skill 1.0.0 promotion and portable plugin 0.2.0, with workflow content unchanged from the reviewed RC1. Record RC1 CI, host discovery and representative local acceptance evidence, including the two final local permission/missing-input exercises. Finalize only after the promoted package and revision pass verification. No independent agent comparison or public publication is claimed.

@@ -1,6 +1,7 @@
 """Verified portable migration regressions; no external model or MCP server."""
 
 import contextlib
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -66,6 +67,34 @@ class MigrationTests(unittest.TestCase):
                                          allow_target_extra=True)["status"], "match")
         self.assertNotIn("old.example.invalid", json.dumps(report))
         self.assertNotIn("Editorial archive", json.dumps(report))
+
+    def test_migration_reuses_validated_conversion_without_reparsing_fragments(self):
+        with patch.object(convert, "convert_config", wraps=convert.convert_config) as convert_call, \
+             patch.object(compare, "_load", wraps=compare._load) as loads:
+            report, candidate = migration.candidate_text(REFERENCE, TARGET)
+        self.assertEqual(report["verification"], {
+            "reference_matches": 3,
+            "full_toml_values_preserved_except_changes": True,
+            "configuration_findings": 0,
+        })
+        self.assertEqual(hashlib.sha256(candidate.encode()).hexdigest(),
+                         "6d30f4682f6a7eceb0e71c7c15de823d71ef419f2565b19d2b914adf89b2a820")
+        self.assertEqual(convert_call.call_count, 1)
+        self.assertEqual(loads.call_count, 4)  # initial and final comparison pairs
+
+    def test_many_added_servers_require_only_one_full_conversion(self):
+        reference = json.dumps({"mcpServers": {
+            f"synthetic-{index:02d}": {"command": "demo-server", "args": [str(index)]}
+            for index in range(64)
+        }})
+        target = '[mcp_servers]\n'
+        with patch.object(convert, "convert_config", wraps=convert.convert_config) as convert_call:
+            report, candidate = migration.candidate_text(reference, target)
+        self.assertEqual(len(report["changes"]), 64)
+        self.assertEqual(report["verification"]["reference_matches"], 64)
+        self.assertEqual(len(tomllib.loads(candidate)["mcp_servers"]), 64)
+        self.assertEqual(compare.compare(reference, candidate, "claude", "codex")["status"], "match")
+        self.assertEqual(convert_call.call_count, 1)
 
     def test_exact_unicode_arguments_preserved(self):
         _, candidate = migration.candidate_text(REFERENCE, TARGET)

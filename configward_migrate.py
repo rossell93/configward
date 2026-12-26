@@ -114,14 +114,13 @@ def candidate_text(reference, target):
                                  allow_target_extra=True)
     if not initial["coverage_complete"]:
         raise MigrationError("Selected server comparison is incomplete; manual review required.")
-    source, _ = comparison._load(reference, "claude")
     before = _parse(target)
     current = before["mcp_servers"]
     converted = _parse(convert.convert_config(reference, "claude", "codex",
                                                mcp_only=True))["mcp_servers"]
     # Replacing a target entry must not silently remove settings beyond
     # the existing converter's portable subset.
-    for name in source.keys() & current.keys():
+    for name in converted.keys() & current.keys():
         convert._portable_entry(name, current[name], "codex")
 
     changes = [row for row in initial["servers"]
@@ -153,10 +152,10 @@ def candidate_text(reference, target):
     replacements, additions = [], []
     for row in changes:
         name = row["server"]
-        fragment = convert.convert_config(
-            workflow._encode({"mcpServers": {name: source[name]}}, canonical=True),
-            "claude", "codex",
-        )
+        # The complete converter already validated every reference entry.
+        # Reuse its parsed output and renderer rather than re-encoding each
+        # source entry and invoking the parser/converter again.
+        fragment = convert._render_codex({name: converted[name]})
         expected["mcp_servers"][name] = converted[name]
         if name in current:
             replacements.append(_block(name, current[name], fragment, lines, headers))
