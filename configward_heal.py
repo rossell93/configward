@@ -63,16 +63,8 @@ def _codes(inspection):
 
 
 def _risk(inspection):
-    """Reuse the risk analyzer on the exact in-memory snapshot, without execution."""
-    servers = risk._server_map(inspection)
-    codes = set()
-    if "SECRET" in _codes(inspection):
-        codes.add("CREDENTIAL_PATTERN")
-    if servers is None or any(not isinstance(item, dict) for item in servers.values()):
-        return {"coverage_complete": False, "codes": sorted(codes)}
-    for entry in servers.values():
-        codes.update(risk._entry_codes(entry))
-    return {"coverage_complete": True, "codes": sorted(codes)}
+    """Project the shared Risk report for a single exact in-memory snapshot."""
+    return risk._review_inspections([inspection], codes_only=True)
 
 
 def _build(source, destination):

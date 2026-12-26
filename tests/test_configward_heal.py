@@ -14,6 +14,7 @@ import configward as core
 import configward_doctor as doctor
 import configward_heal as heal
 import configward_quality_gate as gate
+import configward_risk as risk
 
 
 RAW = ('{\r\n  "mcpServers": {"demo": {"command": "private-demo", '
@@ -269,6 +270,44 @@ class SelfHealingTests(unittest.TestCase):
             with self.assertRaises(heal.RepairError):
                 heal.export(self.source, self.target, approval="wrong")
             self.assertFalse(self.target.exists())
+
+    def test_risk_projection_reuses_fresh_snapshot_without_changing_copy_policy(self):
+        credential = "ghp_" + "Z" * 30
+        cases = (
+            ("json", '{"mcpServers":{"a":{"command":"demo"}}}', True, []),
+            ("json", '{"mcpServers":{"a":{"url":"http://example.invalid"}}}',
+             True, ["MCP_HTTP_REMOTE"]),
+            ("json", '{"mcpServers":{"a":{"url":"http://example.invalid"},"b":3}}', False, []),
+            ("json", '{"mcpServers":[]}', False, []),
+            ("json", '{"mcpServers":{"a":{"command":"demo",},},}', False, []),
+            ("json", '{"mcpServers":{},"note":"' + credential + '"}',
+             True, ["CREDENTIAL_PATTERN"]),
+            ("gemini", '{"theme":"dark"}', True, []),
+            ("json", '{"mcpServers":{"a":{"url":"http://example.invalid"},"b":3},"note":"'
+             + credential + '"}', False, ["CREDENTIAL_PATTERN"]),
+        )
+        for kind, raw, complete, codes in cases:
+            with self.subTest(kind=kind, complete=complete, codes=codes):
+                snapshot = heal._inspection(self.source, kind, raw)
+                full = risk._review_inspections([snapshot])
+                self.assertEqual(full["coverage_complete"], complete)
+                full_codes = {finding["code"] for finding in full["findings"]}
+                self.assertEqual(codes, sorted(full_codes if complete else
+                                               full_codes & {"CREDENTIAL_PATTERN"}))
+                with patch.object(risk, "_review_inspections", wraps=risk._review_inspections) as review:
+                    self.assertEqual(heal._risk(snapshot),
+                                     {"coverage_complete": complete, "codes": codes})
+                    review.assert_called_once()
+                    self.assertIs(review.call_args.args[0][0], snapshot)
+                self.assertFalse(self.target.exists())
+
+    def test_compact_risk_projection_does_not_render_each_finding(self):
+        raw = json.dumps({"mcpServers": {str(i): {"url": "http://example.invalid"}
+                                         for i in range(500)}})
+        snapshot = heal._inspection(self.source, "json", raw)
+        with patch.object(risk, "asdict", side_effect=AssertionError("detailed finding built")):
+            self.assertEqual(heal._risk(snapshot),
+                             {"coverage_complete": True, "codes": ["MCP_HTTP_REMOTE"]})
 
     def test_clean_or_already_risky_valid_configuration_needs_no_automatic_edit(self):
         self.source.write_text('{"mcpServers":{"demo":{"command":"demo"}}}', encoding="utf-8")
