@@ -2,11 +2,22 @@
 
 ## Unreleased
 
+## 0.5.1a1 — alpha candidate (GitHub only)
+
 - Add opt-in Quality Gate v3 policy for explicitly selected input byte bindings; reject stale, missing or invalid configurations independently of unchanged revision and test artifacts. Preserve v1/v2 policy and manifest contracts.
 
 - Reuse the complete validated portable conversion and private Codex renderer during migration rather than re-parsing each changed server. Preserve candidate bytes, full-document verification, final comparison and approval binding; regressions measure deterministic work reduction.
 
 - Share one guarded trailing-comma candidate and character-coordinate helper across Doctor and Self-Healing. Reject malformed or duplicate internal offsets before offering a repair, preserving valid BOM/CRLF/Unicode reports, exact candidate bytes and approval-bound new-copy policy.
+
+- Record a reproducible migration preview workflow using one invocation rather than three; the frozen local pilot observed identical preview reports, not an independent agent benchmark (#142).
+- Document the exact digest-pinned 0.5.0 GitHub wheel and offline installation smoke test (#146).
+- Add a reproducible four-task Workflow exercise covering dependency blocking and explicit evidence reopening (#147).
+- Verify the installed input-bound v3 gate against actual CI JUnit evidence; changed or missing bound bytes block the gate (#148).
+
+## 0.5.0 — alpha
+
+### Additional source history at the 0.5.0 release tag
 
 - Prepare the skill 1.0.0 promotion and portable plugin 0.2.0, with workflow content unchanged from the reviewed RC1. Record RC1 CI, host discovery and representative local acceptance evidence, including the two final local permission/missing-input exercises. Finalize only after the promoted package and revision pass verification. No independent agent comparison or public publication is claimed.
 
@@ -42,7 +53,7 @@
 
 - Allow portable MCP migration when unrelated TOML values contain `nan`, `+nan` or `-nan`, while retaining full-document value checks and preserving those settings.
 
-## 0.5.0 — alpha
+### Core and experimental modules
 
 - Share guarded file snapshots between Core and Quality Gate. Scanner, Doctor and Risk refuse linked or detected unstable selected files; this is not an OS sandbox.
 - Add opt-in `--require-coverage` reporting in text, JSON and SARIF, with exit 2 for incomplete coverage. Preserve legacy scanner semantics; include discovery omissions in Risk's completeness check. A complete scan is not a security certification.
