@@ -3,7 +3,7 @@
 [Project overview](../README.md) · [Interactive browser demo](https://rossell93.github.io/configward/) · [Changelog](../CHANGELOG.md)
 
 Choose the component and task you need. The standalone skill is **1.0.0**,
-the development CLI is **0.5.0 alpha**, and the skills-only plugin is **0.2.0**.
+the development CLI is **0.5.1a1 alpha**, and the skills-only plugin is **0.2.0**.
 They have separate versions and installation paths. See the
 [recorded CLI release status](installation.md#versions-and-recorded-release-status)
 before applying development examples to an installed package.
@@ -33,6 +33,7 @@ current revision and ownership before acting.
 | [Conversion](conversion.md) | Supported Claude Code JSON and Codex TOML fragments |
 | [Comparison](compare.md) | Literal cross-client MCP drift, including supported VS Code JSONC |
 | [Migration](migration.md) | Preview and approve a verified portable candidate as a new copy |
+| [Copilot migration preflight](copilot-migration-preflight.md) | Review editor/native configuration boundaries without conversion or runtime approval |
 | [Self-Healing](self-healing.md) | Review and export an approved trailing-comma repair |
 | [Learning](learning.md) | Record verified repair examples in explicit project history |
 
@@ -70,9 +71,12 @@ current revision and ownership before acting.
 
 ## Browser demo
 
-The [public checker](https://rossell93.github.io/configward/#playground) and
-[converter](https://rossell93.github.io/configward/#converter) run locally in the
-browser without sending the entered configuration to a server. Use synthetic
+The [public checker](https://rossell93.github.io/configward/#playground),
+[converter](https://rossell93.github.io/configward/#converter) and
+[Copilot boundary review](https://rossell93.github.io/configward/#copilot-preflight)
+run locally in the browser without sending the entered configuration to a
+server. The Copilot panel is a manual review aid, not a converter or a
+permission-equivalence check. Use synthetic
 examples, never real credentials. Their supported rules and formats are narrower
 than the Python tools; a clean result does not prove security or compatibility.
 
