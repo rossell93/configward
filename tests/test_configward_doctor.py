@@ -29,6 +29,69 @@ class DoctorTests(unittest.TestCase):
             code = main(args)
         return code, output.getvalue()
 
+    def test_opt_in_coverage_matches_scanner_without_repeated_reads(self):
+        path = self.write(".mcp.json", '{"mcpServers":{}}')
+        import unittest.mock as mock
+        before = path.read_bytes()
+        with mock.patch.object(configward, "_read_snapshot", wraps=configward._read_snapshot) as reads:
+            code, raw = self.cli([str(self.root), "--require-coverage", "--json"])
+            self.assertEqual(reads.call_count, 1)
+        self.assertEqual(code, 0)
+        report = json.loads(raw)
+        _, _, coverage = configward._audit_with_coverage(self.root)
+        for key in coverage:
+            self.assertEqual(report[key], coverage[key])
+        legacy = diagnose(self.root)
+        self.assertEqual({key: report[key] for key in legacy}, legacy)
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_opt_in_incomplete_coverage_refuses_empty_or_unreadable_scope(self):
+        for scenario in ("empty", "unreadable"):
+            with self.subTest(scenario=scenario):
+                if scenario == "unreadable":
+                    self.write(".mcp.json", "x" * (configward.LIMIT + 1))
+                code, raw = self.cli([str(self.root), "--require-coverage", "--json"])
+                self.assertEqual(code, 2)
+                report = json.loads(raw)
+                _, _, coverage = configward._audit_with_coverage(self.root)
+                self.assertFalse(report["coverage_complete"])
+                for key in coverage:
+                    self.assertEqual(report[key], coverage[key])
+
+    def test_opt_in_linked_directory_is_incomplete_not_a_clean_diagnosis(self):
+        path = self.write("scope/.mcp.json", '{"mcpServers":{}}')
+        outside = self.write("outside/.mcp.json", '{"mcpServers":{}}').parent
+        try:
+            (path.parent / "linked").symlink_to(outside, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("directory symlinks are unavailable")
+        code, raw = self.cli([str(path.parent), "--require-coverage", "--json"])
+        self.assertEqual(code, 2)
+        report = json.loads(raw)
+        self.assertEqual(report["summary"]["errors"], 0)
+        self.assertEqual(report["incomplete"], [{"path": "linked", "reason": "linked_directory"}])
+        self.assertFalse(report["coverage_complete"])
+        code, text = self.cli([str(path.parent), "--require-coverage"])
+        self.assertEqual(code, 2)
+        self.assertIn("Coverage incomplete: 1/1 attempted file(s) read.", text)
+        self.assertIn('UNASSESSED "linked": linked_directory', text)
+
+    def test_opt_in_complete_coverage_preserves_error_and_strict_exit(self):
+        self.write(".mcp.json", '{"mcpServers":{"bad":{}}}')
+        code, raw = self.cli([str(self.root), "--require-coverage", "--json"])
+        self.assertEqual(code, 0)  # missing transport is a warning
+        self.assertTrue(json.loads(raw)["coverage_complete"])
+        code, raw = self.cli([str(self.root), "--require-coverage", "--strict", "--json"])
+        self.assertEqual(code, 1)
+        self.assertTrue(json.loads(raw)["coverage_complete"])
+        self.write(".mcp.json", '{"mcpServers":')
+        code, raw = self.cli([str(self.root), "--require-coverage", "--json"])
+        self.assertEqual(code, 1)  # invalid syntax is an error, but read was complete
+        self.assertTrue(json.loads(raw)["coverage_complete"])
+        with self.assertRaises(SystemExit) as exc:
+            self.cli(["--rule", "SECRET", "--require-coverage"])
+        self.assertEqual(exc.exception.code, 2)
+
     def test_zero_file_text_warns_without_changing_stdout_or_exit(self):
         for unsupported in (False, True):
             if unsupported:

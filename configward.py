@@ -462,25 +462,33 @@ def audit(root):
     return checked, findings
 
 
-def _audit_with_coverage(root):
-    """Collect discovery/read completeness, independently of syntax findings."""
+def _inspections_with_coverage(root, coverage):
+    """Stream the same snapshots and populate coverage when fully consumed."""
     checked = read = 0
-    findings, incomplete = [], []
+    incomplete = []
     for inspection in _inspect_files(root, incomplete=incomplete):
         checked += 1
-        findings.extend(inspection.findings)
         if inspection.content is not None:
             read += 1
         else:
             reason = "size_limit" if any(f.code == "SIZE" for f in inspection.findings) else "unreadable_file"
             incomplete.append({"path": inspection.path, "reason": reason})
+        yield inspection
     if checked == 0 and not incomplete:
         incomplete.append({"path": ".", "reason": "no_supported_files"})
-    return checked, findings, {
+    coverage.update({
         "coverage_complete": not incomplete,
         "coverage": {"files_checked": checked, "files_read": read},
         "incomplete": incomplete,
-    }
+    })
+
+
+def _audit_with_coverage(root):
+    """Collect discovery/read completeness, independently of syntax findings."""
+    findings, coverage = [], {}
+    for inspection in _inspections_with_coverage(root, coverage):
+        findings.extend(inspection.findings)
+    return coverage["coverage"]["files_checked"], findings, coverage
 
 
 def to_sarif(findings):
