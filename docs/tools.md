@@ -101,7 +101,11 @@ while an initially oversized regular file reports `SIZE`. This checks leaf
 identity and stability in a trusted directory, not arbitrary ancestors or
 a hostile filesystem sandbox.
 
-Findings include relative paths, rule IDs and severity. JSON and SARIF 2.1.0
+Findings include relative paths, rule IDs and severity. Human-readable paths
+with nonprinting characters are quoted and escaped, rather than adding terminal
+control characters to the output. JSON retains the exact relative path; SARIF
+percent-encodes path bytes, including undecodable POSIX filename bytes. A SARIF
+viewer may not resolve a filename that is not valid Unicode. JSON and SARIF 2.1.0
 are available for CI integrations. Scanner exit code 0 means no errors;
 1 means errors, or warnings with `--strict`; invalid path arguments return 2.
 Other tools have their own documented result and exit semantics.

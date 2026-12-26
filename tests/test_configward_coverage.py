@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 import os
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -36,6 +37,49 @@ class CoverageTests(unittest.TestCase):
     def covered(self, *args):
         code, raw = self.cli(str(self.root), "--require-coverage", "--json", *args)
         return code, json.loads(raw)
+
+    def test_escaped_nonprinting_paths_in_human_output(self):
+        paths = ["ordinary/AGENTS.md", "café/AGENTS.md", "line\nbreak/AGENTS.md",
+                 "tab\tname/AGENTS.md", "direction\u202econtrol/AGENTS.md",
+                 "bad-\udcff/AGENTS.md"]
+        findings = [core.Finding(path, "EMPTY", "error", "Configuration is empty.")
+                    for path in paths]
+        with patch.object(core, "audit", return_value=(len(paths), findings)):
+            code, raw = self.cli(str(self.root))
+            self.assertEqual(code, 1)
+            self.assertEqual(len(raw.splitlines()), len(paths) + 1)
+            for path in paths:
+                display = path if path.isprintable() else json.dumps(path)
+                self.assertIn(f"ERROR EMPTY {display}:0: Configuration is empty.", raw)
+            code, raw = self.cli(str(self.root), "--json")
+            self.assertEqual([x["path"] for x in json.loads(raw)["findings"]], paths)
+
+    def test_sarif_paths_preserve_normal_uris_and_escape_invalid_bytes(self):
+        paths = ["ordinary/AGENTS.md", "café/AGENTS.md", "line\nbreak/AGENTS.md",
+                 "bad-\udcff/AGENTS.md", "bad-\ud800/AGENTS.md"]
+        findings = [core.Finding(path, "EMPTY", "error", "Configuration is empty.")
+                    for path in paths]
+        with patch.object(core, "audit", return_value=(len(paths), findings)):
+            code, raw = self.cli(str(self.root), "--sarif")
+        self.assertEqual(code, 1)
+        uris = [x["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
+                for x in json.loads(raw)["runs"][0]["results"]]
+        self.assertEqual(uris, ["ordinary/AGENTS.md", "caf%C3%A9/AGENTS.md",
+                               "line%0Abreak/AGENTS.md", "bad-%FF/AGENTS.md",
+                               "bad-%ED%A0%80/AGENTS.md"])
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux byte filename fixture")
+    def test_real_invalid_utf8_filename_produces_sarif(self):
+        raw_path = os.fsencode(self.root) + b"/byte-\xff"
+        os.makedirs(raw_path)
+        with open(raw_path + b"/AGENTS.md", "wb") as stream:
+            stream.write(b"")
+        code, raw = self.cli(str(self.root), "--sarif", "--require-coverage")
+        self.assertEqual(code, 1)
+        run = json.loads(raw)["runs"][0]
+        self.assertTrue(run["properties"]["coverage_complete"])
+        self.assertEqual(run["results"][0]["locations"][0]["physicalLocation"]
+                         ["artifactLocation"]["uri"], "byte-%FF/AGENTS.md")
 
     def test_empty_legacy_unchanged_but_required_coverage_fails(self):
         code, raw = self.cli(str(self.root), "--strict", "--json")

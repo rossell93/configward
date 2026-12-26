@@ -431,9 +431,19 @@ def _audit_with_coverage(root):
 
 def to_sarif(findings):
     from urllib.parse import quote
+
+    def path_uri(path):
+        # Preserve POSIX undecodable filename bytes as percent escapes.
+        # Other isolated surrogates (e.g. a platform filename) are encoded
+        # without dropping the path; ordinary Unicode remains unchanged.
+        try:
+            return quote(path, safe="/", errors="surrogateescape")
+        except UnicodeEncodeError:
+            return quote(path, safe="/", errors="surrogatepass")
+
     results = []
     for finding in findings:
-        location = {"artifactLocation": {"uri": quote(finding.path, safe="/"), "uriBaseId": "%SRCROOT%"}}
+        location = {"artifactLocation": {"uri": path_uri(finding.path), "uriBaseId": "%SRCROOT%"}}
         if finding.line > 0:
             location["region"] = {"startLine": finding.line}
         results.append({"ruleId": finding.code, "level": finding.severity,
@@ -535,7 +545,8 @@ def _scan_main(argv=None):
         print(json.dumps(report, indent=2))
     else:
         for f in findings:
-            print(f"{f.severity.upper()} {f.code} {f.path}:{f.line}: {f.message}")
+            path = f.path if f.path.isprintable() else json.dumps(f.path)
+            print(f"{f.severity.upper()} {f.code} {path}:{f.line}: {f.message}")
         print(f"{checked} file(s) checked; {len(findings)} finding(s).")
         if coverage is None and checked == 0:
             print("No supported files checked; this is not a clean scan. "
