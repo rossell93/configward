@@ -34,6 +34,7 @@ current revision and ownership before acting.
 | [Comparison](compare.md) | Literal cross-client MCP drift, including supported VS Code JSONC |
 | [Migration](migration.md) | Preview and approve a verified portable candidate as a new copy |
 | [Copilot migration preflight](copilot-migration-preflight.md) | Review editor/native configuration boundaries without conversion or runtime approval |
+| [Public plugin authentication preflight](public-plugin-preflight.md) | Local [fixed-remote review](https://rossell93.github.io/configward/#public-plugin-preflight); no submission or runtime approval |
 | [Self-Healing](self-healing.md) | Review and export an approved trailing-comma repair |
 | [Learning](learning.md) | Record verified repair examples in explicit project history |
 

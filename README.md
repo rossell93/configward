@@ -24,6 +24,7 @@ endpoints. A clean report does not prove security or full client compatibility.
 | --- | --- |
 | Try a check in your browser | [Interactive playground](https://rossell93.github.io/configward/#playground) with synthetic data; no installation. |
 | Review a Copilot MCP migration before changing clients | [Browser boundary review](https://rossell93.github.io/configward/#copilot-preflight) and [manual preflight guide](docs/copilot-migration-preflight.md); no conversion or runtime approval. |
+| Review public fixed-remote plugin authentication settings | [Local preflight](https://rossell93.github.io/configward/#public-plugin-preflight) and [scope guide](docs/public-plugin-preflight.md); no endpoint connection or submission approval. |
 | Install the published CLI | [PyPI release history](https://pypi.org/project/rossellforge-configward/#history); choose a listed version in a dedicated environment. |
 | Explore the 0.5.1a1 alpha | [Install the GitHub pre-release wheel](docs/installation.md#install-the-051a1-github-pre-release), or use a reviewed source checkout. |
 | Add project-local guidance to a coding agent | [Standalone Skill](docs/agent-integration.md), separate from the CLI. |

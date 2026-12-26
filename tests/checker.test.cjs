@@ -108,3 +108,50 @@ test('Copilot preflight blocks recognisable credentials even if the JSON escapes
 test('Copilot preflight handles prototype-like names without disclosing or polluting',()=>{
  const r=inspectCopilotMigration('{"servers":{"__proto__":{"type":"stdio","command":"x"}}}','{"mcpServers":{"constructor":{"type":"stdio","command":"x"}}}');assert(codes(r).includes('SERVER_SET_CHANGED'));assert(!JSON.stringify(r).includes('__proto__'));assert(!JSON.stringify(r).includes('constructor'));assert.equal({}.command,undefined);
 });
+
+const {inspectPublicPluginAuth,mountPublicPluginAuth}=require('../docs/checker.js');
+const pluginArm=auth=>JSON.stringify({$schema:'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json',mcpServers:{example:{type:'streamable-http',url:'https://example.invalid/mcp',extensions:{'com.openai':{auth}}}}});
+const oauth=(extra={})=>({type:'oauth',authorizationUrl:'https://example.invalid/auth',tokenUrl:'https://example.invalid/token',client:{mode:'provided',clientId:'example-client'},...extra});
+const pcodes=r=>r.flags.map(f=>f.code);
+test('public fixed remote plugin preflight distinguishes documented auth requirements',()=>{
+ for(const a of [{type:'none'},oauth()]){const r=inspectPublicPluginAuth(pluginArm(a));assert.equal(r.status,'no-known-flags');assert.equal(r.submission_approved,false);assert.equal(r.runtime_assessed,false);assert.equal(r.schema_certified,false);}
+ const cases=[[oauth({tokenUrl:undefined}),'REQUIRED_OAUTH_HTTPS_ENDPOINT'],[oauth({client:{mode:'dcr'}}),'DCR_REGISTRATION_URL_REQUIRED'],[{type:'api_key',headerScheme:'bearer'},'PUBLIC_AUTH_TYPE_REVIEW'],[oauth({tokenUrl:'http://example.invalid/token'}),'REQUIRED_OAUTH_HTTPS_ENDPOINT'],[oauth({client:{}}),'CLIENT_MODE_REQUIRED'],[oauth({authorizationUrl:'https://example.invalid/auth#fragment'}),'REQUIRED_OAUTH_HTTPS_ENDPOINT'],[oauth({defaultScopes:['  ']}),'SCOPE_FORMAT_REVIEW']];
+ for(const [a,code] of cases){const r=inspectPublicPluginAuth(pluginArm(a));assert.equal(r.status,'manual-review-required');assert(pcodes(r).includes(code));assert.equal(r.submission_approved,false);assert(!JSON.stringify(r).includes('example.invalid'));}
+});
+test('public plugin preflight scope is explicit, unknown fields and malformed URLs require review',()=>{
+ for(const url of ['https://example.invalid:99999/token','https://user@example.invalid/token','https://example.invalid/token#','https://example.invalid/\ttoken','https:////example.invalid/token','https://example.invalid\\path','https://@example.invalid/token'])assert(pcodes(inspectPublicPluginAuth(pluginArm(oauth({tokenUrl:url})))).includes('REQUIRED_OAUTH_HTTPS_ENDPOINT'),url);
+ const a=JSON.parse(pluginArm({type:'none'}));a.mcpServers.example.extensions['com.openai'].urlTemplates=['https://{tenant}.example.invalid/mcp'];assert(pcodes(inspectPublicPluginAuth(JSON.stringify(a))).includes('OUTSIDE_FIXED_REMOTE_SCOPE'));
+ delete a.mcpServers.example.extensions['com.openai'].urlTemplates;a.mcpServers.example.type='stdio';assert(pcodes(inspectPublicPluginAuth(JSON.stringify(a))).includes('OUTSIDE_FIXED_REMOTE_SCOPE'));
+ const b=JSON.parse(pluginArm(oauth({extra:'PRIVATE_VALUE',oidcEnabled:'yes'})));b.mcpServers.PRIVATE_SERVER=b.mcpServers.example;delete b.mcpServers.example;const r=inspectPublicPluginAuth(JSON.stringify(b));assert(pcodes(r).includes('AUTH_FIELDS_REVIEW'));assert(pcodes(r).includes('OIDC_FLAG_REVIEW'));assert(!JSON.stringify(r).includes('PRIVATE_'));
+});
+test('public plugin auth preflight blocks malformed bounded input and credential keys/decoded markers',()=>{
+ const raw=pluginArm({type:'none',clientSecret:'synthetic-placeholder'});for(const s of ['{','{"mcpServers":{},"mcpServers":{}}',pluginArm({type:'none'})+' '.repeat(1000001),raw,pluginArm({type:'none',note:'ghp_'+'Z'.repeat(30)}).replace('ghp_','\\u0067hp_')]){const r=inspectPublicPluginAuth(s);assert.equal(r.status,'blocked');assert(!JSON.stringify(r).includes('synthetic-placeholder'));assert(!JSON.stringify(r).includes('ghp_'));}
+});
+test('public plugin preflight UI clears raw input on review and refusal',()=>{
+ const elements=Object.create(null);for(const n of ['input','output','run','sample','clear'])elements['public-plugin-'+n]={value:'',textContent:'',events:{},addEventListener(name,fn){this.events[name]=fn;}};const e=n=>elements['public-plugin-'+n];mountPublicPluginAuth({getElementById:id=>elements[id]});e('sample').events.click();assert(e('input').value);e('run').events.click();assert.equal(e('input').value,'');assert.match(e('output').textContent,/manual-review-required/);assert.match(e('output').textContent,/DCR_REGISTRATION_URL_REQUIRED/);
+ e('input').value='PRIVATE_RAW';e('input').events.input();assert.doesNotMatch(e('output').textContent,/DCR_REGISTRATION_URL_REQUIRED/);e('run').events.click();assert.equal(e('input').value,'');assert.match(e('output').textContent,/blocked/);assert.doesNotMatch(e('output').textContent,/PRIVATE_RAW/);e('sample').events.click();e('clear').events.click();assert.equal(e('input').value,'');assert.doesNotThrow(()=>mountPublicPluginAuth({getElementById:()=>null}));
+});
+test('public plugin preflight cannot silently pass missing or competing scopes',()=>{
+ const original=JSON.parse(pluginArm({type:'none'}));
+ for(const [mutate,code] of [
+   [x=>delete x.$schema,'SCHEMA_MARKER_REVIEW'],
+   [x=>x.$schema='https://example.invalid/schema','SCHEMA_MARKER_REVIEW'],
+   [x=>x.servers={},'ROOT_FIELDS_REVIEW'],
+   [x=>delete x.mcpServers.example.extensions,'AUTH_OBJECT_REQUIRED'],
+   [x=>delete x.mcpServers.example.extensions['com.openai'].auth,'AUTH_OBJECT_REQUIRED'],
+   [x=>x.mcpServers.example.extensions=null,'EXTENSION_REVIEW'],
+   [x=>x.mcpServers.example.url='http://example.invalid/mcp','SERVER_HTTPS_URL_REQUIRED'],
+   [x=>x.mcpServers.example.url='https://user@example.invalid/mcp','SERVER_HTTPS_URL_REQUIRED'],
+   [x=>x.mcpServers.local={type:'stdio',command:'example'},'OUTSIDE_FIXED_REMOTE_SCOPE']
+ ]) {const x=structuredClone(original);mutate(x);const r=inspectPublicPluginAuth(JSON.stringify(x));assert.equal(r.status,'manual-review-required');assert(pcodes(r).includes(code),code);assert.equal(r.runtime_assessed,false);assert.equal(r.submission_approved,false);}
+});
+test('public plugin preflight checks registered and automatic client modes',()=>{
+ for(const a of [oauth({client:{mode:'dcr'},registrationUrl:'https://example.invalid/register'}),oauth({client:{mode:'cimd'}}),oauth({type:'mixed'})])assert.equal(inspectPublicPluginAuth(pluginArm(a)).status,'no-known-flags');
+ for(const [a,code] of [[oauth({client:{mode:'provided'}}),'PROVIDED_CLIENT_ID_REQUIRED'],[{type:'none',tokenUrl:'https://example.invalid/token'},'NONE_AUTH_FIELDS_REVIEW'],[oauth({client:{mode:'dcr',clientId:'example-client'},registrationUrl:'https://example.invalid/register'}),'AUTOMATIC_CLIENT_FIELDS_REVIEW'],[oauth({client:{mode:'provided',clientId:'example',tokenEndpointAuthMethod:'unrecognized'}}),'CLIENT_AUTH_METHOD_REVIEW']])assert(pcodes(inspectPublicPluginAuth(pluginArm(a))).includes(code),code);
+});
+test('public plugin preflight safely handles prototype-like names and bounded large arrays',()=>{
+ const raw=pluginArm({type:'none'}).replace('"example":','"__proto__":');
+ const r=inspectPublicPluginAuth(raw);assert.equal(r.status,'no-known-flags');assert(!JSON.stringify(r).includes('__proto__'));assert.equal({}.url,undefined);
+ const large=inspectPublicPluginAuth(pluginArm(oauth({defaultScopes:Array(100000).fill('x')})));assert.equal(large.status,'no-known-flags');
+ const malformed=inspectPublicPluginAuth(pluginArm(oauth({defaultScopes:Array(100000).fill('x').concat(null)})));assert(pcodes(malformed).includes('SCOPE_FORMAT_REVIEW'));
+});
