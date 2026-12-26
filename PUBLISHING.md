@@ -1,6 +1,6 @@
 # Publishing ConfigWard
 
-Publishing remains manual. Versions 0.2.0 and 0.3.0 have already been uploaded to [PyPI](https://pypi.org/project/rossellforge-configward/). The [v0.3.0 publication run](https://github.com/rossell93/configward/actions/runs/47554793575) succeeded. Never attempt to upload the same distribution filenames again. Version 0.4.0 was uploaded successfully in [publication run 47582668535](https://github.com/rossell93/configward/actions/runs/47582668535) following the successful tagged dry run. Do not rerun an upload of 0.4.0. The 0.5.0 GitHub pre-release is published separately; PyPI remains at the documented 0.4.0 release. The current source candidate is 0.5.1a2 for GitHub only. Confirm its current status separately on [GitHub Releases](https://github.com/rossell93/configward/releases) and [PyPI release history](https://pypi.org/project/rossellforge-configward/#history); do not upload existing distributions again.
+Publishing remains manual. Versions 0.2.0 and 0.3.0 have already been uploaded to [PyPI](https://pypi.org/project/rossellforge-configward/). The [v0.3.0 publication run](https://github.com/rossell93/configward/actions/runs/47554793575) succeeded. Never attempt to upload the same distribution filenames again. Version 0.4.0 was uploaded successfully in [publication run 47582668535](https://github.com/rossell93/configward/actions/runs/47582668535) following the successful tagged dry run. Do not rerun an upload of 0.4.0. The 0.5.0 GitHub pre-release is published separately; PyPI remains at the documented 0.4.0 release. The [0.5.1a2 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a2) is published from `a11a267e3d0dbfa3e2e262f17601c3addd0e1f38`, separately from PyPI. Current main may contain later changes. Confirm its current status separately on [GitHub Releases](https://github.com/rossell93/configward/releases) and [PyPI release history](https://pypi.org/project/rossellforge-configward/#history); do not upload existing distributions again.
 
 ## Verify the existing Trusted Publisher
 
@@ -16,7 +16,10 @@ Use the existing PyPI project, not a pending publisher for a new project. The ma
 
 Verify the [existing project publisher](https://pypi.org/manage/project/rossellforge-configward/settings/publishing/) and that the GitHub environment `pypi` restricts deployment to main. Never place passwords or API tokens in source files or issues.
 
-## GitHub-only 0.5.1a2 candidate checklist
+## Historical GitHub-only 0.5.1a2 checklist (completed)
+
+Published and verified on 2026-12-26. The original Python distributions were
+from [main Tests run 51922066748](https://github.com/rossell93/configward/actions/runs/51922066748). Do not recreate the tag, overwrite its assets or rerun publication.
 
 1. Merge the preparation PR only after all checks pass; verify the exact main revision and post-merge CI, including the actual JUnit input-bound gate test.
 2. Download the Python distribution artifact from that exact successful Tests run. Verify its artifact digest and the individual wheel and source archive checksums. Install the wheel offline in a fresh environment and verify the installed package version, tool list and synthetic scan.

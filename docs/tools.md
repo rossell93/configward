@@ -1,6 +1,6 @@
 # ConfigWard tool reference
 
-This checkout uses the experimental **0.5.1a2 alpha candidate** Python distribution. The [0.5.1a1 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a1) and the earlier 0.5.0 pre-release include the unified tool set.
+This checkout uses the experimental **0.5.1a2 alpha** Python version. The [published 0.5.1a2 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a2) and the earlier 0.5.1a1 and 0.5.0 pre-releases include the unified tool set. This checkout may differ from the frozen package.
 The [installation guide](installation.md#versions-and-recorded-release-status)
 distinguishes it from the documented 0.4.0 PyPI release. The published 0.3.0
 package predates the unified launcher. Check the installed version and tool

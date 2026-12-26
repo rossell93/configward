@@ -2,7 +2,13 @@
 
 ## Unreleased
 
-## 0.5.1a2 — alpha candidate (GitHub only)
+## 0.5.1a2 — alpha (GitHub only)
+
+Published on 2026-12-26 from verified revision
+`a11a267e3d0dbfa3e2e262f17601c3addd0e1f38`. See the
+[GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a2)
+for the exact Python artifacts and their checksums. Later main changes are
+not included in that release; PyPI publication was unchanged.
 
 - Make empty or unsupported-only human-readable Scanner and Doctor checks explicitly unassessed without changing legacy exit codes or structured output (#151, #152).
 - Preserve Scanner text/SARIF and Dashboard HTML output for unusual paths, including nonprinting characters and undecodable POSIX filename bytes (#156, #157).

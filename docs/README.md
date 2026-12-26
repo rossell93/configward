@@ -3,7 +3,8 @@
 [Project overview](../README.md) · [Interactive browser demo](https://rossell93.github.io/configward/) · [Changelog](../CHANGELOG.md)
 
 Choose the component and task you need. The standalone skill is **1.0.0**,
-the development CLI is **0.5.1a2 alpha candidate**, and the skills-only plugin is **0.2.0**.
+the development CLI uses **0.5.1a2 alpha**, and the skills-only plugin is **0.2.0**.
+The [published GitHub 0.5.1a2 pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a2) is a frozen revision; this checkout may include later changes.
 They have separate versions and installation paths. See the
 [recorded CLI release status](installation.md#versions-and-recorded-release-status)
 before applying development examples to an installed package.
