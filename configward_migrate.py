@@ -61,7 +61,11 @@ def _parse(text):
 def _paths(reference, target, destination):
     def canonical(path):
         item = Path(path).absolute()
-        parent = item.parent.resolve(strict=True)
+        try:
+            parent = item.parent.resolve(strict=True)
+        except RuntimeError:
+            # Python 3.11/3.12 report cyclic ancestors as RuntimeError.
+            raise MigrationError("Select existing trusted parent directories.") from None
         if not parent.is_dir():
             raise MigrationError("Select existing trusted parent directories.")
         return parent / item.name

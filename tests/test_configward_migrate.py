@@ -4,6 +4,8 @@ import contextlib
 import hashlib
 import io
 import json
+import subprocess
+import sys
 from pathlib import Path
 import tempfile
 import tomllib
@@ -47,6 +49,33 @@ class MigrationTests(unittest.TestCase):
 
     def preview(self):
         return migration.preview(*self.paths)
+
+    def test_cyclic_parent_is_a_redacted_error_for_all_migration_actions(self):
+        link = self.reference.parent / "synthetic-cycle"
+        try:
+            link.symlink_to(link.name, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Directory symlinks unavailable")
+        before = self.reference.read_bytes(), self.target.read_bytes()
+        source = Path(__file__).resolve().parents[1]
+        for position in range(3):
+            paths = list(self.paths)
+            paths[position] = link / paths[position].name
+            for action in ("preview", "export", "verify"):
+                with self.subTest(position=position, action=action):
+                    args = [sys.executable, "-S", "configward.py",
+                            "--tool", "migrate", action, *map(str, paths)]
+                    if action != "preview":
+                        args += ["--approve", "0" * 64]
+                    result = subprocess.run(args, cwd=source, capture_output=True,
+                                            text=True, check=False)
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn("ConfigWard migrate:", result.stderr)
+                    self.assertNotIn("Traceback", result.stderr)
+                    self.assertNotIn(str(link), result.stderr)
+        self.assertEqual((self.reference.read_bytes(), self.target.read_bytes()), before)
+        self.assertFalse(self.copy.exists())
 
     def test_pilot_shape_detects_two_additions_and_one_replacement(self):
         report, candidate = migration.candidate_text(REFERENCE, TARGET)
