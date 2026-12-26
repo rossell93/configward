@@ -74,6 +74,36 @@ class StrictValidationTests(unittest.TestCase):
     def test_valid_codex_and_string_variable(self):
         self.assertEqual(self.inspect('[mcp_servers.demo]\ncommand = "demo"\nargs = ["${TOKEN}"]\n', ".codex/config.toml"), [])
 
+    def test_codex_policy_option_types(self):
+        from configward_doctor import diagnose
+        cases = (
+            ("enabled", '"private-value"'), ("required", "1"),
+            ("supports_parallel_tool_calls", '"false"'),
+            ("enabled_tools", '"private-value"'),
+            ("disabled_tools", '["private-value", 3]'),
+        )
+        for field, raw in cases:
+            with self.subTest(field=field):
+                content = '[mcp_servers.demo]\ncommand = "demo"\n' + field + " = " + raw + "\n"
+                findings = self.inspect(content, ".codex/config.toml")
+                self.assertEqual([(f.code, f.severity) for f in findings], [("CODEX_OPTION_TYPE", "error")])
+                self.assertIn(field, findings[0].message)
+                self.assertNotIn("private-value", repr(findings))
+                report = diagnose(self.root)
+                self.assertEqual(report["diagnostics"][0]["code"], "CODEX_OPTION_TYPE")
+                self.assertNotIn("Unclassified", str(report["diagnostics"][0]["guidance"]))
+                self.assertNotIn("private-value", json.dumps(report))
+                self.assertEqual(report["repair_plans"], [])
+
+    def test_valid_codex_policy_options_not_rejected(self):
+        content = ('[mcp_servers.demo]\ncommand = "demo"\n'
+                   'enabled = false\nrequired = true\nsupports_parallel_tool_calls = false\n'
+                   'enabled_tools = ["read"]\ndisabled_tools = []\n')
+        self.assertEqual(self.inspect(content, ".codex/config.toml"), [])
+
+    def test_codex_policy_type_rules_do_not_apply_to_other_clients(self):
+        self.assertEqual(self.inspect('{"mcpServers":{"demo":{"command":"demo","enabled":"custom"}}}'), [])
+
     def test_strict_json_boundaries_agree_across_four_existing_consumers(self):
         cases = (
             ("duplicate", '{"mcpServers":{"demo":{"command":"one","command":"two"}}}',

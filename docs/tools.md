@@ -87,8 +87,14 @@ zero-file or incomplete assessment must fail. JSON/SARIF schemas are unchanged.
 | AGENTS.md, CLAUDE.md, GEMINI.md | Empty files, selected possible credentials |
 | SKILL.md | Basic front matter and required fields |
 | .mcp.json, mcp.json, mcp_config.json, mcp-config.json, claude_desktop_config.json | JSON syntax, MCP server entries, argument and mapping shapes, transport ambiguity |
-| .codex/config.toml | TOML syntax and selected MCP settings |
+| .codex/config.toml | TOML syntax and selected MCP settings, including policy field types |
 | .gemini/settings.json | Optional MCP server mapping |
+
+For Codex MCP server entries, Scanner checks that `enabled`, `required`, and
+`supports_parallel_tool_calls` are booleans and that `enabled_tools` and
+`disabled_tools` are arrays of strings. See the [Codex configuration reference](https://developers.openai.com/codex/config-reference).
+A `CODEX_OPTION_TYPE` finding reports the field, not its value. This is a
+selected type check, not a complete schema or permission verification.
 
 The development CLI also accepts a supported file directly, for example
 `configward .vscode/mcp.json`. See the [MCP compatibility matrix](mcp-compatibility.md)
