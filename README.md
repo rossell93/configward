@@ -24,7 +24,7 @@ endpoints. A clean report does not prove security or full client compatibility.
 | --- | --- |
 | Try a check in your browser | [Interactive playground](https://rossell93.github.io/configward/#playground) with synthetic data; no installation. |
 | Install the published CLI | [PyPI release history](https://pypi.org/project/rossellforge-configward/#history); choose a listed version in a dedicated environment. |
-| Explore the 0.5.0 alpha | Use the matching published package if listed, or a reviewed source checkout; newer commands are not in 0.4.0. |
+| Explore the 0.5.0 alpha | [Install the GitHub pre-release wheel](docs/installation.md#install-the-050-github-pre-release), or use a reviewed source checkout. |
 | Add project-local guidance to a coding agent | [Standalone Skill](docs/agent-integration.md), separate from the CLI. |
 
 ## Live demonstration: find, review, recheck
@@ -54,21 +54,15 @@ project. Unsupported filenames are ignored; see the
 
 ## Install the optional CLI
 
-Create or select a dedicated Python virtual environment. Check the [PyPI
-release history](https://pypi.org/project/rossellforge-configward/#history):
-if 0.5.0 is listed, install that version explicitly:
+**Try 0.5.0:** download the [GitHub pre-release wheel](https://github.com/rossell93/configward/releases/tag/v0.5.0)
+and follow the [verified offline installation steps](docs/installation.md#install-the-050-github-pre-release).
+No source checkout or package index is required for the Core CLI.
 
-```sh
-python -m pip install rossellforge-configward==0.5.0
-configward --version
-configward --tools
-```
-
-If 0.5.0 is not listed, the recorded 0.4.0 package remains available with
-`python -m pip install rossellforge-configward==0.4.0`, or use a reviewed
-0.5.0 checkout below. A GitHub pre-release does not by itself establish a
-PyPI upload. See [GitHub releases](https://github.com/rossell93/configward/releases)
-and [version-specific installation instructions](docs/installation.md#install-a-published-package).
+For PyPI, check the [release history](https://pypi.org/project/rossellforge-configward/#history)
+and install an explicitly listed version into a dedicated environment. The
+recorded 0.4.0 PyPI release does not provide the newer commands. A GitHub
+pre-release is not a PyPI publication, and current main may contain unreleased
+changes. See [version-specific installation instructions](docs/installation.md#install-a-published-package).
 
 To use the installed entry points from a reviewed source checkout, create a separate environment:
 
