@@ -29,6 +29,40 @@ class DoctorTests(unittest.TestCase):
             code = main(args)
         return code, output.getvalue()
 
+    def test_zero_file_text_warns_without_changing_stdout_or_exit(self):
+        for unsupported in (False, True):
+            if unsupported:
+                self.write("custom.json", '{"mcpServers":{}}')
+            for flags in ([], ["--strict"]):
+                with self.subTest(unsupported=unsupported, flags=flags):
+                    stdout, stderr = io.StringIO(), io.StringIO()
+                    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                        code = main([str(self.root)] + flags)
+                    self.assertEqual(code, 0)
+                    self.assertEqual(stdout.getvalue(), "0 file(s); 0 error(s), 0 warning(s), 0 repair plan(s). No files modified.\n")
+                    self.assertIn("No supported files checked", stderr.getvalue())
+                    self.assertIn("--require-coverage", stderr.getvalue())
+
+    def test_zero_file_json_and_rule_lookup_unchanged(self):
+        for flags in ([str(self.root), "--json"], ["--list-rules", "--json"], ["--rule", "SECRET"]):
+            with self.subTest(flags=flags):
+                stdout, stderr = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                    code = main(flags)
+                self.assertEqual(code, 0)
+                self.assertEqual(stderr.getvalue(), "")
+                if flags[0] == str(self.root):
+                    self.assertEqual(json.loads(stdout.getvalue()), diagnose(self.root))
+
+    def test_supported_file_does_not_warn_zero_files(self):
+        self.write(".mcp.json", '{"mcpServers":{}}')
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            code = main([str(self.root)])
+        self.assertEqual(code, 0)
+        self.assertIn("1 file(s)", stdout.getvalue())
+        self.assertEqual(stderr.getvalue(), "")
+
     def test_rule_registry_covers_core_literal_codes(self):
         tree = ast.parse(Path(configward.__file__).read_text(encoding="utf-8"))
         codes = set()

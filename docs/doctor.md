@@ -23,6 +23,10 @@ action. The JSON report includes the existing path, rule ID, severity and line,
 plus a summary and repair plans. The exit code is 0 for no errors, 1 for errors
 (or warnings with --strict), and 2 for invalid arguments.
 
+A text diagnosis of zero supported files warns on stderr. Its legacy exit
+code and stdout, and JSON report, remain unchanged. Run the scanner with
+`--require-coverage` on the same scope when incomplete discovery must fail.
+
 ## Repair planning
 
 The first automated proposal is deliberately narrow: removing trailing commas
