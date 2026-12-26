@@ -16,6 +16,10 @@ Use the existing PyPI project, not a pending publisher for a new project. The ma
 
 Verify the [existing project publisher](https://pypi.org/manage/project/rossellforge-configward/settings/publishing/) and that the GitHub environment `pypi` restricts deployment to main. Never place passwords or API tokens in source files or issues.
 
+## Current GitHub-only alpha candidate: 0.5.1a3
+
+This version is a source candidate; do not infer publication from the version string. Verify the complete PR and main CI, the package and source archive from the exact selected main revision, installed entry points, synthetic coverage and the matching SHA-256 manifest. A GitHub pre-release must target the exact verified commit with its own wheel and source archive. Do not publish this candidate to PyPI or reuse earlier package assets. Check the rendered package description and canonical installation links before any separately approved future PyPI publication.
+
 ## Historical GitHub-only 0.5.1a2 checklist (completed)
 
 Published and verified on 2026-12-26. The original Python distributions were
