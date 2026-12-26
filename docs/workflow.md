@@ -4,14 +4,16 @@ Workflow is a deterministic, dependency-aware planning and evidence-recording
 tool for humans and coding agents. It does not execute tests, run agents,
 inspect Git revisions, approve pull requests or certify a change.
 
-Install from a reviewed development checkout:
+Workflow is included in the published GitHub 0.5.0 pre-release wheel. Use the
+[verified local installation route](installation.md) or install from a reviewed
+development checkout. With that environment active:
 
 ~~~sh
-python -m pip install .
 configward-workflow --help
 ~~~
 
-The published 0.3.0 distribution does not yet include Workflow.
+The older 0.3.0 distribution does not include Workflow. A development checkout
+can contain changes that have not yet been released.
 
 ## Start a plan
 
@@ -91,6 +93,18 @@ incomplete when the explicit completion gate is requested; 2 means invalid
 input, invalid phase order, or an inaccessible plan. The gate checks
 **recorded completeness only**. Never use it as a substitute for real CI,
 code review, independent evidence verification or branch protection.
+
+## Practical dependency and reopen exercise
+
+A [reproducible synthetic quote exercise](../bench/workflow-practical-01/README.md)
+uses four tasks: a unit price, a dependent quote, a transitive review, and an
+unrelated pickup notice. The external arithmetic checks are separate from
+the recorded evidence. Completing all 20 recorded phases enables the gate;
+changing the unit price does **not** invalidate evidence automatically.
+Explicitly reopening the price task clears the quote and review as well,
+while retaining the five recorded phases of the independent pickup notice.
+This illustrates the benefit and the manual review burden of the evidence
+workflow; it does not measure human or agent productivity.
 
 ## Boundaries
 
