@@ -99,6 +99,23 @@ coverage, real agent utility, or complete authorization auditing.
   TOML comparison, independent reference comparison, scanner and approval
   binding remain unchanged. These are deterministic work counts, not a
   general timing or security claim.
+
+  A local synthetic boundary audit confirms why the remaining input policies
+  are deliberately separate. Convert and Compare already share literal text
+  and HTTP URL validators, but Compare supports selected literal environment
+  and header maps without reproducing the values in its report; Convert and
+  Migrate refuse to copy nonempty maps. Compare accepts explicit VS Code
+  configurations; Convert and Migrate do not. Convert accepts explicitly
+  empty Codex inheritance fields (such as `env_vars=[]`) while Compare
+  marks them unassessed and Migrate refuses the incomplete selected review.
+  Compare also bounds the selected server count and server-name length.
+  Convert requires explicit MCP-only extraction for unrelated source
+  settings; Migrate uses that explicit extraction and requires full-document
+  preservation for the target, including target-only servers outside its
+  reference subset. A literal comparison match is therefore not migration
+  approval. The targeted comparison/convert/migrate tests exercise these
+  differences with synthetic values. Retain the separate entry policies
+  unless a future refactor demonstrably preserves each contract.
 - **Workflow vs Agents vs Router vs Orchestrator:** these are layered
   responsibilities rather than evidence of duplicate implementation.
   Audit revalidation and common approval/document schemas before refactoring.
