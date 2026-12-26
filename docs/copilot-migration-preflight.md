@@ -17,6 +17,16 @@ python configward_risk.py ./review/native/mcp-config.json
 
 The scanner and Risk inspect local selected inputs only. Neither starts servers, resolves variables, reads secret storage or proves a new runtime will accept the old configuration. Use the original provider editor and review the destination manually. Never paste actual credentials into shared files or public examples.
 
+## Optional browser boundary review
+
+The [local browser preflight panel](https://rossell93.github.io/configward/#copilot-preflight)
+accepts one editor JSONC and one native Copilot JSON input. Use synthetic or
+redacted copies only. It displays fixed review categories without server
+names, field names from your configuration, or values. The pane clears both
+raw input fields after analysis. It performs no network request or migration.
+A report with no known flags still does not establish client compatibility,
+permission equivalence or approval to run a server.
+
 ## Manual boundary checks
 
 | Editor or native feature | Review before migration |
