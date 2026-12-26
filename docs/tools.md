@@ -1,6 +1,6 @@
-# ConfigWard 0.5.0 tool reference
+# ConfigWard tool reference
 
-This checkout prepares the experimental **0.5.0 alpha** Python distribution.
+This checkout prepares the experimental **0.5.1a1 alpha** Python distribution. The 0.5.0 GitHub pre-release already includes the unified tool set.
 The [installation guide](installation.md#versions-and-recorded-release-status)
 distinguishes it from the documented 0.4.0 PyPI release. The published 0.3.0
 package predates the unified launcher. Check the installed version and tool
@@ -31,7 +31,7 @@ guides grouped by task.
 | [dashboard](dashboard.md) | configward-dashboard | Static local HTML and JSON reports |
 | [benchmark](benchmark.md) | configward-benchmark | Labeled synthetic evaluation |
 
-From a reviewed 0.5.0 checkout and its installed CLI:
+From a reviewed 0.5.0 or 0.5.1a1 checkout and its installed CLI:
 
 ~~~sh
 configward --tools
@@ -47,7 +47,7 @@ code is preserved. The dispatcher imports only a fixed known module;
 it does not dynamically execute configured commands or arbitrary code.
 Existing command names and scanner paths remain supported. `--tool NAME`
 is an explicit prefix, not automatic interpretation of project paths.
-Compare, migrate, orchestrate and assist are prepared 0.5.0 commands and are
+Compare, migrate, orchestrate and assist were introduced in 0.5.0 and are
 not included in 0.4.0.
 
 ## Scanner quick start
@@ -137,7 +137,7 @@ converter continues to require strict JSON. The converter command is available
 from 0.3.0; Doctor and Risk are available from 0.4.0. Extension and Python
 package versions are separate.
 
-## Advanced modules in the prepared 0.5.0 distribution
+## Advanced modules in the 0.5 series
 
 Use `python -m MODULE --help` for the actual arguments. These are not
 all entries in the unified launcher; the Python module interface is intentional.
