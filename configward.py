@@ -380,17 +380,25 @@ def _read_snapshot(path, maximum):
 def _inspect_files(root, *, incomplete=None):
     """Yield one bounded snapshot at a time; callers must not log its content."""
     requested = Path(root)
-    if requested.is_symlink():
-        raise ValueError("Expected a non-symlink file or directory")
-    root = requested.resolve()
-    if root.is_file():
-        if _configuration_kind(root) is None:
-            raise ValueError("Unsupported configuration filename")
-        paths, base = (root,), root.parent
-    elif root.is_dir():
-        paths, base = _walk_files(root, incomplete=incomplete), root
-    else:
-        raise ValueError("Expected an existing configuration file or directory")
+    try:
+        if requested.is_symlink():
+            raise ValueError("Expected a non-symlink file or directory")
+        try:
+            root = requested.resolve()
+        except RuntimeError:
+            # Python 3.11/3.12 raise RuntimeError for cyclic ancestors.
+            raise ValueError("Expected an accessible configuration file or directory") from None
+        if root.is_file():
+            if _configuration_kind(root) is None:
+                raise ValueError("Unsupported configuration filename")
+            paths, base = (root,), root.parent
+        elif root.is_dir():
+            paths, base = _walk_files(root, incomplete=incomplete), root
+        else:
+            raise ValueError("Expected an existing configuration file or directory")
+    except OSError:
+        # Root metadata/resolution is an input failure, not a file finding.
+        raise ValueError("Expected an accessible configuration file or directory") from None
     for path in paths:
         kind = _configuration_kind(path)
         if kind is None:

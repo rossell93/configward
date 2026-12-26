@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -130,6 +131,41 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(report["files_checked"], 1)
         self.assertEqual(report["coverage"], {"files_checked": 1, "files_read": 1})
         self.assertEqual(report["incomplete"], [])
+
+    def test_cyclic_ancestor_is_a_safe_cli_argument_error(self):
+        link = self.root / "synthetic-root-cycle"
+        try:
+            link.symlink_to(link.name, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Directory symlinks unavailable")
+        path = link / "mcp.json"
+        source = Path(__file__).resolve().parents[1]
+        for args in ([], ["--require-coverage", "--json"],
+                     ["--tool", "scan", "--sarif"],
+                     ["--tool", "risk", "--json"],
+                     ["--tool", "doctor", "--json"]):
+            with self.subTest(args=args):
+                result = subprocess.run(
+                    [sys.executable, "-S", "configward.py", *args, str(path)],
+                    cwd=source, capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("error:", result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertNotIn(str(path), result.stderr)
+
+    def test_root_resolution_oserror_is_redacted_in_legacy_scanner(self):
+        path = self.root / "mcp.json"
+        output, error = io.StringIO(), io.StringIO()
+        with patch.object(Path, "resolve", side_effect=OSError("private synthetic detail")):
+            with contextlib.redirect_stdout(output), contextlib.redirect_stderr(error):
+                with self.assertRaises(SystemExit) as exc:
+                    core.main([str(path)])
+        self.assertEqual(exc.exception.code, 2)
+        self.assertEqual(output.getvalue(), "")
+        self.assertIn("error:", error.getvalue())
+        self.assertNotIn("private synthetic detail", error.getvalue())
 
     def test_linked_supported_file_not_silently_green(self):
         self.write("AGENTS.md", "synthetic instructions")
