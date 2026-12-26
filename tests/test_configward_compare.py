@@ -12,6 +12,7 @@ from unittest.mock import patch
 import configward as core
 import configward_compare as comparison
 import configward_convert as convert
+import configward_migrate as migration
 
 
 def claude(servers, **other):
@@ -140,6 +141,49 @@ class ComparisonTests(unittest.TestCase):
             {"side": "reference", "reason": "unsupported-client-specific-fields"},
             {"side": "target", "reason": "unsupported-client-specific-fields"},
         ])
+
+    def test_literal_comparison_does_not_authorize_copying_maps(self):
+        source = claude({"demo": stdio(env={"MODE": "synthetic-mode"})})
+        target = ('[mcp_servers.demo]\ncommand="demo-server"\n'
+                  '[mcp_servers.demo.env]\nMODE="synthetic-mode"\n')
+        report = self.compare(source, target)
+        self.assertEqual(report["status"], "match")
+        self.assertNotIn("synthetic-mode", json.dumps(report))
+        self.assertNotIn("MODE", json.dumps(report))
+        with self.assertRaises(convert.ConversionError):
+            convert.convert_config(source, "claude", "codex")
+        with self.assertRaises((convert.ConversionError, migration.MigrationError)):
+            migration.candidate_text(source, target)
+
+    def test_empty_inheritance_is_convertible_but_not_comparison_coverage(self):
+        source = claude({"demo": stdio()})
+        target = '[mcp_servers.demo]\ncommand="demo-server"\nenv_vars=[]\n'
+        portable = convert.convert_config(target, "codex", "claude")
+        self.assertEqual(self.compare(source, portable, "claude", "claude")["status"],
+                         "match")
+        report = self.compare(source, target)
+        self.assertEqual(report["status"], "incomplete")
+        self.assertEqual(by_name(report)["demo"]["issues"],
+                         [{"side": "target", "reason": "unsupported-client-specific-fields"}])
+        with self.assertRaises(migration.MigrationError):
+            migration.candidate_text(source, target)
+
+    def test_extraction_and_migration_preserve_distinct_top_level_scope(self):
+        source = claude({"demo": stdio()}, note="synthetic")
+        target = ('setting="retain"\n[mcp_servers.demo]\ncommand="demo-server"\n'
+                  '[mcp_servers.extra]\ncommand="example"\nenabled=false\n')
+        with self.assertRaises(convert.ConversionError):
+            convert.convert_config(source, "claude", "codex")
+        self.assertEqual(self.compare(source, target)["status"], "drift")
+        report = self.compare(source, target, allow_target_extra=True)
+        self.assertEqual(report["status"], "match")
+        self.assertEqual(report["ignored_top_level_settings"],
+                         {"reference": 1, "target": 1})
+        preview, candidate = migration.candidate_text(source, target)
+        self.assertEqual(preview["status"], "no-change")
+        self.assertEqual(preview["preserved_target_only_servers"], 1)
+        self.assertEqual(preview["preserved_target_settings"], 1)
+        self.assertEqual(candidate, target)
 
     def test_incomplete_preserves_other_confirmed_drift(self):
         source = claude({"bad": stdio(env={"TOKEN": "$" + "{TOKEN}"}),
