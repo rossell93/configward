@@ -257,11 +257,20 @@ def verify(reference, target, destination, *, approval):
 def main(argv=None, *, prog=None):
     parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
-    for action in ("preview", "export", "verify"):
-        command = sub.add_parser(action)
+    help_text = {
+        "preview": "Read-only preview; writes no files.",
+        "export": "Create a new copy only after explicit approval.",
+        "verify": "Read-only verification of the approved copy.",
+    }
+    for action, summary in help_text.items():
+        command = sub.add_parser(action, help=summary, description=summary)
         command.add_argument("reference", type=Path, help="Desired portable Claude strict JSON")
         command.add_argument("target", type=Path, help="Existing Codex TOML")
-        command.add_argument("destination", type=Path, help="Separate new copy, same target filename")
+        command.add_argument("destination", type=Path, help={
+            "preview": "Proposed separate copy path, same target filename; no write",
+            "export": "New copy path, same target filename; must not exist",
+            "verify": "Existing approved copy, same target filename; no write",
+        }[action])
         if action != "preview":
             command.add_argument("--approve", required=True, help="Reviewed migration preview digest")
     args = parser.parse_args(argv)
