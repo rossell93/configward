@@ -17,9 +17,13 @@ import configward_workflow as workflow
 
 POLICY_FORMAT = "configward-quality-policy-v1"
 REQUIRED_CASE_POLICY_FORMAT = "configward-quality-policy-v2"
+INPUT_POLICY_FORMAT = "configward-quality-policy-v3"
 EVIDENCE_FORMAT = "configward-quality-evidence-v1"
+INPUT_EVIDENCE_FORMAT = "configward-quality-evidence-v2"
 REPORT_FORMAT = "configward-quality-gate-v1"
 MAX_CHECKS = 16
+MAX_INPUTS = 16
+MAX_INPUT_BYTES = 1_000_000
 MAX_METADATA_BYTES = 256_000
 MAX_REPORT_BYTES = 1_000_000
 MAX_TESTS = 10_000
@@ -120,17 +124,26 @@ def _required_cases(cases):
 
 
 def validate_policy(policy):
-    _fields(policy, ("format", "require_workflow_complete", "checks"), "Policy")
-    if (policy["format"] not in (POLICY_FORMAT, REQUIRED_CASE_POLICY_FORMAT)
+    fields = ("format", "require_workflow_complete", "checks")
+    if isinstance(policy, dict) and policy.get("format") == INPUT_POLICY_FORMAT:
+        fields += ("required_inputs",)
+    _fields(policy, fields, "Policy")
+    if (policy["format"] not in (POLICY_FORMAT, REQUIRED_CASE_POLICY_FORMAT, INPUT_POLICY_FORMAT)
             or type(policy["require_workflow_complete"]) is not bool):
         raise GateError("Unsupported policy format or workflow option.")
+    if policy["format"] == INPUT_POLICY_FORMAT:
+        inputs = policy["required_inputs"]
+        if not isinstance(inputs, list) or not 1 <= len(inputs) <= MAX_INPUTS:
+            raise GateError("Policy requires 1–16 distinct input IDs.")
+        if len(set(map(_id, inputs))) != len(inputs):
+            raise GateError("Repeated input ID.")
     checks = policy["checks"]
     if not isinstance(checks, list) or not 1 <= len(checks) <= MAX_CHECKS:
         raise GateError("Policy requires 1–16 test checks.")
     seen = set()
     for check in checks:
         fields = ("id", "min_passed", "max_skipped")
-        if policy["format"] == REQUIRED_CASE_POLICY_FORMAT:
+        if policy["format"] in (REQUIRED_CASE_POLICY_FORMAT, INPUT_POLICY_FORMAT):
             fields += ("required_passed_cases",)
         _fields(check, fields, "Check")
         identifier = _id(check["id"])
@@ -139,7 +152,7 @@ def validate_policy(policy):
         seen.add(identifier)
         _integer(check["min_passed"], 1, MAX_TESTS, "Minimum passed")
         _integer(check["max_skipped"], 0, MAX_TESTS, "Maximum skipped")
-        if policy["format"] == REQUIRED_CASE_POLICY_FORMAT:
+        if policy["format"] in (REQUIRED_CASE_POLICY_FORMAT, INPUT_POLICY_FORMAT):
             _required_cases(check["required_passed_cases"])
     return policy
 
@@ -156,12 +169,37 @@ def _selected(policy, reports, plan_path):
         raise GateError("The selected policy does not request workflow evidence.")
 
 
-def seal(policy_raw, revision, reports, *, plan_path=None):
+def _input_paths(policy, inputs):
+    known = set(policy.get("required_inputs", ()))
+    if inputs is None:
+        inputs = {}
+    if not isinstance(inputs, dict) or not set(inputs) <= known:
+        raise GateError("Unexpected input ID or input policy not enabled.")
+    return inputs
+
+
+def _input_manifest(manifest, policy):
+    entries = manifest["inputs"]
+    known = set(policy["required_inputs"])
+    if not isinstance(entries, list) or len(entries) != len(known):
+        raise GateError("Evidence must include all required input IDs exactly once.")
+    result = {}
+    for item in entries:
+        _fields(item, ("id", "sha256"), "Evidence input")
+        identifier = _id(item["id"])
+        if identifier not in known or identifier in result:
+            raise GateError("Unknown or repeated evidence input ID.")
+        result[identifier] = _hex(item["sha256"], (64,), "Input digest")
+    return result
+
+
+def seal(policy_raw, revision, reports, *, plan_path=None, inputs=None):
     """Bind selected files without certifying provenance, pass status or execution."""
     policy = _policy(policy_raw)
     _hex(revision, (40, 64), "Revision")
     _selected(policy, reports, plan_path)
-    return {
+    inputs = _input_paths(policy, inputs)
+    result = {
         "format": EVIDENCE_FORMAT,
         "revision": revision,
         "policy_sha256": _digest(policy_raw),
@@ -172,11 +210,20 @@ def seal(policy_raw, revision, reports, *, plan_path=None):
             for item in policy["checks"] if item["id"] in reports],
     }
 
+    if policy["format"] == INPUT_POLICY_FORMAT:
+        if set(inputs) != set(policy["required_inputs"]):
+            raise GateError("Seal requires every declared input.")
+        result["format"] = INPUT_EVIDENCE_FORMAT
+        result["inputs"] = [{"id": identifier, "sha256": _digest(_read(inputs[identifier], MAX_INPUT_BYTES))}
+                            for identifier in policy["required_inputs"]]
+    return result
+
 
 def _manifest(data, policy):
-    _fields(data, ("format", "revision", "policy_sha256", "workflow_sha256", "reports"),
-            "Evidence manifest")
-    if data["format"] != EVIDENCE_FORMAT:
+    fields = ("format", "revision", "policy_sha256", "workflow_sha256", "reports")
+    bound = policy["format"] == INPUT_POLICY_FORMAT
+    _fields(data, fields + (("inputs",) if bound else ()), "Evidence manifest")
+    if data["format"] != (INPUT_EVIDENCE_FORMAT if bound else EVIDENCE_FORMAT):
         raise GateError("Unsupported evidence manifest.")
     _hex(data["revision"], (40, 64), "Revision")
     _hex(data["policy_sha256"], (64,), "Policy digest")
@@ -357,17 +404,33 @@ def _block(identifier, reasons, counts=None):
     return {"id": identifier, "status": "blocked", "reasons": reasons, "counts": counts}
 
 
-def check(policy_raw, manifest, revision, reports, *, plan_path=None):
+def check(policy_raw, manifest, revision, reports, *, plan_path=None, inputs=None):
     """Evaluate the exact selected bytes; invalid or missing required checks block."""
     policy = _policy(policy_raw)
     _hex(revision, (40, 64), "Revision")
     expected = _manifest(manifest, policy)
     _selected(policy, reports, plan_path)
+    inputs = _input_paths(policy, inputs)
+    bound = policy["format"] == INPUT_POLICY_FORMAT
+    expected_inputs = _input_manifest(manifest, policy) if bound else {}
     reasons = []
     if manifest["revision"] != revision:
         reasons.append("revision-mismatch")
     if manifest["policy_sha256"] != _digest(policy_raw):
         reasons.append("policy-digest-mismatch")
+
+    if not reasons and bound:
+        for identifier in policy["required_inputs"]:
+            if identifier not in inputs:
+                reason = "input-missing"
+            else:
+                try:
+                    reason = ("input-digest-mismatch" if _digest(_read(inputs[identifier], MAX_INPUT_BYTES))
+                              != expected_inputs[identifier] else None)
+                except (OSError, ValueError, RecursionError, TypeError):
+                    reason = "input-invalid"
+            if reason and reason not in reasons:
+                reasons.append(reason)
 
     rows = []
     plan_status = "not-requested"
@@ -412,7 +475,7 @@ def check(policy_raw, manifest, revision, reports, *, plan_path=None):
                 failures.append("insufficient-passed")
             if counts["skipped"] > item["max_skipped"]:
                 failures.append("skip-limit-exceeded")
-            if policy["format"] == REQUIRED_CASE_POLICY_FORMAT:
+            if policy["format"] in (REQUIRED_CASE_POLICY_FORMAT, INPUT_POLICY_FORMAT):
                 required = _required_cases(item["required_passed_cases"])
                 if required - outcomes.keys():
                     failures.append("required-case-missing")
@@ -423,7 +486,11 @@ def check(policy_raw, manifest, revision, reports, *, plan_path=None):
     passed = not reasons and all(row["status"] == "passed" for row in rows)
     return {"format": REPORT_FORMAT, "revision": revision, "policy_sha256": _digest(policy_raw),
             "status": "passed" if passed else "blocked", "reasons": reasons,
-            "workflow": plan_status, "checks": rows, "notice": NOTICE}
+            "workflow": plan_status, "checks": rows, "notice": NOTICE + (
+                " Required input binding covers only explicitly selected snapshots; "
+                "it does not establish that the tests used them or that they remain unchanged. "
+                "Keep manifests local; digests can disclose equality or permit guesses of known inputs."
+                if bound else "")}
 
 
 DIAGNOSIS_FORMAT = "configward-quality-diagnosis-v1"
@@ -431,6 +498,9 @@ DIAGNOSIS_FORMAT = "configward-quality-diagnosis-v1"
 # precedence over outcome interpretation and workflow completion.
 _DIAGNOSTIC_ACTIONS = {
     "revision-mismatch": (0, "binding", "Locate trusted evidence for the intended revision; do not relabel an older report."),
+    "input-digest-mismatch": (0, "binding", "Selected input changed; recover trusted matching evidence or rerun authorized checks."),
+    "input-missing": (1, "evidence", "Select every declared input before evaluating the gate."),
+    "input-invalid": (1, "evidence", "Inspect input availability and file safety; never reseal to suppress an unexpected mismatch."),
     "policy-digest-mismatch": (0, "binding", "Recover the reviewed policy and its matching trusted evidence; investigate unexpected changes."),
     "binding-mismatch": (0, "binding", "Resolve the global revision or policy mismatch before assessing this check."),
     "report-digest-mismatch": (1, "evidence", "Recover the original trusted report or rerun the authorized checks for the intended revision."),
@@ -448,9 +518,9 @@ _DIAGNOSTIC_ACTIONS = {
 }
 
 
-def diagnose(policy_raw, manifest, revision, reports, *, plan_path=None):
+def diagnose(policy_raw, manifest, revision, reports, *, plan_path=None, inputs=None):
     """Classify a fresh gate evaluation and suggest bounded next review actions."""
-    quality = check(policy_raw, manifest, revision, reports, plan_path=plan_path)
+    quality = check(policy_raw, manifest, revision, reports, plan_path=plan_path, inputs=inputs)
     actions = []
 
     def add(reason, check_id):
@@ -568,12 +638,13 @@ def check_acceptance(plan, policy_raw, manifest, revision, reports, mapping):
     }
 
 
-def _report_paths(values):
+def _report_paths(values, *, option="report"):
     result = {}
     for value in values:
         identifier, separator, path = value.partition("=")
         if not separator or not path or _id(identifier) in result:
-            raise GateError("Use one --report CHECK_ID=PATH per selected check.")
+            raise GateError("Use one --report CHECK_ID=PATH per selected check."
+                            if option == "report" else "Use one --input INPUT_ID=PATH per selected input.")
         result[identifier] = path
     return result
 
@@ -589,6 +660,8 @@ def main(argv=None):
         cmd.add_argument("--revision", required=True, help="Expected complete Git revision")
         cmd.add_argument("--report", action="append", default=[], metavar="CHECK_ID=PATH")
         cmd.add_argument("--workflow", help="Explicit workflow plan required by policy")
+        cmd.add_argument("--input", action="append", default=[], metavar="INPUT_ID=PATH",
+                         help="Explicit caller-selected input required by a v3 policy")
     comparison = commands.add_parser("compare", help="Compare trusted baseline and candidate JUnit reports")
     comparison.add_argument("baseline", help="Baseline JUnit report")
     comparison.add_argument("candidate", help="Candidate JUnit report")
@@ -629,12 +702,13 @@ def main(argv=None):
         else:
             raw = _read(args.policy, MAX_METADATA_BYTES)
             paths = _report_paths(args.report)
+            inputs = _report_paths(args.input, option="input")
             if args.command == "seal":
-                report = seal(raw, args.revision, paths, plan_path=args.workflow)
+                report = seal(raw, args.revision, paths, plan_path=args.workflow, inputs=inputs)
             else:
                 evaluate = diagnose if args.command == "diagnose" else check
                 report = evaluate(raw, _json(_read(args.evidence, MAX_METADATA_BYTES)),
-                                  args.revision, paths, plan_path=args.workflow)
+                                  args.revision, paths, plan_path=args.workflow, inputs=inputs)
         workflow._write_json(report)
     except GateError as exc:
         print("Quality gate: " + str(exc), file=sys.stderr)

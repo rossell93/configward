@@ -100,6 +100,48 @@ statuses as failure. A missing required report, digest mismatch, malformed
 report, failure, error, too few passed tests, excessive skipped tests, or
 an incomplete required workflow blocks the gate.
 
+## Bind explicitly selected configuration inputs (policy v3)
+
+A Git revision and test report can remain unchanged while a local or generated
+configuration changes. The v1/v2 gate does not inspect those separate files.
+For this case, opt into `configward-quality-policy-v3`, which retains v2's
+required testcase checks and also requires a `required_inputs` array of 1–16
+unique, non-sensitive IDs:
+
+~~~json
+{
+  "format": "configward-quality-policy-v3",
+  "require_workflow_complete": false,
+  "required_inputs": ["mcp-config"],
+  "checks": [{"id": "unit", "min_passed": 1, "max_skipped": 0,
+              "required_passed_cases": []}]
+}
+~~~
+
+Use a trusted producer to capture the exact selected inputs and reports, and
+independently select the same logical inputs when checking. The policy declares
+IDs only; it cannot instruct the gate to read a path. Select regular files of
+at most 1,000,000 bytes explicitly, from stable trusted directories:
+
+~~~sh
+python -m configward_quality_gate seal policy.json --revision "$REVISION" --report unit=unit.xml --input mcp-config=synthetic-config.json > evidence.json
+python -m configward_quality_gate check policy.json evidence.json --revision "$REVISION" --report unit=unit.xml --input mcp-config=synthetic-config.json
+~~~
+
+`diagnose` accepts the same input selections. V3 requires evidence manifest v2
+and exactly one digest per required input. Missing, unreadable/unsafe or changed
+input bytes block all test checks, even with an unchanged report and revision.
+Unknown or duplicate selections and malformed manifests are invalid input.
+V1/v2 continue to use evidence v1 and do not accept `--input`; acceptance-map
+commands still require v2. Use a separate input-bound gate when needed.
+
+This is a point-in-time byte comparison, not proof that tests ran using these
+inputs, a multi-file atomic snapshot, provenance, or full configuration coverage.
+It neither executes nor modifies inputs. The manifest contains IDs and hashes,
+not paths or original bytes: keep it local and avoid sharing digests of sensitive
+or low-entropy inputs, which may permit guesses or reveal equality. Use stable
+trusted directories; do not reseal changed inputs to make stale tests pass.
+
 ## Compare test outcomes between revisions
 
 The optional `compare` command detects changed outcomes without treating

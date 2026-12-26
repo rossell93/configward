@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add opt-in Quality Gate v3 policy for explicitly selected input byte bindings; reject stale, missing or invalid configurations independently of unchanged revision and test artifacts. Preserve v1/v2 policy and manifest contracts.
+
 - Reuse the complete validated portable conversion and private Codex renderer during migration rather than re-parsing each changed server. Preserve candidate bytes, full-document verification, final comparison and approval binding; regressions measure deterministic work reduction.
 
 - Share one guarded trailing-comma candidate and character-coordinate helper across Doctor and Self-Healing. Reject malformed or duplicate internal offsets before offering a repair, preserving valid BOM/CRLF/Unicode reports, exact candidate bytes and approval-bound new-copy policy.

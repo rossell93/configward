@@ -53,6 +53,90 @@ class QualityGateTests(unittest.TestCase):
             code = gate.main(args)
         return code, out.getvalue(), err.getvalue()
 
+    def test_required_input_binding_blocks_same_revision_with_changed_bytes(self):
+        self.policy["format"] = "configward-quality-policy-v3"
+        self.policy["required_inputs"] = ["config"]
+        self.policy["checks"][0]["required_passed_cases"] = []
+        cfg = self.write("private-path.json", b'{"command":"demo"}')
+        policy_path = self.write("policy.json", self.raw())
+        args = [str(policy_path), "--revision", self.revision,
+                "--report", "unit=" + str(self.report), "--input", "config=" + str(cfg)]
+        try:
+            code, output, error = self.cli(["seal", *args])
+        except SystemExit as exc:
+            self.fail(f"Input-bound policy not supported: exit {exc.code}")
+        self.assertEqual(code, 0, error)
+        evidence = self.write("evidence.json", output.encode())
+        check_args = ["check", str(policy_path), str(evidence), *args[1:]]
+        code, output, error = self.cli(check_args)
+        self.assertEqual(code, 0, error)
+        self.assertEqual(json.loads(output)["status"], "passed")
+        cfg.write_bytes(b'{"command":"SYNTHETIC_PRIVATE_INPUT_MARKER"}')
+        code, output, error = self.cli(check_args)
+        self.assertEqual(code, 1, error)
+        result = json.loads(output)
+        self.assertEqual(result["status"], "blocked")
+        self.assertIn("input-digest-mismatch", result["reasons"])
+        self.assertNotIn("private-path.json", output)
+        self.assertNotIn("SYNTHETIC_PRIVATE_INPUT_MARKER", output)
+
+    def _input_policy(self):
+        self.policy["format"] = "configward-quality-policy-v3"
+        self.policy["required_inputs"] = ["config", "lock"]
+        self.policy["checks"][0]["required_passed_cases"] = []
+        return {"config": self.write("secret-config.json", b"synthetic-private"),
+                "lock": self.write("lock.json", b"lock")}
+
+    def test_input_policy_requires_all_bindings_and_rejects_unknown_ids(self):
+        paths = self._input_policy()
+        with self.assertRaises(gate.GateError):
+            self.seal(inputs={"config": paths["config"]})
+        with self.assertRaises(gate.GateError):
+            self.seal(inputs={**paths, "unexpected": self.report})
+        evidence = self.seal(inputs=paths)
+        self.assertEqual(evidence["format"], "configward-quality-evidence-v2")
+        self.assertEqual(self.check(evidence, inputs=paths)["status"], "passed")
+        self.assertEqual(self.check(evidence, inputs={"config": paths["config"]})["reasons"], ["input-missing"])
+        self.assertEqual(self.check(evidence)["status"], "blocked")
+        for malformed in ([], [evidence["inputs"][0]] * 2):
+            altered = dict(evidence, inputs=malformed)
+            with self.assertRaises(gate.GateError):
+                self.check(altered, inputs=paths)
+        with self.assertRaises(gate.GateError):
+            self.check(dict(evidence, format=gate.EVIDENCE_FORMAT), inputs=paths)
+
+    def test_input_policy_refuses_unsafe_or_oversized_inputs(self):
+        paths = self._input_policy()
+        evidence = self.seal(inputs=paths)
+        paths["config"].write_bytes(b"x" * (gate.MAX_INPUT_BYTES + 1))
+        result = self.check(evidence, inputs=paths)
+        self.assertEqual(result["reasons"], ["input-invalid"])
+        self.assertNotIn("secret-config.json", json.dumps(result))
+        with self.assertRaises(gate.GateError):
+            self.seal(inputs=paths)
+        paths["config"].unlink()
+        self.assertEqual(self.check(evidence, inputs=paths)["reasons"], ["input-invalid"])
+        paths["config"].mkdir()
+        self.assertEqual(self.check(evidence, inputs=paths)["reasons"], ["input-invalid"])
+
+    def test_legacy_policy_cannot_silently_ignore_selected_inputs(self):
+        with self.assertRaises(gate.GateError):
+            self.seal(inputs={"config": self.report})
+        evidence = self.seal()
+        self.assertNotIn("inputs", evidence)
+        with self.assertRaises(gate.GateError):
+            self.check(evidence, inputs={"config": self.report})
+
+    def test_input_binding_diagnosis_is_fail_closed(self):
+        paths = self._input_policy()
+        evidence = self.seal(inputs=paths)
+        paths["config"].write_bytes(b"different-value")
+        result = gate.diagnose(self.raw(), evidence, self.revision, self.paths, inputs=paths)
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual(result["actions"][0]["reason"], "input-digest-mismatch")
+        self.assertEqual(result["quality_gate"]["checks"][0]["counts"], None)
+        self.assertNotIn("different-value", json.dumps(result))
+
     def test_junit_recounts_all_supported_outcomes(self):
         raw = b'''<testsuites tests="4" failures="1" errors="1" skipped="1">
           <testsuite name="first" tests="2" failures="1">
