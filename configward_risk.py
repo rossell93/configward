@@ -9,8 +9,7 @@ import tomllib
 from urllib.parse import urlsplit
 
 from configward import (
-    __version__, _inspect_files, _normalize_jsonc, _check_json_depth,
-    _unique_json_object, _reject_json_constant,
+    __version__, _inspect_files, _normalize_jsonc, _parse_strict_json,
 )
 
 
@@ -193,8 +192,7 @@ def _server_map(inspection):
         else:
             if inspection.kind == "jsonc":
                 raw = _normalize_jsonc(raw)
-            _check_json_depth(raw)
-            config = json.loads(raw, object_pairs_hook=_unique_json_object, parse_constant=_reject_json_constant)
+            config = _parse_strict_json(raw)
             keys = ("mcpServers", "servers")
     except (ValueError, RecursionError):
         return None

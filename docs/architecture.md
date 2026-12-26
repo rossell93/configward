@@ -145,7 +145,11 @@ regular-file leaves and detected replacement or mutation without reading
 from them into analysis; it is not a filesystem sandbox.
 
 One verified refactor now shares the existing strict JSON parse policy across
-the scanner, converter, comparer and Quality Gate. Byte limits, secret checks,
+the scanner, converter, comparer, Risk and Quality Gate. Risk now uses the
+same bounded parser helper after its existing JSONC normalization rather than
+repeating the depth/duplicate-key/nonstandard-constant policy. It still parses
+the guarded snapshot and retains its own mapping, coverage and reporting rules.
+Byte limits, secret checks,
 JSONC normalization, client-specific validation and error reporting remain
 with each caller. This removes repeated parser plumbing without introducing
 a public command, a new module, or an external dependency.

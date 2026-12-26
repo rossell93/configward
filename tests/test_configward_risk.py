@@ -74,6 +74,30 @@ class RiskTests(unittest.TestCase):
         self.assertEqual(report["findings"][0]["code"], "MCP_SHELL_COMMAND")
         self.assertEqual(path.read_bytes(), before)
 
+    def test_risk_reuses_strict_parser_for_json_and_normalized_jsonc(self):
+        import configward as core
+        import configward_risk as risk
+
+        cases = (
+            ("json", '{"mcpServers":{"demo":{"command":"demo"}}}',
+             {"demo": {"command": "demo"}}),
+            ("jsonc", '{// comment\n"servers":{"demo":{"command":"demo",},},}',
+             {"demo": {"command": "demo"}}),
+            ("gemini", '{"mcpServers":{"demo":{"command":"demo"}}}',
+             {"demo": {"command": "demo"}}),
+            ("json", '{"mcpServers":{},"mcpServers":{}}', None),
+            ("json", '{"mcpServers":{"demo":{"value":NaN}}}', None),
+            ("json", '{"mcpServers":' + '[' * 130 + '0' + ']' * 130 + '}', None),
+        )
+        for kind, raw, expected in cases:
+            with self.subTest(kind=kind, raw=raw[:64]):
+                snapshot = core._Inspection("synthetic", kind, (), raw)
+                with patch.object(risk, "_parse_strict_json", create=True,
+                                  wraps=core._parse_strict_json) as parser:
+                    self.assertEqual(risk._server_map(snapshot), expected)
+                    normalized = core._normalize_jsonc(raw) if kind == "jsonc" else raw
+                    parser.assert_called_once_with(normalized)
+
     def test_incomplete_inputs_do_not_pass(self):
         for raw in ('{', '{"mcpServers":{},"mcpServers":{}}', '{"mcpServers":null}', '{}'):
             with self.subTest(raw=raw):
