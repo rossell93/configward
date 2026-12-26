@@ -23,6 +23,7 @@ endpoints. A clean report does not prove security or full client compatibility.
 | If you want to… | Start with |
 | --- | --- |
 | Try a check in your browser | [Interactive playground](https://rossell93.github.io/configward/#playground) with synthetic data; no installation. |
+| Review a Copilot MCP migration before changing clients | [Browser boundary review](https://rossell93.github.io/configward/#copilot-preflight) and [manual preflight guide](docs/copilot-migration-preflight.md); no conversion or runtime approval. |
 | Install the published CLI | [PyPI release history](https://pypi.org/project/rossellforge-configward/#history); choose a listed version in a dedicated environment. |
 | Explore the 0.5.1a1 alpha | [Install the GitHub pre-release wheel](docs/installation.md#install-the-051a1-github-pre-release), or use a reviewed source checkout. |
 | Add project-local guidance to a coding agent | [Standalone Skill](docs/agent-integration.md), separate from the CLI. |
@@ -125,8 +126,10 @@ The Skill does not require the Python CLI.
 
 The [local browser checker](https://rossell93.github.io/configward/#playground)
 and [MCP converter](https://rossell93.github.io/configward/#converter)
-cover a smaller supported subset. They process entered data locally in
-the browser. Start with synthetic examples; do not enter credentials.
+cover a smaller supported subset. The [Copilot migration preflight](https://rossell93.github.io/configward/#copilot-preflight)
+flags editor/native boundaries for manual review; it does not convert or
+prove compatibility. These browser tools process entered data locally. Start
+with synthetic examples; do not enter credentials.
 See the [browser demo limitations](docs/README.md#browser-demo).
 
 ## Scope, evidence and feedback
