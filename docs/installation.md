@@ -1,6 +1,6 @@
 # Install the ConfigWard CLI
 
-Use a dedicated Python environment on Windows, macOS or Linux. Start with Python 3.11 or newer and support for `venv` and `ensurepip`. The [published GitHub wheel](#install-the-051a2-github-pre-release) needs no source checkout. The source installer requires a checkout or unpacked source distribution containing `scripts/install.py`.
+Use a dedicated Python environment on Windows, macOS or Linux. Start with Python 3.11 or newer and support for `venv` and `ensurepip`. The [published GitHub wheel](#install-the-051a3-github-pre-release) needs no source checkout. The source installer requires a checkout or unpacked source distribution containing `scripts/install.py`.
 
 The CLI is optional for the standalone [ConfigWard skill](agent-integration.md).
 Installing the skill or the [skills-only plugin](plugin-distribution.md) does
@@ -8,9 +8,11 @@ not install the Python package.
 
 ## Versions and recorded release status
 
-This checkout uses **0.5.1a3 (alpha)**. A source version alone does not establish that a matching package has been published. Verify the exact tag, artifact and digest on [GitHub Releases](https://github.com/rossell93/configward/releases) before installing a newer published build. The historical, verified wheel instructions below still apply only to 0.5.1a2.
+This checkout uses **0.5.1a3 (alpha)**. A source version alone does not establish that a matching package has been published. Verify the exact tag, artifact and digest on [GitHub Releases](https://github.com/rossell93/configward/releases) before installing a newer published build. The latest verified GitHub pre-release is 0.5.1a3; the exact offline procedure below applies to its published wheel.
 
-The [0.5.1a2 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a2) was built from exact revision `a11a267e3d0dbfa3e2e262f17601c3addd0e1f38` and its published wheel and source distribution were verified against the successful [main CI artifact](https://github.com/rossell93/configward/actions/runs/51922066748/artifacts/17901816759). Later development checkouts may differ even when their version strings match. The published alpha includes fifteen unified commands
+The [0.5.1a3 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a3) was built from exact revision `e5015d10f4cce9b7d93ca757f9272f83922a3475`. Its published wheel, source distribution and SHA-256 manifest match the successful [main CI artifact](https://github.com/rossell93/configward/actions/runs/51971789069/artifacts/17920433829). The release is GitHub-only, separately from PyPI.
+
+The earlier [0.5.1a2 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a2) was built from exact revision `a11a267e3d0dbfa3e2e262f17601c3addd0e1f38` and its published wheel and source distribution were verified against the successful [main CI artifact](https://github.com/rossell93/configward/actions/runs/51922066748/artifacts/17901816759). Later development checkouts may differ even when their version strings match. The published alpha includes fifteen unified commands
 and the advanced modules listed in the [tool reference](tools.md). The
 repository's documented release history records [0.4.0 on PyPI](https://pypi.org/project/rossellforge-configward/0.4.0/)
 and its [publication run](https://github.com/rossell93/configward/actions/runs/47582668535).
@@ -67,8 +69,8 @@ configward .
 
 An unpinned command selects the version available at installation time, not
 the development checkout or GitHub-only alpha. Check the actual PyPI listing
-independently. To try the verified 0.5.1a2 alpha use the
-[GitHub pre-release wheel](#install-the-051a2-github-pre-release). To pin the
+independently. To try the verified 0.5.1a3 alpha use the
+[GitHub pre-release wheel](#install-the-051a3-github-pre-release). To pin the
 recorded 0.4.0 PyPI release explicitly:
 
 ~~~sh
@@ -82,16 +84,16 @@ the prepared compare, migrate, orchestrate and assist commands are not in 0.4.0.
 The project remains experimental. Maintainers should use the separate
 [publishing guide](../PUBLISHING.md) for release instructions.
 
-## Install the 0.5.1a2 GitHub pre-release
+## Install the 0.5.1a3 GitHub pre-release
 
-Download `rossellforge_configward-0.5.1a2-py3-none-any.whl` from the official
-[v0.5.1a2 pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a2) into a **new, empty working directory**.
+Download `rossellforge_configward-0.5.1a3-py3-none-any.whl` from the official
+[v0.5.1a3 pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a3) into a **new, empty working directory**.
 This is the published alpha artifact, not the current development checkout.
 Compare the downloaded file with the release’s `SHA256SUMS.txt` and the
 recorded wheel SHA-256:
 
 ~~~text
-54ac73616ca2b2fa33de59fb0a70153c536cce3f2fee402e0677b87c7ce1ed72
+bab0f893ca0ccb24178a39f422f1bf11313b5d71a5363b7fbcdbb078a8ae0f2a
 ~~~
 
 Verify the downloaded wheel against this digest before installing; stop on
@@ -105,9 +107,9 @@ not installed with `--no-deps`.
 In that directory, using a supported Python interpreter:
 
 ~~~sh
-python3 -c 'import hashlib,pathlib,sys; p=pathlib.Path("rossellforge_configward-0.5.1a2-py3-none-any.whl"); sys.exit(0 if hashlib.sha256(p.read_bytes()).hexdigest()=="54ac73616ca2b2fa33de59fb0a70153c536cce3f2fee402e0677b87c7ce1ed72" else "Wheel digest mismatch")' && \
+python3 -c 'import hashlib,pathlib,sys; p=pathlib.Path("rossellforge_configward-0.5.1a3-py3-none-any.whl"); sys.exit(0 if hashlib.sha256(p.read_bytes()).hexdigest()=="bab0f893ca0ccb24178a39f422f1bf11313b5d71a5363b7fbcdbb078a8ae0f2a" else "Wheel digest mismatch")' && \
 python3 -m venv .venv && \
-./.venv/bin/python -m pip install --no-index --no-deps --no-cache-dir ./rossellforge_configward-0.5.1a2-py3-none-any.whl
+./.venv/bin/python -m pip install --no-index --no-deps --no-cache-dir ./rossellforge_configward-0.5.1a3-py3-none-any.whl
 ~~~
 
 Only proceed if installation succeeded:
@@ -127,8 +129,8 @@ fails; it creates a dedicated environment without changing execution policy.
 
 ~~~powershell
 & {
-    $wheel = ".\rossellforge_configward-0.5.1a2-py3-none-any.whl"
-    if ((Get-FileHash -ErrorAction Stop -Algorithm SHA256 $wheel).Hash -ne "54ac73616ca2b2fa33de59fb0a70153c536cce3f2fee402e0677b87c7ce1ed72") {
+    $wheel = ".\rossellforge_configward-0.5.1a3-py3-none-any.whl"
+    if ((Get-FileHash -ErrorAction Stop -Algorithm SHA256 $wheel).Hash -ne "bab0f893ca0ccb24178a39f422f1bf11313b5d71a5363b7fbcdbb078a8ae0f2a") {
         throw "Wheel digest mismatch"
     }
     py -3.12 -m venv .venv
@@ -148,7 +150,7 @@ New-Item -ItemType Directory -Path synthetic
 & .\.venv\Scripts\configward.exe synthetic --require-coverage --json
 ~~~
 
-Expect version `0.5.1a2`, the fifteen unified tools, and a synthetic scan with
+Expect version `0.5.1a3`, the fifteen unified tools, and a synthetic scan with
 one file checked/read, complete coverage and no findings. The placeholder
 server is not launched. The offline wheel installation, version, tool list and synthetic coverage
 checks were reproduced with the exact artifact in a fresh Linux environment; Windows/macOS instructions use their
@@ -156,19 +158,29 @@ native paths, and no separate manual install observation is claimed there.
 Keep existing working environments intact; choose a different directory
 for subsequent releases.
 
+## Install the 0.5.1a2 GitHub pre-release
+
+The earlier [v0.5.1a2 pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a2) remains available, built from `a11a267e3d0dbfa3e2e262f17601c3addd0e1f38`. Download `rossellforge_configward-0.5.1a2-py3-none-any.whl` into a separate empty directory. Follow the [offline procedure](#install-the-051a3-github-pre-release) above, replacing **every wheel filename, expected version and digest** with the 0.5.1a2 values here:
+
+~~~text
+54ac73616ca2b2fa33de59fb0a70153c536cce3f2fee402e0677b87c7ce1ed72
+~~~
+
+Do not use the 0.5.1a3 digest for this earlier wheel.
+
 ## Install the 0.5.1a1 GitHub pre-release
 
-The earlier [v0.5.1a1 pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a1) remains available, built from `2afe2daef0c495e841d74c9eb3fea589765366dd`. To reproduce it, download `rossellforge_configward-0.5.1a1-py3-none-any.whl` into a separate empty directory. Follow the [offline procedure](#install-the-051a2-github-pre-release) above, replacing **every wheel filename, expected version and digest** in the commands with the 0.5.1a1 values here:
+The earlier [v0.5.1a1 pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a1) remains available, built from `2afe2daef0c495e841d74c9eb3fea589765366dd`. To reproduce it, download `rossellforge_configward-0.5.1a1-py3-none-any.whl` into a separate empty directory. Follow the [offline procedure](#install-the-051a3-github-pre-release) above, replacing **every wheel filename, expected version and digest** in the commands with the 0.5.1a1 values here:
 
 ~~~text
 ba72dfd1e607d68e68c1eed477b22292848acfca7566fa3044c1c0aed00c13a8
 ~~~
 
-Do not use the 0.5.1a2 digest for this earlier wheel.
+Do not use the 0.5.1a3 digest for this earlier wheel.
 
 ## Install the 0.5.0 GitHub pre-release
 
-The earlier [v0.5.0 release](https://github.com/rossell93/configward/releases/tag/v0.5.0) remains available. To reproduce it, download `rossellforge_configward-0.5.0-py3-none-any.whl` into a separate empty directory and follow the same [offline procedure](#install-the-051a2-github-pre-release), replacing the wheel filename and expected version with 0.5.0 and using this exact historical SHA-256:
+The earlier [v0.5.0 release](https://github.com/rossell93/configward/releases/tag/v0.5.0) remains available. To reproduce it, download `rossellforge_configward-0.5.0-py3-none-any.whl` into a separate empty directory and follow the same [offline procedure](#install-the-051a3-github-pre-release), replacing the wheel filename and expected version with 0.5.0 and using this exact historical SHA-256:
 
 ~~~text
 f29f1d755c2d9e22f34e62ba300268249e3cc87f66ea38203d0712f5a50e80a7

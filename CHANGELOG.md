@@ -2,7 +2,14 @@
 
 ## Unreleased
 
-## 0.5.1a3 — alpha candidate (GitHub only)
+## 0.5.1a3 — alpha (GitHub only)
+
+Published and verified on 2026-12-26 from exact revision
+`e5015d10f4cce9b7d93ca757f9272f83922a3475`. See the
+[GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a3)
+for the verified wheel, source distribution and SHA-256 manifest. The
+[main CI artifact](https://github.com/rossell93/configward/actions/runs/51971789069/artifacts/17920433829)
+provided these exact distributions. PyPI publication was unchanged.
 
 - Explain explicit input, read coverage, comparison scope and field-policy boundaries with synthetic Core checks (#164).
 - Document a reproducible direct repair-preview pilot without claiming independent agent performance or authorizing application (#165).
