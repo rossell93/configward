@@ -35,6 +35,49 @@ class PublishedExampleTests(unittest.TestCase):
         for group in ("Core:", "Workflow:", "Labs:"):
             self.assertIn(group, tools.stdout)
 
+    def test_documented_required_coverage_first_run(self):
+        scan = self.source_cli("configward.py", "examples/portable",
+                               "--strict", "--require-coverage")
+        self.assertEqual(scan.returncode, 0, scan.stderr)
+        self.assertEqual(scan.stdout.strip().splitlines(), [
+            "2 file(s) checked; 0 finding(s).",
+            "Coverage complete: 2/2 attempted file(s) read.",
+        ])
+
+    def test_documented_disposable_copy_requires_supported_path(self):
+        original = (EXAMPLE / ".codex" / "config.toml").read_bytes()
+        with tempfile.TemporaryDirectory() as temp:
+            scratch = Path(temp)
+            misplaced = scratch / "config.toml"
+            misplaced.write_bytes(original)
+            legacy = self.source_cli("configward.py", scratch, "--strict", "--json")
+            self.assertEqual(legacy.returncode, 0, legacy.stderr)
+            self.assertEqual(json.loads(legacy.stdout)["files_checked"], 0)
+
+            required = self.source_cli("configward.py", scratch, "--strict",
+                                       "--require-coverage", "--json")
+            self.assertEqual(required.returncode, 2, required.stderr)
+            report = json.loads(required.stdout)
+            self.assertFalse(report["coverage_complete"])
+            self.assertEqual(report["coverage"], {"files_checked": 0, "files_read": 0})
+            self.assertEqual(report["incomplete"], [
+                {"path": ".", "reason": "no_supported_files"},
+            ])
+            self.assertEqual(misplaced.read_bytes(), original)
+
+            correct = scratch / ".codex" / "config.toml"
+            correct.parent.mkdir()
+            misplaced.rename(correct)
+            scan = self.source_cli("configward.py", scratch, "--strict",
+                                   "--require-coverage")
+            self.assertEqual(scan.returncode, 0, scan.stderr)
+            self.assertEqual(scan.stdout.strip().splitlines(), [
+                "1 file(s) checked; 0 finding(s).",
+                "Coverage complete: 1/1 attempted file(s) read.",
+            ])
+            self.assertEqual(correct.read_bytes(), original)
+        self.assertEqual((EXAMPLE / ".codex" / "config.toml").read_bytes(), original)
+
     def test_source_conversion_commands_preserve_example_files(self):
         claude_path = EXAMPLE / ".mcp.json"
         codex_path = EXAMPLE / ".codex" / "config.toml"
