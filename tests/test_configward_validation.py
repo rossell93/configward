@@ -104,6 +104,43 @@ class StrictValidationTests(unittest.TestCase):
     def test_codex_policy_type_rules_do_not_apply_to_other_clients(self):
         self.assertEqual(self.inspect('{"mcpServers":{"demo":{"command":"demo","enabled":"custom"}}}'), [])
 
+    def test_codex_connection_option_types_without_echo(self):
+        from configward_doctor import diagnose
+        cases = (
+            ("env", '{ "PRIVATE-NAME" = 3 }'),
+            ("http_headers", '{ "PRIVATE-NAME" = false }'),
+            ("env_http_headers", '"private-value"'),
+            ("env_http_headers", '{ "PRIVATE-NAME" = ["private-value"] }'),
+            ("bearer_token_env_var", '["private-value"]'),
+            ("http_headers_helper", '{ "PRIVATE-NAME" = "private-value" }'),
+        )
+        for field, raw in cases:
+            with self.subTest(field=field, shape=raw):
+                content = '[mcp_servers.demo]\nurl = "https://example.invalid"\n' + field + " = " + raw + "\n"
+                findings = self.inspect(content, ".codex/config.toml")
+                self.assertEqual([(f.code, f.severity) for f in findings], [("CODEX_CONNECTION_TYPE", "error")])
+                self.assertIn(field, findings[0].message)
+                report = diagnose(self.root)
+                self.assertEqual(report["diagnostics"][0]["code"], "CODEX_CONNECTION_TYPE")
+                self.assertNotIn("Unclassified", str(report["diagnostics"][0]["guidance"]))
+                self.assertNotIn("private-value", json.dumps(report))
+                self.assertNotIn("PRIVATE-NAME", repr(findings) + json.dumps(report))
+                self.assertEqual(report["repair_plans"], [])
+
+    def test_valid_codex_connection_options_not_rejected(self):
+        content = ('[mcp_servers.demo]\ncommand = "demo"\nenv = { MODE = "local" }\n'
+                   '[mcp_servers.http]\nurl = "https://example.invalid"\n'
+                   'http_headers = { Accept = "application/json" }\n'
+                   'env_http_headers = { Authorization = "EXAMPLE_TOKEN" }\n'
+                   'bearer_token_env_var = "EXAMPLE_TOKEN"\nhttp_headers_helper = "example-helper"\n')
+        self.assertEqual(self.inspect(content, ".codex/config.toml"), [])
+
+    def test_codex_connection_types_keep_generic_mapping_behavior(self):
+        self.assertEqual([f.code for f in self.inspect('[mcp_servers.demo]\ncommand = "demo"\nenv = false\n', ".codex/config.toml")], ["MAPPING"])
+
+    def test_codex_connection_rules_do_not_apply_to_other_clients(self):
+        self.assertEqual(self.inspect('{"mcpServers":{"demo":{"command":"demo","env":{"custom":3},"env_http_headers":false,"bearer_token_env_var":3}}}'), [])
+
     def test_strict_json_boundaries_agree_across_four_existing_consumers(self):
         cases = (
             ("duplicate", '{"mcpServers":{"demo":{"command":"one","command":"two"}}}',
