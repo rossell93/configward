@@ -106,16 +106,40 @@ def _package_unpinned(executable, args):
 
 
 def _privileged_container(executable, args):
-    if executable not in {"docker", "podman"} or not args or args[0] not in {"run", "create"}:
+    if executable not in {"docker", "podman"} or not args:
         return False
-    # Only recognize a leading group of unambiguous boolean options.
-    # In particular, do not inspect application arguments after the image.
-    for arg in args[1:]:
+    # Docker's documented container subcommand is also a literal entry point.
+    if executable == "docker" and args[0] == "container":
+        args = args[1:]
+    if not args or args[0] not in {"run", "create"}:
+        return False
+    # Recognize simple leading flags and literal container names only. A
+    # named option consumes its value; never mistake it for another flag or
+    # inspect application arguments after the image. Other flags remain
+    # conservative stopping points, not proof that the invocation is safe.
+    flags = {"--rm", "-i", "-t", "-it", "-ti", "-d", "--interactive", "--tty", "--detach",
+             "--privileged=false"}
+    i = 1
+    while i < len(args):
+        arg = args[i]
         if arg in {"--privileged", "--privileged=true"}:
             return True
-        if arg not in {"--rm", "-i", "-t", "-it", "-ti", "-d", "--interactive", "--tty", "--detach",
-                       "--privileged=false"}:
-            return False
+        if arg in flags:
+            i += 1
+            continue
+        if arg == "--name" or arg.startswith("--name="):
+            if arg == "--name":
+                i += 1
+                if i == len(args):
+                    return False
+                name = args[i]
+            else:
+                name = arg.partition("=")[2]
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name):
+                return False
+            i += 1
+            continue
+        return False
     return False
 
 
