@@ -154,6 +154,28 @@ JSONC normalization, client-specific validation and error reporting remain
 with each caller. This removes repeated parser plumbing without introducing
 a public command, a new module, or an external dependency.
 
+A further shared Core stream now supplies discovery/read coverage for both
+Scanner and Doctor. Doctor's opt-in `--require-coverage` combines diagnosis
+and that coverage in one traversal; its existing default report remains
+unchanged. Risk shares guarded discovery and reads, but its coverage has a
+separate meaning: it must also assess each recognized MCP server mapping.
+Do not replace Risk's semantic coverage with Scanner's read coverage.
+
+The following synthetic local checks were reproduced with the launcher on a
+supported MCP JSON file and the three source entry points. No external server
+or configured command was accessed.
+
+| Input | Scanner `--require-coverage` | Doctor `--require-coverage` | Risk default coverage |
+| --- | --- | --- | --- |
+| Valid configuration plus a linked directory | Incomplete, exit 2 | Incomplete, exit 2 | Incomplete, exit 2 |
+| Readable JSON with a non-object server entry | Read coverage complete, structural error, exit 1 | Read coverage complete, structural error, exit 1 | Mapping coverage incomplete, exit 2 |
+
+A successful read is not a successful diagnosis or security assessment. A
+cross-tool regression in `tests/test_configward_risk.py` preserves that
+second distinction even when Risk's severity threshold is disabled. This
+evidence supports retaining the Risk coverage policy rather than adding
+another common flag or merging the reports.
+
 ## Consolidation acceptance gates
 
 1. **User value first:** demonstrate one realistic task end-to-end before
