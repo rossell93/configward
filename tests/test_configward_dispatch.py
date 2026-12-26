@@ -3,6 +3,8 @@ import io
 import json
 from pathlib import Path
 import tempfile
+import subprocess
+import sys
 import unittest
 from unittest.mock import patch
 
@@ -64,7 +66,41 @@ class DispatchTests(unittest.TestCase):
                 loader.return_value.main.return_value = 7
                 self.assertEqual(configward.main(["--tool", name, "--help"]), 7)
                 loader.assert_called_once_with(module)
-                loader.return_value.main.assert_called_once_with(["--help"])
+                loader.return_value.main.assert_called_once_with(
+                    ["--help"], prog=f"{Path(sys.argv[0]).name} --tool {name}"
+                )
+
+    def test_explicit_alias_usage_keeps_the_tool_prefix(self):
+        root = Path(__file__).resolve().parents[1]
+        for name in configward.TOOLS:
+            with self.subTest(name=name):
+                result = subprocess.run(
+                    [sys.executable, "-S", "configward.py", "--tool", name, "--help"],
+                    cwd=root, capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f"usage: configward.py --tool {name}", result.stdout)
+
+    def test_nested_usage_and_errors_keep_the_tool_prefix(self):
+        root = Path(__file__).resolve().parents[1]
+        for tool, rest, expected in (
+            ("migrate", ["preview", "--help"], "migrate preview"),
+            ("workflow", ["status", "--help"], "workflow status"),
+        ):
+            with self.subTest(tool=tool):
+                result = subprocess.run(
+                    [sys.executable, "-S", "configward.py", "--tool", tool, *rest],
+                    cwd=root, capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f"usage: configward.py --tool {expected}", result.stdout)
+        result = subprocess.run(
+            [sys.executable, "-S", "configward.py", "--tool", "risk", "--not-a-flag"],
+            cwd=root, capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("usage: configward.py --tool risk", result.stderr)
+        self.assertIn("unrecognized arguments: --not-a-flag", result.stderr)
 
     def test_unknown_module_is_not_imported(self):
         for args in (["--tool"], ["--tool", "os"], ["--tool", "../private"]):

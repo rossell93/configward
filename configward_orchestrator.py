@@ -186,8 +186,8 @@ def run(plan, policy, spec, *, approval):
             "status": result["status"], "runtime_result": result, "notice": NOTICE}
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
     for action in ("preview", "run"):
         command = commands.add_parser(action)

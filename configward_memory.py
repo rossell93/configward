@@ -373,8 +373,8 @@ def _write_options(parser):
                         help="Read the note body explicitly from standard input")
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("--project", default=".", help="Existing project directory (before subcommand)")
     commands = parser.add_subparsers(dest="command", required=True)

@@ -161,8 +161,8 @@ def compare(reference, target, source_kind, target_kind, *, allow_target_extra=F
             "summary": summary, "servers": rows, "notice": NOTICE}
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("--from", dest="source_kind", choices=FORMATS, required=True,
                         help="Client format of the desired reference")
     parser.add_argument("--to", dest="target_kind", choices=FORMATS, required=True,

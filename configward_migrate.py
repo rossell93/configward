@@ -250,8 +250,8 @@ def verify(reference, target, destination, *, approval):
     return _result(report, "verify")
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
     for action in ("preview", "export", "verify"):
         command = sub.add_parser(action)

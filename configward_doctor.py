@@ -183,8 +183,8 @@ def _diagnose_inspections(inspections):
     }
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("path", nargs="?", help="Supported configuration file or directory (default: current directory)")
     rule_modes = parser.add_mutually_exclusive_group()
     rule_modes.add_argument("--rule", choices=sorted(RULES), help="Explain one diagnostic code")

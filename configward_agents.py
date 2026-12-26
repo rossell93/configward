@@ -231,8 +231,8 @@ def _options(parser):
     parser.add_argument("--max-parallel", type=int, default=4, help="At most 1–8 assignments per batch")
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("roster", help="Print the default local roster")

@@ -542,8 +542,8 @@ def _write(output):
         binary.write(output.encode("utf-8"))
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("path", nargs="?", default=".", help="Existing project directory")
     parser.add_argument("--skills", action="store_true", help="Request optional advanced skills review")

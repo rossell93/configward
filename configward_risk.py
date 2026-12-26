@@ -260,8 +260,8 @@ def _review_inspections(inspections, *, discovery_issues=None):
             "notice": "Static heuristics only. No findings does not establish safety, integrity or compatibility."}
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("path", nargs="?", help="Supported file or directory (default: current directory)")
     parser.add_argument("--json", action="store_true", help="Machine-readable report")
     parser.add_argument("--fail-on", choices=("low", "medium", "high", "none"), default="high",

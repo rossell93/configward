@@ -191,8 +191,8 @@ def assist(request):
             "advisory": _advisory, "quality": _quality}[goal](request)
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("request", type=Path, help="Explicit local task request JSON")
     args = parser.parse_args(argv)
     try:
