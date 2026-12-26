@@ -315,6 +315,20 @@ def _inspect_content(content, name, kind, rel):
                     if field in server and (not isinstance(server[field], list)
                             or not all(isinstance(item, str) for item in server[field])):
                         add("CODEX_OPTION_TYPE", "Codex MCP " + field + " must be an array of strings.")
+                # Codex connection fields contain references or strings, not
+                # arbitrary JSON-like values. Do not resolve credentials or run helpers.
+                for field in ("env", "http_headers", "env_http_headers"):
+                    if field not in server:
+                        continue
+                    value = server[field]
+                    if isinstance(value, dict):
+                        if not all(isinstance(item, str) for item in value.values()):
+                            add("CODEX_CONNECTION_TYPE", "Codex MCP " + field + " must map names to strings.")
+                    elif field == "env_http_headers":
+                        add("CODEX_CONNECTION_TYPE", "Codex MCP " + field + " must map names to strings.")
+                for field in ("bearer_token_env_var", "http_headers_helper"):
+                    if field in server and not isinstance(server[field], str):
+                        add("CODEX_CONNECTION_TYPE", "Codex MCP " + field + " must be a string.")
             if sum(isinstance(server.get(key), str) and bool(server[key].strip()) for key in ("command", "url", "httpUrl")) > 1:
                 add("MULTI_TRANSPORT", "Multiple transports defined; check client precedence.", severity="warning")
     return findings

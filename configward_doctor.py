@@ -52,6 +52,8 @@ RULES = {
                     "Use the client-supported key/value mapping. Keep credentials outside shared configuration where supported."),
     "CODEX_OPTION_TYPE": Rule("Invalid Codex MCP policy option", "A documented Codex MCP boolean or tool list has the wrong type.",
                               "Review the named field in the Codex configuration reference. Use TOML booleans or arrays of strings as appropriate; do not broaden tool access to make a scan pass."),
+    "CODEX_CONNECTION_TYPE": Rule("Invalid Codex MCP connection option", "A documented environment or HTTP connection field has the wrong type.",
+                                  "Review the named field in the Codex configuration reference. Use the intended string or string-valued table; do not resolve credentials, run helpers, or automatically convert values."),
     "MULTI_TRANSPORT": Rule("Ambiguous transport", "More than one recognized transport was specified.",
                             "Choose the intended transport using client documentation. Check related arguments and authentication before removing fields."),
 }
