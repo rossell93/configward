@@ -6,17 +6,18 @@ From a reviewed source checkout, with Python 3.11 or later, run the
 scanner directly **without installing a package**:
 
 ~~~sh
-python configward.py examples/portable --strict
+python configward.py examples/portable --strict --require-coverage
 ~~~
 
 On Windows, `py -3.12` may replace `python`. The source checkout is the
-development 0.5.0 alpha; a separately installed PyPI package can have
+development 0.5.1a1 alpha; a separately installed PyPI package can have
 different commands. See the [installation guide](../docs/installation.md).
 
 Expected output:
 
 ~~~text
 2 file(s) checked; 0 finding(s).
+Coverage complete: 2/2 attempted file(s) read.
 ~~~
 
 Convert either fragment without modifying the inputs:
@@ -43,8 +44,19 @@ difference, copy the example Codex file into your own temporary `.codex`
 directory, change only `demo-server` to `changed-demo-server`, and compare
 that copied file with the unchanged reference. It reports `status: "drift"`,
 the changed `command` field, and exit code 1. The input files are never
-modified. An invalid or unsupported selected entry may instead give exit
-code 2 (incomplete/invalid), **not** a match. Keep these examples synthetic;
+modified. If you also rescan the disposable directory, keep the target at
+`scratch/.codex/config.toml`, not `scratch/config.toml`. Run:
+
+~~~sh
+python configward.py scratch --strict --require-coverage
+~~~
+
+Expect one file checked/read and complete coverage. A copy directly under
+`scratch/config.toml` is not discovered by this directory scan; with required
+coverage it reports `no_supported_files` and exits 2. Compare can still
+inspect the explicitly selected copy. Coverage is not equivalence. An invalid
+or unsupported selected entry may instead give exit code 2
+(incomplete/invalid), **not** a match. Keep these examples synthetic;
 the comparison never launches or contacts the placeholder MCP servers.
 See [comparison scope and exit codes](../docs/compare.md).
 

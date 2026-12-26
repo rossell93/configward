@@ -43,11 +43,14 @@ automatic repair or security certification.
 From a reviewed source checkout with Python 3.11 or newer, run:
 
 ```sh
-python configward.py examples/portable --strict
+python configward.py examples/portable --strict --require-coverage
 python configward.py --tools
 ```
 
-The first command should report `2 file(s) checked; 0 finding(s).`
+The first command should report `2 file(s) checked; 0 finding(s).` and
+`Coverage complete: 2/2 attempted file(s) read.` If you accidentally scan a
+directory with no supported files, coverage is incomplete and the exit code
+is 2; a zero-file scan is not evidence that the project was checked.
 These are synthetic placeholders; ConfigWard does not launch the sample MCP
 servers. On Windows, `py -3.12` can replace `python` if necessary.
 Use `python configward.py /path/to/project --json` only for a trusted local
@@ -77,8 +80,8 @@ The installer prints the **actual launcher path**; it does not put
 
 | Platform | First scan after installation |
 | --- | --- |
-| macOS / Linux | `./.venv/bin/configward examples/portable --strict` |
-| Windows PowerShell | `& .\.venv\Scripts\configward.exe examples/portable --strict` |
+| macOS / Linux | `./.venv/bin/configward examples/portable --strict --require-coverage` |
+| Windows PowerShell | `& .\.venv\Scripts\configward.exe examples/portable --strict --require-coverage` |
 
 Choose a fresh destination with `--dest` if `.venv` already exists.
 See [full installation instructions](docs/installation.md) and
