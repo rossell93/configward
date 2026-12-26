@@ -537,6 +537,10 @@ def _scan_main(argv=None):
         for f in findings:
             print(f"{f.severity.upper()} {f.code} {f.path}:{f.line}: {f.message}")
         print(f"{checked} file(s) checked; {len(findings)} finding(s).")
+        if coverage is None and checked == 0:
+            print("No supported files checked; this is not a clean scan. "
+                  "Use --require-coverage to report incomplete coverage.",
+                  file=sys.stderr)
         if coverage is not None:
             state = "complete" if coverage["coverage_complete"] else "incomplete"
             print(f"Coverage {state}: {coverage['coverage']['files_read']}/{checked} attempted file(s) read.")

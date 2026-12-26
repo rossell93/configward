@@ -46,6 +46,36 @@ class CoverageTests(unittest.TestCase):
         self.assertFalse(report["coverage_complete"])
         self.assertEqual(report["incomplete"], [{"path": ".", "reason": "no_supported_files"}])
 
+    def test_zero_file_text_warns_without_changing_stdout_or_exit(self):
+        for unsupported in (False, True):
+            if unsupported:
+                self.write("custom.json", '{"mcpServers":{}}')
+            for args in ([], ["--strict"], ["--tool", "scan"]):
+                with self.subTest(unsupported=unsupported, args=args):
+                    output, error = io.StringIO(), io.StringIO()
+                    with contextlib.redirect_stdout(output), contextlib.redirect_stderr(error):
+                        call = args + [str(self.root)]
+                        code = core.main(call)
+                    self.assertEqual(code, 0)
+                    self.assertEqual(output.getvalue(), "0 file(s) checked; 0 finding(s).\n")
+                    self.assertIn("No supported files checked", error.getvalue())
+                    self.assertIn("--require-coverage", error.getvalue())
+
+    def test_zero_file_warning_does_not_change_structured_or_coverage_reports(self):
+        for args in (["--json"], ["--sarif"], ["--require-coverage"]):
+            with self.subTest(args=args):
+                output, error = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(output), contextlib.redirect_stderr(error):
+                    code = core.main([str(self.root)] + args)
+                self.assertEqual(code, 2 if "--require-coverage" in args else 0)
+                self.assertEqual(error.getvalue(), "")
+        self.write("mcp.json", '{"mcpServers":{}}')
+        output, error = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(error):
+            code = core.main([str(self.root)])
+        self.assertEqual(code, 0)
+        self.assertEqual(error.getvalue(), "")
+
     def test_supported_scope_and_ignored_dependencies_preserve_success(self):
         self.write("AGENTS.md", "synthetic instructions")
         self.write("not-supported.cfg", "anything")
