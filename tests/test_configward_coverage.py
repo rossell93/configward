@@ -351,6 +351,47 @@ class CoverageTests(unittest.TestCase):
         self.assertTrue(report["coverage_complete"])
         self.assertEqual(report["findings"][0]["code"], "SYNTAX")
 
+    def test_toml_read_coverage_and_risk_assessment_have_distinct_exit_contracts(self):
+        path = self.write(".codex/config.toml", "")
+        valid = b'[mcp_servers.demo]\ncommand="placeholder"\nargs=["ordinary"]\n'
+        malformed = b'[mcp_servers.demo]\ncommand="placeholder"\nargs=["ordinary",,]\n'
+        cases = (
+            ("valid", valid, 0, True, 1, [], 0, True, 1),
+            ("malformed", malformed, 1, True, 1, ["SYNTAX"], 2, False, 0),
+            ("unreadable-utf8", b"\xff", 2, False, 0, ["READ"], 2, False, 0),
+        )
+        for (label, data, read_exit, read_complete, files_read, codes,
+             risk_exit, risk_complete, analyzed) in cases:
+            path.write_bytes(data)
+            for entrypoint, field in ((core.main, "findings"), (doctor.main, "diagnostics")):
+                with self.subTest(case=label, tool=entrypoint.__module__):
+                    code, raw = self.cli(str(self.root), "--require-coverage", "--json",
+                                         tool=entrypoint)
+                    report = json.loads(raw)
+                    self.assertEqual(code, read_exit)
+                    self.assertIs(report["coverage_complete"], read_complete)
+                    self.assertEqual(report["coverage"], {"files_checked": 1, "files_read": files_read})
+                    self.assertEqual([row["code"] for row in report[field]], codes)
+                    self.assertEqual(report["incomplete"], [] if read_complete else [
+                        {"path": ".codex/config.toml", "reason": "unreadable_file"}])
+            # Risk assesses whether the server mapping can be reviewed, not
+            # just whether the bytes were read. Disabling severity gates must
+            # not convert an unassessed mapping into a successful review.
+            for options in ([], ["--fail-on", "none"]):
+                with self.subTest(case=label, tool="risk", options=options):
+                    code, raw = self.cli(str(self.root), "--json", *options, tool=risk.main)
+                    report = json.loads(raw)
+                    self.assertEqual(code, risk_exit)
+                    self.assertIs(report["coverage_complete"], risk_complete)
+                    self.assertEqual(report["coverage"], {
+                        "files_checked": 1, "mcp_files": 1, "mcp_files_analyzed": analyzed,
+                        "servers_analyzed": analyzed, "invalid_entries": 0,
+                    })
+                    self.assertEqual(report["findings"], [])
+                    self.assertEqual(report["incomplete"], [] if risk_complete else [
+                        {"path": ".codex/config.toml", "reason": "no_reliable_server_mapping"}])
+            self.assertEqual(path.read_bytes(), data)
+
     def test_sarif_and_text_report_coverage_only_when_requested(self):
         code, raw = self.cli(str(self.root), "--sarif", "--require-coverage")
         self.assertEqual(code, 2)
