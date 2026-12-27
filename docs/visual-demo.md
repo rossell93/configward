@@ -52,6 +52,10 @@ These are the historical observed results. In the current checker source,
 per-server structural findings also identify the physical line of the server
 entry key, without including its name or configuration values in the report.
 The rule codes, messages and severities are unchanged.
+Recognizable literal and decoded credential markers in current JSON checker
+reports are listed once per affected physical line, without their values;
+decoded markers are reported only after a valid full parse. This remains a
+limited heuristic, not a complete secret audit.
 
 ## 2. Review and recheck a manual correction
 
