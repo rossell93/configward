@@ -35,7 +35,8 @@ references matching a narrow placeholder pattern are not assumed to be safe;
 they simply do not trigger the literal-value rule. HTTPS and version pins
 do not establish trust. Literal loopback detection does not use DNS.
 A dynamic URL suffix does not suppress the user-information finding when a
-parseable literal HTTP(S) authority contains userinfo. A dynamic or malformed
+parseable literal HTTP(S) authority contains userinfo, nor the non-loopback HTTP
+finding when the address and scheme are literal. A dynamic or malformed
 authority still requires endpoint review; the tool never resolves variables.
 
 Package and container checks deliberately recognize only simple invocation

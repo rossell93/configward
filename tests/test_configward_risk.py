@@ -95,6 +95,34 @@ class RiskTests(unittest.TestCase):
                 self.assertNotIn("synthetic-value", raw)
                 self.assertEqual(path.read_bytes(), original)
 
+    def test_dynamic_suffix_does_not_hide_literal_remote_http(self):
+        cases = (
+            ("http://example.invalid/${ROUTE}", ["MCP_ENDPOINT_REVIEW", "MCP_HTTP_REMOTE"], 1),
+            ("http://192.0.2.1/mcp?route=%ROUTE%", ["MCP_ENDPOINT_REVIEW", "MCP_HTTP_REMOTE"], 1),
+            ("http://[2001:db8::1]/mcp#${FRAGMENT}", ["MCP_ENDPOINT_REVIEW", "MCP_HTTP_REMOTE"], 1),
+            ("http://demo:synthetic-value@example.invalid/${ROUTE}",
+             ["MCP_ENDPOINT_REVIEW", "MCP_HTTP_REMOTE", "MCP_URL_USERINFO"], 1),
+            ("http://localhost/${ROUTE}", ["MCP_ENDPOINT_REVIEW"], 0),
+            ("http://127.0.0.1/${ROUTE}", ["MCP_ENDPOINT_REVIEW"], 0),
+            ("http://[::1]/${ROUTE}", ["MCP_ENDPOINT_REVIEW"], 0),
+            ("https://example.invalid/${ROUTE}", ["MCP_ENDPOINT_REVIEW"], 0),
+            ("http://${HOST}/mcp", ["MCP_ENDPOINT_REVIEW"], 0),
+            ("http://example.invalid:bad/${ROUTE}", ["MCP_ENDPOINT_REVIEW"], 0),
+            ("http://example.invalid/mcp", ["MCP_HTTP_REMOTE"], 1),
+        )
+        for url, expected, exit_code in cases:
+            with self.subTest(case=url):
+                path = self.json_entry({"url": url})
+                original = path.read_bytes()
+                code, raw = self.cli([str(path), "--fail-on", "medium", "--json"])
+                report = json.loads(raw)
+                self.assertTrue(report["coverage_complete"])
+                self.assertEqual(code, exit_code)
+                self.assertEqual([f["code"] for f in report["findings"]], expected)
+                self.assertNotIn(url, raw)
+                self.assertNotIn("synthetic-value", raw)
+                self.assertEqual(path.read_bytes(), original)
+
     def test_jsonc_and_toml_and_optional_gemini(self):
         self.write(".vscode/mcp.json", '{// editor\n"servers":{"x":{"url":"http://example.invalid",},},}')
         self.write(".codex/config.toml", '[mcp_servers.demo]\ncommand = "npx"\nargs = ["demo"]')

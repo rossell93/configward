@@ -163,14 +163,18 @@ def _endpoint_codes(value):
     except ValueError:
         return ("MCP_ENDPOINT_REVIEW",)
     if dynamic:
-        # A variable in the path/query/fragment must not hide literal URL
-        # userinfo. Do not infer credentials when the authority itself is
-        # dynamic, malformed or not a recognized absolute HTTP(S) URL.
+        # A variable in the path/query/fragment must not hide risk that is
+        # already observable in a literal, parseable HTTP(S) authority.
+        # Dynamic or malformed authorities remain manual-review cases.
+        result = ["MCP_ENDPOINT_REVIEW"]
         if (parts.scheme in {"http", "https"} and host and not VARIABLE.search(parts.netloc)
                 and not any(char.isspace() or ord(char) < 32 or ord(char) == 127 for char in value)
-                and "\\" not in value and (parts.username is not None or parts.password is not None)):
-            return ("MCP_ENDPOINT_REVIEW", "MCP_URL_USERINFO")
-        return ("MCP_ENDPOINT_REVIEW",)
+                and "\\" not in value):
+            if parts.username is not None or parts.password is not None:
+                result.append("MCP_URL_USERINFO")
+            if parts.scheme == "http" and not _loopback(host):
+                result.append("MCP_HTTP_REMOTE")
+        return tuple(result)
     result = []
     if parts.username is not None or parts.password is not None:
         result.append("MCP_URL_USERINFO")
