@@ -1,6 +1,6 @@
 # Install the ConfigWard CLI
 
-Use a dedicated Python environment on Windows, macOS or Linux. Start with Python 3.11 or newer and support for `venv` and `ensurepip`. The [published GitHub wheel](#install-the-051a3-github-pre-release) needs no source checkout. The source installer requires a checkout or unpacked source distribution containing `scripts/install.py`.
+Use a dedicated Python environment on Windows, macOS or Linux. Start with Python 3.11 or newer and support for `venv` and `ensurepip`. The [published GitHub wheel](#install-the-051a4-github-pre-release) needs no source checkout. The source installer requires a checkout or unpacked source distribution containing `scripts/install.py`.
 
 The CLI is optional for the standalone [ConfigWard skill](agent-integration.md).
 Installing the skill or the [skills-only plugin](plugin-distribution.md) does
@@ -8,7 +8,7 @@ not install the Python package.
 
 ## Versions and recorded release status
 
-This checkout uses **0.5.1a4 (alpha candidate)**. A source version alone does not establish that a matching package has been published. Verify the exact tag, artifact and digest on [GitHub Releases](https://github.com/rossell93/configward/releases) before installing a newer published build. The latest verified GitHub pre-release is 0.5.1a3; the exact offline procedure below applies to its published wheel.
+This checkout uses **0.5.1a4 (alpha)**. The verified [0.5.1a4 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a4) was published on 2026-12-27 from exact revision `ee0dc65cfa304b47b5f54cd470868c8aabe55bd7`. Its three release assets match the successful [main CI artifact](https://github.com/rossell93/configward/actions/runs/52058568430/artifacts/17954668901); the [Secure auth preview](https://github.com/rossell93/configward/actions/runs/52058568492) passed. This is GitHub-only, separately from PyPI. A source version alone does not identify a frozen artifact; verify the exact tag and digest before installing.
 
 The [0.5.1a3 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a3) was built from exact revision `e5015d10f4cce9b7d93ca757f9272f83922a3475`. Its published wheel, source distribution and SHA-256 manifest match the successful [main CI artifact](https://github.com/rossell93/configward/actions/runs/51971789069/artifacts/17920433829). The release is GitHub-only, separately from PyPI.
 
@@ -69,8 +69,8 @@ configward .
 
 An unpinned command selects the version available at installation time, not
 the development checkout or GitHub-only alpha. Check the actual PyPI listing
-independently. To try the verified 0.5.1a3 alpha use the
-[GitHub pre-release wheel](#install-the-051a3-github-pre-release). To pin the
+independently. To try the verified 0.5.1a4 alpha use the
+[GitHub pre-release wheel](#install-the-051a4-github-pre-release). To pin the
 recorded 0.4.0 PyPI release explicitly:
 
 ~~~sh
@@ -83,6 +83,83 @@ Check `configward --version` and `configward --tools` before using examples:
 the prepared compare, migrate, orchestrate and assist commands are not in 0.4.0.
 The project remains experimental. Maintainers should use the separate
 [publishing guide](../PUBLISHING.md) for release instructions.
+
+## Install the 0.5.1a4 GitHub pre-release
+
+Download `rossellforge_configward-0.5.1a4-py3-none-any.whl` from the official
+[v0.5.1a4 pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a4) into a **new, empty working directory**.
+This is the published alpha artifact, not the current development checkout.
+Compare the downloaded file with the release’s `SHA256SUMS.txt` and the
+recorded wheel SHA-256:
+
+~~~text
+d703b714027d6c2371f28a8590417e5b73575ac22005fa28b79077c40e60c5c6
+~~~
+
+Verify the downloaded wheel against this digest before installing; stop on
+a mismatch. This checks expected bytes, not a signature or authorship. The
+Core CLI can install from that local wheel using bundled pip without a package
+index. Optional integrations require additional reviewed dependencies and are
+not installed with `--no-deps`.
+
+### macOS or Linux
+
+In that directory, using a supported Python interpreter:
+
+~~~sh
+python3 -c 'import hashlib,pathlib,sys; p=pathlib.Path("rossellforge_configward-0.5.1a4-py3-none-any.whl"); sys.exit(0 if hashlib.sha256(p.read_bytes()).hexdigest()=="d703b714027d6c2371f28a8590417e5b73575ac22005fa28b79077c40e60c5c6" else "Wheel digest mismatch")' && \
+python3 -m venv .venv && \
+./.venv/bin/python -m pip install --no-index --no-deps --no-cache-dir ./rossellforge_configward-0.5.1a4-py3-none-any.whl
+~~~
+
+Only proceed if installation succeeded:
+
+~~~sh
+./.venv/bin/configward --version
+./.venv/bin/configward --tools
+mkdir synthetic
+printf '%s\n' '{"mcpServers":{"demo":{"command":"demo-server","args":["--stdio"]}}}' > synthetic/.mcp.json
+./.venv/bin/configward synthetic --require-coverage --json
+./.venv/bin/configward-doctor synthetic --require-coverage --json
+~~~
+
+### Windows PowerShell
+
+Use Python 3.12 as an example. This block stops if verification or setup
+fails; it creates a dedicated environment without changing execution policy.
+
+~~~powershell
+& {
+    $wheel = ".\rossellforge_configward-0.5.1a4-py3-none-any.whl"
+    if ((Get-FileHash -ErrorAction Stop -Algorithm SHA256 $wheel).Hash -ne "d703b714027d6c2371f28a8590417e5b73575ac22005fa28b79077c40e60c5c6") {
+        throw "Wheel digest mismatch"
+    }
+    py -3.12 -m venv .venv
+    if ($LASTEXITCODE -ne 0) { throw "Environment creation failed" }
+    & .\.venv\Scripts\python.exe -m pip install --no-index --no-deps --no-cache-dir $wheel
+    if ($LASTEXITCODE -ne 0) { throw "Installation failed" }
+}
+~~~
+
+Only proceed if installation succeeded:
+
+~~~powershell
+& .\.venv\Scripts\configward.exe --version
+& .\.venv\Scripts\configward.exe --tools
+New-Item -ItemType Directory -Path synthetic
+'{"mcpServers":{"demo":{"command":"demo-server","args":["--stdio"]}}}' | Set-Content -Encoding utf8 synthetic\.mcp.json
+& .\.venv\Scripts\configward.exe synthetic --require-coverage --json
+& .\.venv\Scripts\configward-doctor.exe synthetic --require-coverage --json
+~~~
+
+Expect version `0.5.1a4`, the fifteen unified tools, and a synthetic scan with
+one file checked/read, complete coverage and no findings. Doctor reports the
+same complete read coverage while explaining diagnostics in one pass. The placeholder
+server is not launched. The offline wheel installation, version, tool list and synthetic coverage
+checks were reproduced with the exact artifact in a fresh Linux environment; Windows/macOS instructions use their
+native paths, and no separate manual install observation is claimed there.
+Keep existing working environments intact; choose a different directory
+for subsequent releases.
 
 ## Install the 0.5.1a3 GitHub pre-release
 
