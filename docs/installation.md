@@ -8,7 +8,7 @@ not install the Python package.
 
 ## Versions and recorded release status
 
-This checkout uses **0.5.1a3 (alpha)**. A source version alone does not establish that a matching package has been published. Verify the exact tag, artifact and digest on [GitHub Releases](https://github.com/rossell93/configward/releases) before installing a newer published build. The latest verified GitHub pre-release is 0.5.1a3; the exact offline procedure below applies to its published wheel.
+This checkout uses **0.5.1a4 (alpha candidate)**. A source version alone does not establish that a matching package has been published. Verify the exact tag, artifact and digest on [GitHub Releases](https://github.com/rossell93/configward/releases) before installing a newer published build. The latest verified GitHub pre-release is 0.5.1a3; the exact offline procedure below applies to its published wheel.
 
 The [0.5.1a3 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a3) was built from exact revision `e5015d10f4cce9b7d93ca757f9272f83922a3475`. Its published wheel, source distribution and SHA-256 manifest match the successful [main CI artifact](https://github.com/rossell93/configward/actions/runs/51971789069/artifacts/17920433829). The release is GitHub-only, separately from PyPI.
 

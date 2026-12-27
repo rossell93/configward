@@ -16,6 +16,16 @@ Use the existing PyPI project, not a pending publisher for a new project. The ma
 
 Verify the [existing project publisher](https://pypi.org/manage/project/rossellforge-configward/settings/publishing/) and that the GitHub environment `pypi` restricts deployment to main. Never place passwords or API tokens in source files or issues.
 
+## GitHub-only 0.5.1a4 candidate checklist (pending)
+
+The candidate is not yet a release. Follow the historical GitHub-only
+procedure below: wait for all exact pre-merge and post-merge CI jobs,
+retrieve the Python distributions artifact from the exact successful main
+run, verify its digest and individual checksums, and smoke-test the exact
+wheel offline. Create a fresh `v0.5.1a4` pre-release only with those
+verified assets and immutable commit. Do not edit previous tags/assets,
+submit to a marketplace or run the PyPI publication workflow.
+
 ## GitHub-only 0.5.1a3 release checklist (completed)
 
 Published and verified on 2026-12-26 from exact revision `e5015d10f4cce9b7d93ca757f9272f83922a3475`. The [main Tests run 51971789069](https://github.com/rossell93/configward/actions/runs/51971789069) provided the verified wheel, source archive and SHA-256 manifest. The separate security contract also passed; the exact wheel was installed offline in a fresh Linux environment. The [release](https://github.com/rossell93/configward/releases/tag/v0.5.1a3) contains those same artifacts and digests. Do not recreate the tag, overwrite its assets or rerun publication. No PyPI publication or marketplace submission was part of this release. Check the rendered package description and canonical installation links before any separately approved future PyPI publication.
