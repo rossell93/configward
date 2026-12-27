@@ -114,12 +114,22 @@ def candidate_text(reference, target):
     """Return a redacted report and candidate text without touching any files."""
     # The comparator and converter share strict, bounded parsing and the
     # portable conversion policy. Nonempty env/header maps remain prohibited.
-    initial = comparison.compare(reference, target, "claude", "codex",
+    before = _parse(target)
+    comparison_target = target
+    if "mcp_servers" not in before:
+        # Represent a fresh Codex file as an empty mapping for this migration
+        # comparison only. The standalone comparer still requires a mapping.
+        newline = _line_ending(target)
+        comparison_target = target + newline * 2 + "[mcp_servers]" + newline
+        expected_empty = copy.deepcopy(before)
+        expected_empty["mcp_servers"] = {}
+        if not _same(_parse(comparison_target), expected_empty):
+            raise MigrationError("Could not isolate an empty target MCP mapping.")
+    initial = comparison.compare(reference, comparison_target, "claude", "codex",
                                  allow_target_extra=True)
     if not initial["coverage_complete"]:
         raise MigrationError("Selected server comparison is incomplete; manual review required.")
-    before = _parse(target)
-    current = before["mcp_servers"]
+    current = before.get("mcp_servers", {})
     converted = _parse(convert.convert_config(reference, "claude", "codex",
                                                mcp_only=True))["mcp_servers"]
     # Replacing a target entry must not silently remove settings beyond
@@ -153,6 +163,7 @@ def candidate_text(reference, target):
     headers = [(pos, match.group(1)) for pos, line in enumerate(lines)
                if (match := HEADER.fullmatch(line))]
     expected = copy.deepcopy(before)
+    expected.setdefault("mcp_servers", {})
     replacements, additions = [], []
     for row in changes:
         name = row["server"]

@@ -33,9 +33,12 @@ contains the actual configuration; keep it private.
 The command reuses the strict portable converter and comparator. It only
 adds missing servers or replaces differing portable entries, and leaves
 matching entries and target-only servers untouched. The source's unrelated
-top-level settings are intentionally not migrated. The target must contain
-a valid mcp_servers table. For every replacement, the old definition must
-be a unique flat unquoted [mcp_servers.NAME] table that can be parsed in
+top-level settings are intentionally not migrated. The target may be a fresh
+Codex TOML file without MCP settings; migration adds the missing mapping only
+in the reviewed copy. An existing mapping must be valid; competing client maps
+and malformed mappings still require manual review. For every replacement,
+the old definition must be a unique flat unquoted [mcp_servers.NAME] table
+that can be parsed in
 isolation. Complex layouts, ambiguous splices, multiline TOML string
 delimiters, unsupported selected client options, dynamic placeholders and
 nonempty environment/header maps require manual migration. It never

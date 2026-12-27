@@ -98,6 +98,50 @@ class MigrationTests(unittest.TestCase):
         self.assertEqual((self.reference.read_bytes(), self.target.read_bytes()), before)
         self.assertFalse(self.copy.exists())
 
+    def test_fresh_codex_settings_only_preview_export_preserve_original(self):
+        original = b'\xef\xbb\xbf# preserve me\r\nmodel = "example"\r\n[features]\r\nexample = true'
+        self.target.write_bytes(original)
+        before_ref = self.reference.read_bytes()
+        report = self.preview()
+        self.assertEqual(report["status"], "ready-for-review")
+        self.assertEqual([row["action"] for row in report["changes"]], ["add"] * 3)
+        self.assertEqual(report["preserved_target_settings"], 2)
+        self.assertEqual(report["preserved_target_only_servers"], 0)
+        self.assertFalse(self.copy.exists())
+        approval = report["approval_sha256"]
+        migration.export(*self.paths, approval=approval)
+        migration.verify(*self.paths, approval=approval)
+        copy = self.copy.read_bytes()
+        self.assertTrue(copy.startswith(original + b"\r\n\r\n"))
+        self.assertEqual(hashlib.sha256(copy).hexdigest(), report["candidate_sha256"])
+        new = tomllib.loads(copy.decode("utf-8-sig"))
+        self.assertEqual(new["model"], "example")
+        self.assertEqual(new["features"], {"example": True})
+        self.assertEqual(set(new["mcp_servers"]), {"local", "local-demo", "remote"})
+        self.assertEqual(self.reference.read_bytes(), before_ref)
+        self.assertEqual(self.target.read_bytes(), original)
+
+    def test_fresh_codex_missing_mapping_does_not_accept_wrong_root_or_type(self):
+        for target in ('[mcpServers]\n', '[servers]\n', 'mcp_servers = 12\n',
+                       'mcp_servers = []\n', 'model = "x"\nmodel = "y"\n'):
+            with self.subTest(target=target):
+                self.target.write_text(target, encoding="utf-8")
+                with self.assertRaises((migration.MigrationError, compare.CompareError)):
+                    self.preview()
+                self.assertFalse(self.copy.exists())
+                self.assertEqual(self.target.read_text(encoding="utf-8"), target)
+
+    def test_fresh_codex_keeps_comparer_and_credential_guard_strict(self):
+        target = 'model = "example"\n'
+        with self.assertRaises(compare.CompareError):
+            compare.compare(REFERENCE, target, "claude", "codex")
+        for marker in ('ghp_' + 'Z' * 30, r'\u0067hp_' + 'Z' * 30):
+            with self.subTest():
+                self.target.write_text('note = "' + marker + '"\n', encoding="utf-8")
+                with self.assertRaises(compare.CompareError):
+                    self.preview()
+                self.assertFalse(self.copy.exists())
+
     def test_pilot_shape_detects_two_additions_and_one_replacement(self):
         report, candidate = migration.candidate_text(REFERENCE, TARGET)
         self.assertEqual(report["status"], "ready-for-review")
