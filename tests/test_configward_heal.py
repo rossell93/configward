@@ -166,6 +166,53 @@ class SelfHealingTests(unittest.TestCase):
             heal.preview(self.source, self.source)
         self.assertEqual(self.source.read_bytes(), RAW.encode("utf-8"))
 
+    def test_destination_check_observes_occupied_without_changing_approval(self):
+        before = self.source.read_bytes()
+        first = self.preview()
+        self.assertEqual(first.get("destination_check"), "not-present")
+        self.target.write_bytes(b"existing private output")
+        occupied = self.preview()
+        self.assertEqual(occupied.get("destination_check"), "occupied")
+        self.assertEqual(occupied["approval_sha256"], first["approval_sha256"])
+        with self.assertRaises(heal.RepairError):
+            heal.export(self.source, self.target, approval=first["approval_sha256"])
+        self.assertEqual(self.target.read_bytes(), b"existing private output")
+        self.target.unlink()
+        heal.export(self.source, self.target, approval=first["approval_sha256"])
+        self.assertEqual(self.preview().get("destination_check"), "occupied")
+        self.assertEqual(heal.verify(self.source, self.target,
+                                     approval=first["approval_sha256"])["status"], "verified-copy")
+        self.assertEqual(self.source.read_bytes(), before)
+
+    def test_destination_check_directory_and_dangling_symlink(self):
+        self.target.mkdir()
+        self.assertEqual(self.preview().get("destination_check"), "occupied")
+        self.target.rmdir()
+        try:
+            self.target.symlink_to(self.target.with_name("missing"))
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlinks unavailable")
+        self.assertEqual(self.preview().get("destination_check"), "occupied")
+        self.assertTrue(self.target.is_symlink())
+        self.assertFalse(self.target.exists())
+
+    def test_destination_check_unknown_is_redacted_and_preserves_no_repair(self):
+        self.source.write_bytes(FIXED.encode("utf-8"))
+        original_lstat = Path.lstat
+
+        def lstat(path, *args, **kwargs):
+            if path == self.target:
+                raise PermissionError("private path")
+            return original_lstat(path, *args, **kwargs)
+
+        with patch.object(Path, "lstat", lstat):
+            report = self.preview()
+        self.assertEqual(report.get("destination_check"), "unknown")
+        self.assertEqual(report["status"], "no-repair-needed")
+        self.assertIsNone(report["approval_sha256"])
+        self.assertNotIn("private path", json.dumps(report))
+        self.assertFalse(self.target.exists())
+
     def test_interrupted_staging_leaves_destination_available_for_retry(self):
         digest = self.preview()["approval_sha256"]
 

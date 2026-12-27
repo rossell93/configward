@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reuse the read-only migration destination observation in Heal without changing either approval or exclusive export contract.
+
 - Report occupied or uncheckable migration destinations during read-only preview without changing approval digests, exclusive export, or verification.
 
 ## 0.5.1a5 — alpha (GitHub only)

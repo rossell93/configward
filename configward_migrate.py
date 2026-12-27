@@ -234,17 +234,7 @@ def _build(reference, target, destination):
 
 def preview(reference, target, destination):
     report, _, output = _build(reference, target, destination)
-    # A point-in-time directory-entry observation only: do not read an
-    # existing output or follow its final symlink. Keep this advisory outside
-    # the approval digest so the approved copy can be verified after export.
-    try:
-        output.lstat()
-    except FileNotFoundError:
-        report["destination_check"] = "not-present"
-    except OSError:
-        report["destination_check"] = "unknown"
-    else:
-        report["destination_check"] = "occupied"
+    report["destination_check"] = heal._destination_check(output)
     return report
 
 
