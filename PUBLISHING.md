@@ -1,6 +1,6 @@
 # Publishing ConfigWard
 
-Publishing remains manual. Versions 0.2.0 and 0.3.0 have already been uploaded to [PyPI](https://pypi.org/project/rossellforge-configward/). The [v0.3.0 publication run](https://github.com/rossell93/configward/actions/runs/47554793575) succeeded. Never attempt to upload the same distribution filenames again. Version 0.4.0 was uploaded successfully in [publication run 47582668535](https://github.com/rossell93/configward/actions/runs/47582668535) following the successful tagged dry run. Do not rerun an upload of 0.4.0. The 0.5.0 GitHub pre-release is published separately; PyPI remains at the documented 0.4.0 release. The [0.5.1a3 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a3) is published from `e5015d10f4cce9b7d93ca757f9272f83922a3475`, separately from PyPI. The previous 0.5.1a2 GitHub pre-release remains unchanged. Current main may contain later changes. Confirm its current status separately on [GitHub Releases](https://github.com/rossell93/configward/releases) and [PyPI release history](https://pypi.org/project/rossellforge-configward/#history); do not upload existing distributions again.
+Publishing remains manual. Versions 0.2.0 and 0.3.0 have already been uploaded to [PyPI](https://pypi.org/project/rossellforge-configward/). The [v0.3.0 publication run](https://github.com/rossell93/configward/actions/runs/47554793575) succeeded. Never attempt to upload the same distribution filenames again. Version 0.4.0 was uploaded successfully in [publication run 47582668535](https://github.com/rossell93/configward/actions/runs/47582668535) following the successful tagged dry run. Do not rerun an upload of 0.4.0. The 0.5.0 GitHub pre-release is published separately; PyPI remains at the documented 0.4.0 release. The [0.5.1a4 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a4) is published from `ee0dc65cfa304b47b5f54cd470868c8aabe55bd7`, separately from PyPI. The [0.5.1a3 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a3) is published from `e5015d10f4cce9b7d93ca757f9272f83922a3475`, separately from PyPI. The previous 0.5.1a2 GitHub pre-release remains unchanged. Current main may contain later changes. Confirm its current status separately on [GitHub Releases](https://github.com/rossell93/configward/releases) and [PyPI release history](https://pypi.org/project/rossellforge-configward/#history); do not upload existing distributions again.
 
 ## Verify the existing Trusted Publisher
 
@@ -16,15 +16,9 @@ Use the existing PyPI project, not a pending publisher for a new project. The ma
 
 Verify the [existing project publisher](https://pypi.org/manage/project/rossellforge-configward/settings/publishing/) and that the GitHub environment `pypi` restricts deployment to main. Never place passwords or API tokens in source files or issues.
 
-## GitHub-only 0.5.1a4 candidate checklist (pending)
+## GitHub-only 0.5.1a4 release checklist (completed)
 
-The candidate is not yet a release. Follow the historical GitHub-only
-procedure below: wait for all exact pre-merge and post-merge CI jobs,
-retrieve the Python distributions artifact from the exact successful main
-run, verify its digest and individual checksums, and smoke-test the exact
-wheel offline. Create a fresh `v0.5.1a4` pre-release only with those
-verified assets and immutable commit. Do not edit previous tags/assets,
-submit to a marketplace or run the PyPI publication workflow.
+Published and verified on 2026-12-27 from exact revision `ee0dc65cfa304b47b5f54cd470868c8aabe55bd7`. All 15 jobs and the separate security contract passed before and after the merge. The [main Tests run 52058568430](https://github.com/rossell93/configward/actions/runs/52058568430) provided the verified wheel, source archive and SHA-256 manifest. The exact wheel was installed offline in a fresh Linux environment; all fifteen help commands and Scanner/Doctor coverage passed. The [release](https://github.com/rossell93/configward/releases/tag/v0.5.1a4) contains those same artifacts and digests. Do not recreate the tag, overwrite assets or rerun publication. No PyPI publication or marketplace submission was part of this release.
 
 ## GitHub-only 0.5.1a3 release checklist (completed)
 

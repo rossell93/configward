@@ -2,13 +2,13 @@
 
 ## Unreleased
 
-## 0.5.1a4 — alpha candidate (GitHub only; publication pending)
+## 0.5.1a4 — alpha (GitHub only)
 
-Prepared from the Core reliability and usability changes since the verified
-0.5.1a3 release. This source version is not a publication claim. Publish
-only after successful exact main CI and verification of its own Python
-distributions. PyPI and independently versioned skill/plugin and extension
-packages remain unchanged.
+Published and verified on 2026-12-27 from exact revision
+`ee0dc65cfa304b47b5f54cd470868c8aabe55bd7`. See the
+[GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a4)
+and its exact [main CI artifact](https://github.com/rossell93/configward/actions/runs/52058568430/artifacts/17954668901).
+PyPI and independently versioned skill/plugin and extension packages remain unchanged.
 
 - Explain supervised copy preview and verification; provide Doctor's opt-in read coverage in the same pass, clarify distinct Core coverage contracts, and link to separately authorized Heal previews (#176–#181).
 - Reuse the static Risk review in Heal without changing repair or copy authority (#180).
