@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Let Scanner, Doctor and Risk explicitly select an existing parser for one custom-named review fragment via `--input-kind`, without broadening directory discovery, read limits, report schemas, or separate Heal/Migrate write scope.
+
 - Add opt-in `convert --output NEW_FILE` for exclusive, bounded UTF-8 review fragments, avoiding shell-redirection truncation. Preserve default stdout, existing originals and destination names, and the separate Heal/Migrate approval contracts.
 
 - Flag wildcard-like environment inheritance names in supported Codex TOML `env_vars` tables in Risk, Assist and local MCP review. Preserve literal-string checks and report only redacted review indicators, not inferred expansion or environment values.

@@ -95,6 +95,88 @@ class DoctorTests(unittest.TestCase):
             self.cli(["--rule", "SECRET", "--require-coverage"])
         self.assertEqual(exc.exception.code, 2)
 
+    def test_explicit_unknown_json_manual_preview_without_heal_export_hint(self):
+        from unittest.mock import patch
+
+        path = self.write("review-fragment.json", '{"mcpServers":{"demo":{"command":"demo",},},}')
+        before = path.read_bytes()
+        args = [str(path), "--input-kind", "mcp-json", "--require-coverage"]
+        with patch.object(configward, "_read_snapshot", wraps=configward._read_snapshot) as read:
+            errors = io.StringIO()
+            with contextlib.redirect_stderr(errors):
+                try:
+                    code, raw = self.cli(args + ["--json"])
+                except SystemExit as exc:
+                    self.fail(f"Explicit review rejected with exit {exc.code}: {errors.getvalue()}")
+        self.assertEqual(read.call_count, 1)
+        self.assertEqual(code, 1)
+        report = json.loads(raw)
+        self.assertTrue(report["coverage_complete"])
+        self.assertEqual(report["coverage"], {"files_checked": 1, "files_read": 1})
+        self.assertEqual([item["code"] for item in report["diagnostics"]], ["SYNTAX"])
+        self.assertEqual(report["repair_plans"][0]["status"], "preview_only")
+        self.assertEqual(report["repair_plans"][0]["path"], "review-fragment.json")
+        self.assertEqual(path.read_bytes(), before)
+        code, text = self.cli(args)
+        self.assertEqual(code, 1)
+        self.assertIn("PREVIEW ONLY", text)
+        self.assertNotIn("configward_heal", text)
+        self.assertIn("No files modified.", text)
+        known = self.write("mcp.json", before.decode("utf-8"))
+        self.assertEqual(self.cli([str(known), "--input-kind", "mcp-json"]),
+                         self.cli([str(known)]))
+        self.assertIn("configward_heal", self.cli([str(known)])[1])
+
+    def test_explicit_heal_hint_follows_resolved_name_without_extra_probe(self):
+        from unittest.mock import patch
+
+        raw = '{"mcpServers":{"demo":{"command":"demo",},},}'
+        unsupported = self.write("ordinary-review/settings.json", raw)
+        supported = self.write("profile/.gemini/settings.json", raw)
+        lexical_known = self.root / ".gemini"
+        lexical_unknown = self.root / "review-alias"
+        try:
+            lexical_known.symlink_to(unsupported.parent.resolve(), target_is_directory=True)
+            lexical_unknown.symlink_to(supported.parent.resolve(), target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("directory symlinks unavailable")
+        actual_resolve = Path.resolve
+        for alias, actual, expected_hint in ((lexical_known, unsupported, False),
+                                             (lexical_unknown, supported, True)):
+            with self.subTest(expected_hint=expected_hint):
+                before = actual.read_bytes()
+                args = [str(alias / "settings.json"), "--input-kind", "gemini-json", "--require-coverage"]
+                with patch.object(Path, "resolve", autospec=True, side_effect=actual_resolve) as resolve, \
+                        patch.object(configward, "_read_snapshot", wraps=configward._read_snapshot) as read:
+                    errors = io.StringIO()
+                    with contextlib.redirect_stderr(errors):
+                        try:
+                            code, text = self.cli(args)
+                        except SystemExit as exc:
+                            self.fail(f"Explicit review rejected with exit {exc.code}: {errors.getvalue()}")
+                self.assertEqual(code, 1)
+                self.assertIn("PREVIEW ONLY", text)
+                self.assertEqual("configward_heal" in text, expected_hint)
+                self.assertEqual(resolve.call_count, 1)  # only the selected parent
+                self.assertEqual(read.call_count, 1)
+                self.assertEqual(actual.read_bytes(), before)
+                _, raw_report = self.cli(args + ["--json"])
+                report = json.loads(raw_report)
+                self.assertNotIn("filename_kind", raw_report)
+                self.assertNotIn("heal_hints", raw_report)
+                self.assertEqual(report["repair_plans"][0]["status"], "preview_only")
+
+    def test_input_kind_cannot_be_combined_with_rule_lookup(self):
+        for flags in (["--rule", "SECRET"], ["--list-rules"]):
+            with self.subTest(flags=flags):
+                output, error = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(output), contextlib.redirect_stderr(error):
+                    with self.assertRaises(SystemExit) as exc:
+                        main(flags + ["--input-kind", "mcp-json", "--json"])
+                self.assertEqual(exc.exception.code, 2)
+                self.assertEqual(output.getvalue(), "")
+                self.assertIn("cannot be combined with --input-kind", error.getvalue())
+
     def test_zero_file_text_warns_without_changing_stdout_or_exit(self):
         for unsupported in (False, True):
             if unsupported:

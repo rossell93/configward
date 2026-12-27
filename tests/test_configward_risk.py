@@ -33,6 +33,60 @@ class RiskTests(unittest.TestCase):
             code = main(args)
         return code, output.getvalue()
 
+    def explicit_cli(self, args):
+        errors = io.StringIO()
+        with contextlib.redirect_stderr(errors):
+            try:
+                return self.cli(args)
+            except SystemExit as exc:
+                self.fail(f"Explicit review rejected with exit {exc.code}: {errors.getvalue()}")
+
+    def test_explicit_selected_codex_fragment_reuses_structured_risk_rules(self):
+        path = self.write("codex-mcp-preview.toml",
+                          '[mcp_servers.private-server]\ncommand = "demo"\n'
+                          'env_vars = [{name="SYNTHETIC_*",source="remote"}]\n')
+        before = path.read_bytes()
+        code, raw = self.explicit_cli([str(path), "--input-kind", "codex-toml", "--fail-on", "medium", "--json"])
+        report = json.loads(raw)
+        self.assertEqual(code, 1)
+        self.assertTrue(report["coverage_complete"])
+        self.assertEqual(report["coverage"]["servers_analyzed"], 1)
+        self.assertEqual([row["code"] for row in report["findings"]], ["MCP_WILDCARD_ENV"])
+        self.assertNotIn("private-server", raw)
+        self.assertNotIn("SYNTHETIC_", raw)
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_explicit_selected_jsonc_and_optional_mappings_preserve_risk_semantics(self):
+        cases = (
+            ("vscode-jsonc", '{// comment\n"servers":{"demo":{"url":"http://example.invalid",},},}',
+             True, 1, ["MCP_HTTP_REMOTE"], 1),
+            ("gemini-json", '{"general":{}}', True, 0, [], 0),
+            ("codex-toml", 'model = "example"\n', True, 0, [], 0),
+            ("mcp-json", '{"general":{}}', False, 0, [], 2),
+            ("vscode-jsonc", '{"general":{},}', False, 0, [], 2),
+        )
+        for kind, raw, complete, count, codes, expected_exit in cases:
+            with self.subTest(kind=kind):
+                path = self.write("local-review-fragment", raw)
+                before = path.read_bytes()
+                code, output = self.explicit_cli([str(path), "--input-kind", kind, "--fail-on", "medium", "--json"])
+                report = json.loads(output)
+                self.assertEqual(code, expected_exit)
+                self.assertEqual(report["coverage_complete"], complete)
+                self.assertEqual(report["coverage"]["servers_analyzed"], count)
+                self.assertEqual([row["code"] for row in report["findings"]], codes)
+                self.assertNotIn("example.invalid", output)
+                self.assertEqual(path.read_bytes(), before)
+
+    def test_input_kind_cannot_be_combined_with_rule_listing(self):
+        output, error = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(error):
+            with self.assertRaises(SystemExit) as exc:
+                main(["--input-kind", "mcp-json", "--list-rules", "--json"])
+        self.assertEqual(exc.exception.code, 2)
+        self.assertEqual(output.getvalue(), "")
+        self.assertIn("cannot be combined with --input-kind", error.getvalue())
+
     def test_labeled_risk_corpus(self):
         for case in CASES:
             with self.subTest(case=case["name"]):

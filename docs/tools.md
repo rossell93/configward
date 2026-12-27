@@ -107,7 +107,7 @@ header helper, and do not verify credentials or connectivity.
 The development CLI also accepts a supported file directly, for example
 `configward .vscode/mcp.json`. See the [MCP compatibility matrix](mcp-compatibility.md)
 for discovery scope, client examples and limitations. Files outside supported
-names are not scanned. Reads are bounded, common dependency directories are
+names are not discovered or selected by default. Reads are bounded, common dependency directories are
 ignored, and discovered linked directories and Windows reparse-point
 directories (including junctions) are not traversed in any discovery mode.
 An explicitly selected symlink or reparse-point root is rejected before
@@ -117,6 +117,39 @@ file is not inspected; the scanner reports `READ`, while an initially
 oversized regular file reports `SIZE`. These checks apply to discovered
 directory entries and selected leaves in trusted local directories, not
 arbitrary ancestors or a hostile filesystem sandbox.
+
+#### Review a new configuration fragment by explicit input kind
+
+In the current reviewed development source, select the existing parser for
+**one** regular file with a custom review filename, without renaming it to a
+client's live configuration name. For example, inspect the fragments created
+by the [portable converter](conversion.md):
+
+~~~sh
+configward codex-mcp-preview.toml --input-kind codex-toml --require-coverage --json
+configward claude-mcp-preview.json --input-kind mcp-json --require-coverage --json
+configward --tool doctor codex-mcp-preview.toml --input-kind codex-toml --require-coverage --json
+configward --tool risk codex-mcp-preview.toml --input-kind codex-toml --json
+~~~
+
+| Input kind | Existing parser and checks |
+| --- | --- |
+| `mcp-json` | Strict JSON; recognized MCP server mappings |
+| `vscode-jsonc` | JSONC, with the existing VS Code-shaped checks |
+| `codex-toml` | TOML, with the existing selected Codex MCP checks |
+| `gemini-json` | Strict JSON, with the existing optional Gemini MCP mapping |
+
+The flag only selects an existing parser for a single explicit file; it does
+not infer a client, broaden discovery, certify full schema compatibility,
+or activate anything. A recognized filename cannot be reinterpreted with a
+conflicting kind. Directories, linked/reparse selected leaves and explicit
+Windows network/device namespaces are refused; the usual guarded size and
+read limits remain. Use trusted local parent directories. The existing
+TOML and Gemini checks allow valid files without an MCP mapping; no findings
+do not establish that servers exist or work. Report schemas, exit codes,
+normal filename-based discovery, and the separate Heal/Migrate write scope
+are unchanged. This option is not in the published 0.5.1a6 pre-release or
+recorded PyPI 0.4.0 package.
 
 Findings include relative paths, rule IDs and severity. Human-readable paths
 with nonprinting characters or characters the output encoding cannot represent

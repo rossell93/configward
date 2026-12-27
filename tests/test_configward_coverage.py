@@ -394,5 +394,227 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(report["incomplete"], [{"path": "mcp.json", "reason": "linked_or_nonregular_file"}])
 
 
+class ExplicitInputKindTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+
+    def write(self, name, content):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content if isinstance(content, bytes) else content.encode("utf-8"))
+        return path
+
+    def cli(self, tool, *args):
+        output, error = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(error):
+            try:
+                code = tool(list(map(str, args)))
+            except SystemExit as exc:
+                code = exc.code
+        return code, output.getvalue(), error.getvalue()
+
+    def test_explicit_kind_review_one_arbitrary_filename_without_discovery(self):
+        cases = (
+            ("claude-mcp-preview.json", "mcp-json",
+             '{"mcpServers":{"private-server":{"command":"demo","args":true}}}', ["ARGS"]),
+            ("codex-mcp-preview.toml", "codex-toml",
+             '[mcp_servers.private-server]\ncommand = "demo"\nenabled = "synthetic-private"\n',
+             ["CODEX_OPTION_TYPE"]),
+            ("editor-preview.jsonc", "vscode-jsonc",
+             '{// comment\n"servers":{"private-server":{"command":"demo","args":true,},},}',
+             ["ARGS"]),
+            ("gemini-preview.json", "gemini-json", '{"general":{}}', []),
+        )
+        self.write(".mcp.json", "malformed unrelated configuration")
+        for name, kind, raw, codes in cases:
+            with self.subTest(kind=kind):
+                path = self.write(name, raw)
+                before = path.read_bytes()
+                legacy, legacy_out, legacy_error = self.cli(core.main, path, "--json")
+                self.assertEqual((legacy, legacy_out), (2, ""))
+                self.assertIn("Unsupported configuration filename", legacy_error)
+                with patch.object(core, "_walk_files", side_effect=AssertionError("unexpected discovery")), \
+                        patch.object(core, "_read_snapshot", wraps=core._read_snapshot) as read:
+                    code, output, error = self.cli(core.main, path, "--input-kind", kind,
+                                                  "--require-coverage", "--strict", "--json")
+                self.assertEqual((code, error), (int(bool(codes)), ""))
+                read.assert_called_once_with(path, core.LIMIT)
+                report = json.loads(output)
+                self.assertTrue(report["coverage_complete"])
+                self.assertEqual(report["coverage"], {"files_checked": 1, "files_read": 1})
+                self.assertEqual([row["code"] for row in report["findings"]], codes)
+                self.assertEqual({row["path"] for row in report["findings"]}, {name} if codes else set())
+                self.assertNotIn("private-server", output)
+                self.assertNotIn("synthetic-private", output)
+                self.assertEqual(path.read_bytes(), before)
+                self.assertEqual(self.cli(core.main, "--tool", "scan", path, "--input-kind", kind,
+                                          "--require-coverage", "--strict", "--json"),
+                                 (code, output, error))
+        # Ordinary directory discovery still ignores all four custom filenames.
+        code, output, _ = self.cli(core.main, self.root, "--require-coverage", "--json")
+        self.assertEqual(code, 1)
+        self.assertEqual(json.loads(output)["coverage"], {"files_checked": 1, "files_read": 1})
+
+    def test_same_supported_kind_preserves_exact_existing_reports(self):
+        cases = (
+            (".mcp.json", "mcp-json", '{"mcpServers":{"demo":{"command":"demo",},},}'),
+            (".codex/config.toml", "codex-toml",
+             '[mcp_servers.demo]\ncommand = "demo"\nenv_vars = [{name="DEMO_*"}]\n'),
+            (".vscode/mcp.json", "vscode-jsonc",
+             '{// comment\n"servers":{"demo":{"url":"http://example.invalid",},},}'),
+            (".gemini/settings.json", "gemini-json", '{"general":{}}'),
+        )
+        variants = (
+            (core.main, ("--require-coverage", "--strict", "--json")),
+            (core.main, ("--require-coverage", "--sarif")),
+            (core.main, ("--require-coverage",)),
+            (doctor.main, ("--require-coverage", "--json")),
+            (doctor.main, ("--require-coverage",)),
+            (risk.main, ("--fail-on", "medium", "--json")),
+            (risk.main, ("--fail-on", "medium")),
+        )
+        for name, kind, raw in cases:
+            path = self.write(name, raw)
+            before = path.read_bytes()
+            for tool, flags in variants:
+                with self.subTest(kind=kind, tool=tool.__module__, flags=flags):
+                    legacy = self.cli(tool, path, *flags)
+                    explicit = self.cli(tool, path, "--input-kind", kind, *flags)
+                    self.assertEqual(explicit, legacy)
+                    self.assertEqual(path.read_bytes(), before)
+
+    def test_explicit_conflict_and_namespace_rejected_before_selected_metadata(self):
+        known = self.write("mcp.json", '{"mcpServers":{}}')
+        other = self.write("SKILL.md", "synthetic instructions")
+        namespace_check = core._explicit_windows_namespace
+        namespaces = (r"\\example.invalid\share\review.json", r"\\?\C:\review.json",
+                      r"\\.\C:\review.json", r"\??\C:\review.json")
+        for tool in (core.main, doctor.main, risk.main):
+            for path, kind in ((known, "vscode-jsonc"), (other, "mcp-json")):
+                with self.subTest(tool=tool.__module__, kind=kind), \
+                        patch.object(Path, "lstat", side_effect=AssertionError("metadata accessed")), \
+                        patch.object(core, "_read_snapshot", side_effect=AssertionError("file read")), \
+                        patch.object(core, "_walk_files", side_effect=AssertionError("directory walked")):
+                    code, output, error = self.cli(tool, path, "--input-kind", kind, "--json")
+                    self.assertEqual((code, output), (2, ""))
+                    self.assertIn("conflicts with the supported filename", error)
+                    self.assertNotIn(str(path), error)
+            for path in namespaces:
+                with self.subTest(tool=tool.__module__, path=path), \
+                        patch.object(core, "_explicit_windows_namespace",
+                                     side_effect=lambda value: namespace_check(value, windows=True)), \
+                        patch.object(Path, "lstat", side_effect=AssertionError("namespace metadata accessed")), \
+                        patch.object(core, "_read_snapshot", side_effect=AssertionError("namespace read")):
+                    code, output, error = self.cli(tool, path, "--input-kind", "mcp-json", "--json")
+                    self.assertEqual((code, output), (2, ""))
+                    self.assertIn("Select one local configuration file", error)
+                    self.assertNotIn(path, error)
+                    self.assertNotIn("example.invalid", error)
+
+    def test_explicit_directory_refused_before_resolution_or_walk(self):
+        self.write("custom/preview.json", '{"mcpServers":{}}')
+        for tool in (core.main, doctor.main, risk.main):
+            with self.subTest(tool=tool.__module__), \
+                    patch.object(Path, "resolve", side_effect=AssertionError("directory resolved")), \
+                    patch.object(core, "_walk_files", side_effect=AssertionError("directory walked")), \
+                    patch.object(core, "_read_snapshot", side_effect=AssertionError("file read")):
+                code, output, error = self.cli(tool, self.root / "custom",
+                                               "--input-kind", "mcp-json", "--json")
+                self.assertEqual((code, output), (2, ""))
+                self.assertIn("one regular file", error)
+                self.assertNotIn(str(self.root), error)
+
+    def test_explicit_file_reparse_refused_before_resolution_or_read(self):
+        path = self.write("preview.json", '{"mcpServers":{}}')
+        actual_lstat = Path.lstat
+        def reparse(item, *args, **kwargs):
+            info = actual_lstat(item, *args, **kwargs)
+            if item == path:
+                return SimpleNamespace(st_mode=info.st_mode, st_file_attributes=1024)
+            return info
+        for tool in (core.main, doctor.main, risk.main):
+            with self.subTest(tool=tool.__module__), \
+                    patch.object(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 1024, create=True), \
+                    patch.object(Path, "lstat", reparse), \
+                    patch.object(Path, "resolve", side_effect=AssertionError("reparse resolved")), \
+                    patch.object(core, "_read_snapshot", side_effect=AssertionError("file read")):
+                code, output, error = self.cli(tool, path, "--input-kind", "mcp-json", "--json")
+                self.assertEqual((code, output), (2, ""))
+                self.assertIn("error:", error)
+                self.assertNotIn(str(path), error)
+
+    def test_explicit_symlink_refused_before_resolution_or_read(self):
+        original = self.write("private.json", '{"mcpServers":{}}')
+        path = self.root / "review.json"
+        try:
+            path.symlink_to(original)
+        except (OSError, NotImplementedError):
+            self.skipTest("local symlinks unavailable")
+        for tool in (core.main, doctor.main, risk.main):
+            with self.subTest(tool=tool.__module__), \
+                    patch.object(Path, "resolve", side_effect=AssertionError("link resolved")), \
+                    patch.object(core, "_read_snapshot", side_effect=AssertionError("file read")):
+                code, output, error = self.cli(tool, path, "--input-kind", "mcp-json", "--json")
+                self.assertEqual((code, output), (2, ""))
+                self.assertIn("error:", error)
+                self.assertNotIn(str(path), error)
+
+    def assert_unreadable_explicit(self, path, finding, reason):
+        for tool, flags in ((core.main, ("--require-coverage",)), (doctor.main, ("--require-coverage",)),
+                            (risk.main, ("--fail-on", "none"))):
+            with self.subTest(tool=tool.__module__), \
+                    patch.object(core.os, "open", side_effect=AssertionError("unsafe leaf opened")):
+                code, output, error = self.cli(tool, path, "--input-kind", "mcp-json", "--json", *flags)
+            self.assertEqual((code, error), (2, ""))
+            report = json.loads(output)
+            self.assertFalse(report["coverage_complete"])
+            if tool is risk.main:
+                self.assertEqual(report["coverage"]["mcp_files_analyzed"], 0)
+                self.assertEqual(report["incomplete"][0]["reason"], "no_reliable_server_mapping")
+            else:
+                self.assertEqual(report["coverage"], {"files_checked": 1, "files_read": 0})
+                rows = report["findings"] if tool is core.main else report["diagnostics"]
+                self.assertEqual([row["code"] for row in rows], [finding])
+                self.assertEqual(report["incomplete"][0]["reason"], reason)
+            self.assertNotIn(str(self.root), output)
+
+    def test_explicit_oversized_leaf_still_not_opened(self):
+        path = self.write("oversized-preview.json", b"x" * (core.LIMIT + 1))
+        self.assert_unreadable_explicit(path, "SIZE", "size_limit")
+        self.assertEqual(path.stat().st_size, core.LIMIT + 1)
+
+    def test_explicit_hardlink_still_not_opened(self):
+        original = self.write("private.json", '{"mcpServers":{}}')
+        path = self.root / "hardlink-preview.json"
+        try:
+            os.link(original, path)
+        except (OSError, NotImplementedError):
+            self.skipTest("hard links unavailable")
+        before = original.read_bytes()
+        self.assert_unreadable_explicit(path, "READ", "unreadable_file")
+        self.assertEqual(original.read_bytes(), before)
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_resolved_known_filename_conflict_before_snapshot(self):
+        actual = self.write(".codex/config.toml", '[mcp_servers.demo]\ncommand = "demo"\n')
+        alias = self.root / "custom-review"
+        try:
+            alias.symlink_to(actual.parent, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("directory symlinks unavailable")
+        before = actual.read_bytes()
+        for tool in (core.main, doctor.main, risk.main):
+            with self.subTest(tool=tool.__module__), \
+                    patch.object(core, "_read_snapshot", side_effect=AssertionError("conflicting file read")):
+                code, output, error = self.cli(tool, alias / "config.toml",
+                                               "--input-kind", "mcp-json", "--json")
+                self.assertEqual((code, output), (2, ""))
+                self.assertIn("conflicts with the supported filename", error)
+                self.assertNotIn(str(self.root), error)
+        self.assertEqual(actual.read_bytes(), before)
+
+
 if __name__ == "__main__":
     unittest.main()
