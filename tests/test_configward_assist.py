@@ -4,9 +4,10 @@ import contextlib
 import copy
 import io
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -284,6 +285,136 @@ class AssistTests(unittest.TestCase):
         self.assertEqual(report["status"], "blocked")
         self.assertIsNone(report["result"]["approval_sha256"])
         self.assertNotIn("PRIVATE_CRITERION", json.dumps(report))
+
+    def test_windows_request_namespaces_rejected_before_read(self):
+        rejected = (
+            r"\\example.invalid\share\request.json",
+            "//example.invalid/share/request.json",
+            r"\/example.invalid\share\request.json",
+            r"\\?\UNC\example.invalid\share\request.json",
+            r"\\.\pipe\synthetic",
+            r"\\?\C:\review\request.json",
+            r"\\?\GLOBALROOT\Device\synthetic",
+            r"\??\C:\review\request.json",
+        )
+        with patch.object(core, "sys", SimpleNamespace(platform="win32")), \
+             patch.object(gate, "_read", side_effect=AssertionError("Request I/O")) as read:
+            for path in rejected:
+                with self.subTest(path=path):
+                    out, err = io.StringIO(), io.StringIO()
+                    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                        code = assist.main([path])
+                    self.assertEqual((code, out.getvalue()), (2, ""))
+                    self.assertIn("ConfigWard assist:", err.getvalue())
+                    self.assertNotIn(path, err.getvalue())
+            read.assert_not_called()
+
+    def test_windows_selected_namespaces_are_rejected_during_validation(self):
+        normal = r"C:\review\.mcp.json"
+        unsafe = r"\\example.invalid\share\.mcp.json"
+        cases = [
+            (self.request("review", file=normal, checks="both"), "file"),
+            *[(self.request("reconcile", reference=normal,
+                            target=r"C:\review\.codex\config.toml",
+                            copy=r"C:\new\.codex\config.toml",
+                            allow_target_extra=True,
+                            **{"from": "claude", "to": "codex"}), key)
+              for key in ("reference", "target", "copy")],
+            *[(self.request("repair", file=normal, copy=r"C:\new\.mcp.json"), key)
+              for key in ("file", "copy")],
+            *[(self.request("advisory", plan=normal, policy=normal, spec=normal), key)
+              for key in ("plan", "policy", "spec")],
+            *[(self.request("quality", policy=normal, evidence=normal, revision="a"*40,
+                            reports={"unit": normal}, workflow=normal), key)
+              for key in ("policy", "evidence", "reports", "workflow")],
+        ]
+        with patch.object(core, "sys", SimpleNamespace(platform="win32")), \
+             patch.object(assist, "Path", PureWindowsPath), \
+             patch.object(migrate, "preview", side_effect=AssertionError("Migration I/O")), \
+             patch.object(heal, "preview", side_effect=AssertionError("Repair I/O")), \
+             patch.object(gate, "_read", side_effect=AssertionError("Input I/O")) as read:
+            for request, key in cases:
+                with self.subTest(goal=request["goal"], field=key):
+                    self.assertEqual(assist.validate(request), request["goal"])
+                    request[key] = {"unit": unsafe} if key == "reports" else unsafe
+                    with self.assertRaises(assist.AssistError):
+                        assist.validate(request)
+                    with self.assertRaises(assist.AssistError):
+                        assist.assist(request)
+            read.assert_not_called()
+
+    def test_windows_advisory_nested_namespaces_block_before_routing(self):
+        request = self.advisory_request()
+        spec_path = Path(request["spec"])
+        base = json.loads(spec_path.read_text(encoding="utf-8"))
+        base["executables"]["codex"] = r"C:\review\agent.exe"
+        base["tasks"][0]["context"] = {
+            "file": r"C:\review\context.txt",
+            "report": r"C:\review\context.json",
+            "tokenizer": r"C:\review\tokenizer.json",
+        }
+        selected = {request[key] for key in ("plan", "policy", "spec")}
+        original = gate._read
+        unsafe = r"\\example.invalid\share\synthetic"
+        for key in ("executable", "file", "report", "tokenizer"):
+            with self.subTest(field=key):
+                spec = copy.deepcopy(base)
+                if key == "executable":
+                    spec["executables"]["codex"] = unsafe
+                else:
+                    spec["tasks"][0]["context"][key] = unsafe
+                spec_path.write_text(json.dumps(spec), encoding="utf-8")
+                observed = []
+                def read(path, limit):
+                    self.assertIn(str(path), selected)
+                    observed.append(str(path))
+                    return original(path, limit)
+                with patch.object(core, "sys", SimpleNamespace(platform="win32")), \
+                     patch.object(orchestrator, "Path", PureWindowsPath), \
+                     patch.object(gate, "_read", side_effect=read), \
+                     patch.object(router, "route", side_effect=AssertionError("Routing started")), \
+                     patch.object(orchestrator, "_measure", side_effect=AssertionError("Context I/O")), \
+                     patch.object(runtime, "_executable", side_effect=AssertionError("Executable I/O")):
+                    with self.assertRaises(orchestrator.OrchestratorError):
+                        assist.assist(request)
+                self.assertEqual(observed, [request[key] for key in ("plan", "policy", "spec")])
+
+    def test_explicit_windows_namespace_lexical_boundary(self):
+        self.assertTrue(PureWindowsPath(r"\\example.invalid\share\file.json").is_absolute())
+        for path in (r"\\example.invalid\share\file.json", "//example.invalid/share/file.json",
+                     r"\/example.invalid\share\file.json", r"\\?\UNC\example.invalid\share\file.json",
+                     r"\\.\pipe\synthetic", r"\\?\C:\work\file.json",
+                     r"\\?\GLOBALROOT\Device\synthetic", r"\??\C:\work\file.json"):
+            with self.subTest(path=path):
+                self.assertTrue(core._explicit_windows_namespace(path, windows=True))
+                self.assertFalse(core._explicit_windows_namespace(path, windows=False))
+        for path in (r"C:\review space\.mcp.json", "C:/review/file.json",
+                     "request.json", r".\request.json", "/tmp/file.json"):
+            self.assertFalse(core._explicit_windows_namespace(path, windows=True))
+
+    def test_relative_request_path_still_works(self):
+        # The request argument itself may stay relative; its selected input is absolute.
+        request = self.root / "request.json"
+        request.write_text(json.dumps(self.request("review", file=str(self.reference),
+                                                 checks="diagnosis")), encoding="utf-8")
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.chdir(self.root), contextlib.redirect_stdout(out), \
+             contextlib.redirect_stderr(err):
+            code = assist.main(["request.json"])
+        self.assertEqual((code, err.getvalue()), (0, ""))
+        self.assertEqual(json.loads(out.getvalue())["status"], "clear-within-scope")
+
+    def test_standalone_advisory_validation_retains_its_existing_scope(self):
+        # Validate spelling/schema only, with routing and all I/O unavailable.
+        request = self.advisory_request()
+        policy = json.loads(Path(request["policy"]).read_text(encoding="utf-8"))
+        spec = json.loads(Path(request["spec"]).read_text(encoding="utf-8"))
+        spec["executables"]["codex"] = r"\\example.invalid\share\agent.exe"
+        with patch.object(core, "sys", SimpleNamespace(platform="win32")), \
+             patch.object(orchestrator, "Path", PureWindowsPath), \
+             patch.object(gate, "_read", side_effect=AssertionError("Input I/O")), \
+             patch.object(router, "route", side_effect=AssertionError("Routing started")):
+            self.assertEqual(orchestrator._validate(policy, spec)["tasks"][0]["context_bytes"], 0)
 
     def test_invalid_requests_rejected_before_opening_selected_files(self):
         original = self.reconcile()

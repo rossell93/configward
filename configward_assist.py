@@ -37,6 +37,7 @@ class AssistError(ValueError):
 def _path(value):
     if (not isinstance(value, str) or not value.strip() or len(value) > 4096
             or "\x00" in value or core.SECRET.search(value)
+            or core._explicit_windows_namespace(value)
             or not Path(value).is_absolute()):
         raise AssistError("Use explicit absolute local paths in the request.")
     return Path(value)
@@ -193,7 +194,7 @@ def _advisory(request):
     plan = gate._json(gate._read(_path(request["plan"]), workflow.MAX_BYTES))
     policy = gate._json(gate._read(_path(request["policy"]), MAX_REQUEST_BYTES))
     spec = gate._json(gate._read(_path(request["spec"]), MAX_REQUEST_BYTES))
-    report = orchestrator.preview(plan, policy, spec)
+    report = orchestrator.preview(plan, policy, spec, reject_windows_namespaces=True)
     status = "ready-for-review" if report["status"] == "ready-for-review" else "blocked"
     return _report("advisory", ["orchestrate"], "explicit-advisory-preview", status, report)
 
@@ -217,10 +218,14 @@ def assist(request):
 
 def main(argv=None, *, prog=None):
     parser = argparse.ArgumentParser(prog=prog, description=__doc__)
-    parser.add_argument("request", type=Path, help="Explicit local task request JSON")
+    parser.add_argument("request", help="Explicit local task request JSON")
     args = parser.parse_args(argv)
     try:
-        request = gate._json(gate._read(args.request, MAX_REQUEST_BYTES))
+        # Check the raw argument before Path normalizes its spelling or any read occurs.
+        # The request itself may still use a relative local path.
+        if core._explicit_windows_namespace(args.request):
+            raise AssistError("Use a conventional local request path, not a Windows network or device namespace.")
+        request = gate._json(gate._read(Path(args.request), MAX_REQUEST_BYTES))
         report = assist(request)
         workflow._write_json(report)
     except AssistError as exc:
