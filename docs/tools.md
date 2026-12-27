@@ -1,6 +1,6 @@
 # ConfigWard tool reference
 
-This checkout uses the experimental **0.5.1a5 alpha source** Python version. The [published 0.5.1a5 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a5) and earlier 0.5.x pre-releases include the unified tool set. This checkout may differ from the frozen package.
+This checkout uses the experimental **0.5.1a6 alpha source candidate** Python version. The [published 0.5.1a5 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a5) and earlier 0.5.x pre-releases include the unified tool set. This checkout may differ from the frozen package.
 The [installation guide](installation.md#versions-and-recorded-release-status)
 distinguishes it from the documented 0.4.0 PyPI release. The published 0.3.0
 package predates the unified launcher. Check the installed version and tool
@@ -31,7 +31,7 @@ guides grouped by task.
 | [dashboard](dashboard.md) | configward-dashboard | Static local HTML and JSON reports |
 | [benchmark](benchmark.md) | configward-benchmark | Labeled synthetic evaluation |
 
-From a reviewed 0.5.0, 0.5.1a1, 0.5.1a2, 0.5.1a3, 0.5.1a4 or 0.5.1a5 checkout and its matching installed CLI:
+From a reviewed 0.5.0, 0.5.1a1, 0.5.1a2, 0.5.1a3, 0.5.1a4, 0.5.1a5 or 0.5.1a6 source checkout and its matching installed CLI:
 
 ~~~sh
 configward --tools

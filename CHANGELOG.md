@@ -2,13 +2,23 @@
 
 ## Unreleased
 
-- Explain safe alternatives for unsupported Assist copy requests without reading the selected files or falling back to another tool.
+## 0.5.1a6 — alpha candidate
 
-- Expose the next supervised copy step in Assist for repair and migration previews without changing native reports, approval digests, or exit codes.
+Unpublished candidate. The verified 0.5.1a5 GitHub pre-release remains the published alpha; PyPI remains independently at 0.4.0.
 
-- Reuse the read-only migration destination observation in Heal without changing either approval or exclusive export contract.
+- Explain safe alternatives for unsupported Assist copy requests without reading the selected files or falling back to another tool (#202).
 
-- Report occupied or uncheckable migration destinations during read-only preview without changing approval digests, exclusive export, or verification.
+- Expose the next supervised copy step in Assist for repair and migration previews without changing native reports, approval digests, or exit codes (#201).
+
+- Reuse the read-only migration destination observation in Heal without changing either approval or exclusive export contract (#200).
+
+- Report occupied or uncheckable migration destinations during read-only preview without changing approval digests, exclusive export, or verification (#199).
+
+- Document a portable Windows PowerShell Assist quickstart with an explicitly encoded request and read-only examples (#203).
+- Reject explicit Windows UNC and device namespace paths in Assist before local advisory input I/O (#204).
+- Locate MCP server-specific findings on their corresponding source lines in the browser checker and VS Code extension (#205).
+- Align the public optional CLI installation guide with the published, digest-pinned 0.5.1a5 GitHub wheel (#206).
+- Report all matching decoded credential lines in the browser checker and VS Code extension while deduplicating raw and decoded matches and preserving physical line numbers across LF, CRLF and CR (#207).
 
 ## 0.5.1a5 — alpha (GitHub only)
 

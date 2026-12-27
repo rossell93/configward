@@ -104,7 +104,7 @@ See [full installation instructions](docs/installation.md) and
 
 | Component | Source version | Intended use |
 | --- | --- | --- |
-| [Core CLI](docs/tools.md) | 0.5.1a5 **alpha source** ([published 0.5.1a5](https://github.com/rossell93/configward/releases/tag/v0.5.1a5); main may differ) | Local configuration diagnosis, comparison and reviewed migration |
+| [Core CLI](docs/tools.md) | 0.5.1a6 **alpha source candidate** ([published 0.5.1a5](https://github.com/rossell93/configward/releases/tag/v0.5.1a5); main may differ) | Local configuration diagnosis, comparison and reviewed migration |
 | [Standalone Skill](docs/agent-integration.md) | 1.0.0 | A host-aware workflow for planning, tool selection and checking deliverables |
 | [Portable skill plugin](docs/plugin-distribution.md) | 0.2.0 | Distributable skill bundle, separate from the Python engine |
 | [Integrations](docs/README.md#integrations) | Independent | Optional VS Code, GitHub Actions and MCP routes |

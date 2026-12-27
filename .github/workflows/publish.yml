@@ -6,9 +6,9 @@ on:
         description: Existing verified GitHub release tag
         type: choice
         required: true
-        default: v0.5.0
+        default: v0.5.1a6
         options:
-          - v0.5.0
+          - v0.5.1a6
       publish:
         description: Upload to PyPI (unchecked builds and validates only)
         type: boolean
