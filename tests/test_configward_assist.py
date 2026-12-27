@@ -147,6 +147,54 @@ class AssistTests(unittest.TestCase):
         self.assertEqual(report["tools"], ["heal"])
         self.assertFalse(destination.exists())
 
+    def test_copy_next_step_handles_occupied_and_unknown_without_changing_native_result(self):
+        for goal in ("repair", "reconcile"):
+            with self.subTest(goal=goal):
+                if goal == "repair":
+                    self.reference.write_bytes(b'{"mcpServers":{"demo":{"command":"demo",},},}')
+                    destination = self.review / self.reference.name
+                    request = self.request("repair", file=str(self.reference), copy=str(destination))
+                    native = lambda: heal.preview(self.reference, destination)
+                else:
+                    self.reference.write_bytes(b'{"mcpServers":{"demo":{"command":"demo"}}}')
+                    destination = self.review / "config.toml"
+                    request = self.reconcile(copy=str(destination))
+                    native = lambda: migrate.preview(self.reference, self.target, destination)
+                before = self.reference.read_bytes(), self.target.read_bytes()
+                report = assist.assist(request)
+                self.assertEqual(report.get("next_step"), "review-candidate")
+                self.assertEqual(report["result"], native())
+                approval = report["result"]["approval_sha256"]
+                destination.write_bytes(b"existing private output")
+                report = assist.assist(request)
+                self.assertEqual(report.get("next_step"), "choose-new-path-or-verify-approved-copy")
+                self.assertEqual(report["status"], "ready-for-review")
+                self.assertEqual(report["result"], native())
+                self.assertEqual(report["result"]["approval_sha256"], approval)
+                self.assertEqual(destination.read_bytes(), b"existing private output")
+                destination.unlink()
+                with patch.object(heal, "_destination_check", return_value="unknown"):
+                    report = assist.assist(request)
+                self.assertEqual(report.get("next_step"), "check-destination-access")
+                self.assertEqual(report["result"]["approval_sha256"], approval)
+                self.assertEqual((self.reference.read_bytes(), self.target.read_bytes()), before)
+                self.assertFalse(destination.exists())
+
+    def test_copy_next_step_no_change_or_blocked_does_not_suggest_export(self):
+        self.reference.write_bytes(b'{"mcpServers":{"demo":{"command":"demo"}}}')
+        destination = self.review / self.reference.name
+        destination.write_bytes(b"existing")
+        request = self.request("repair", file=str(self.reference), copy=str(destination))
+        report = assist.assist(request)
+        self.assertEqual(report.get("next_step"), "no-copy-needed")
+        self.assertEqual(report["status"], "clear-within-scope")
+        self.assertIsNone(report["result"]["approval_sha256"])
+        self.reference.write_bytes(b'{"mcpServers":{"demo":{"command":,}}}')
+        report = assist.assist(request)
+        self.assertEqual(report.get("next_step"), "manual-review")
+        self.assertEqual(report["status"], "blocked")
+        self.assertEqual(destination.read_bytes(), b"existing")
+
     def test_non_json_repair_is_blocked_without_read(self):
         with patch.object(gate, "_read", side_effect=AssertionError("Input read")):
             report = assist.assist(self.request("repair", file=str(self.target),

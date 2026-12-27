@@ -91,6 +91,21 @@ def _report(goal, tools, reason, status, result=None):
             "reason": reason, "status": status, "result": result, "notice": NOTICE}
 
 
+def _copy_report(goal, tools, reason, status, result):
+    """Expose the next supervised step without changing the native report."""
+    report = _report(goal, tools, reason, status, result)
+    if status == "ready-for-review":
+        report["next_step"] = {
+            "not-present": "review-candidate",
+            "occupied": "choose-new-path-or-verify-approved-copy",
+        }.get(result.get("destination_check"), "check-destination-access")
+    elif status == "clear-within-scope":
+        report["next_step"] = "no-copy-needed"
+    else:
+        report["next_step"] = "manual-review"
+    return report
+
+
 def _inspection(path):
     kind = core._configuration_kind(path)
     if kind not in KINDS:
@@ -141,7 +156,7 @@ def _reconcile(request):
                                    _path(request["copy"]))
         status = ("ready-for-review" if report["status"] == "ready-for-review"
                   else "clear-within-scope" if report["status"] == "no-change" else "blocked")
-        return _report("reconcile", ["migrate"], "portable-copy-requested", status, report)
+        return _copy_report("reconcile", ["migrate"], "portable-copy-requested", status, report)
     import configward_compare as comparison
     ref = gate._read(_path(request["reference"]), core.LIMIT).decode("utf-8-sig")
     target = gate._read(_path(request["target"]), core.LIMIT).decode("utf-8-sig")
@@ -160,7 +175,7 @@ def _repair(request):
     report = heal.preview(path, _path(request["copy"]))
     status = {"ready-for-review": "ready-for-review",
               "no-repair-needed": "clear-within-scope", "blocked": "blocked"}[report["status"]]
-    return _report("repair", ["heal"], "supported-copy-repair-requested", status, report)
+    return _copy_report("repair", ["heal"], "supported-copy-repair-requested", status, report)
 
 
 def _advisory(request):

@@ -103,6 +103,15 @@ their origin.
 
 The report lists the selected tool(s), reason for selection, status
 and the native result(s). The wrapper does not approve any operation.
+
+Current source (after the published 0.5.1a5 alpha) adds `next_step`
+for completed supervised migration or repair previews. It distinguishes
+`review-candidate`, `choose-new-path-or-verify-approved-copy`,
+`check-destination-access`, `no-copy-needed` and `manual-review`.
+This is advice derived from the native report, not approval or a
+guarantee of export. An occupied path can still have a valid reviewed
+candidate; never overwrite it. The nested report, its approval digest
+and existing status/exit-code contracts stay unchanged.
 An invalid input or failed native tool does not silently select a
 different tool. Exit 0 means clear-within-scope or ready-for-review;
 1 means findings or blocked; 2 means incomplete or invalid input.
