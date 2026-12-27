@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 0.5.1a5 — alpha candidate (GitHub only)
+
+Prepared from the reviewed post-0.5.1a4 changes. Publication is pending exact
+candidate and main CI, package verification and the new GitHub release. The
+previous GitHub pre-release and PyPI 0.4.0 remain independently available.
+
+- Refresh the verified offline install guide and continuity handoff without changing historical assets (#192, #194).
+- Diagnose missing or unsupported MCP Python SDK versions with a same-interpreter command, without automatic installation or credential disclosure (#193).
+- Preserve installer status on legacy console encodings, including paths the output encoding cannot represent; file contents, install location and integrity checks are unchanged (#195).
+- Prepare reviewed migration copies from fresh Codex TOML files without an existing MCP table, retaining unrelated settings, exact approval binding, and strict standalone comparison and credential checks (#196).
+
 ## 0.5.1a4 — alpha (GitHub only)
 
 Published and verified on 2026-12-27 from exact revision
