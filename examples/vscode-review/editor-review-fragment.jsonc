@@ -1,0 +1,14 @@
+{
+  // Synthetic review only. Never activate or launch these definitions.
+  "servers": {
+    "local": {
+      "type": "stdio",
+      "command": "demo-server",
+      "args": ["--example"],
+    },
+    "remote": {
+      "type": "http",
+      "url": "https://example.invalid/mcp",
+    },
+  },
+}
