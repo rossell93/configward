@@ -6,10 +6,11 @@ command now detects this drift. The migration command additionally
 prepares a separate, verified Codex TOML candidate from an explicit
 Claude JSON reference.
 
-Use the verified [0.5.0 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.0)
-wheel or a reviewed 0.5.0 checkout; this command is not in the PyPI 0.4.0
-package. Select existing trusted local files and a separate existing review
-directory. When your specific goal is a migration preview, run `preview`
+Use the verified [0.5.1a5 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a5)
+wheel or a reviewed checkout matching the documented features. The original
+0.5.0 pre-release supports reviewed migration, but not fresh targets without an
+MCP mapping. This command is not in the PyPI 0.4.0 package. Select existing
+trusted local files and a separate existing review directory. When your specific goal is a migration preview, run `preview`
 directly: it already compares the selected entries and validates the proposed
 candidate. A [local synthetic usability pilot](../bench/core-ux-01/README.md)
 observed identical preview results with one invocation rather than scan,
