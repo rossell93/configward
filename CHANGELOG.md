@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Exclude discovered Windows reparse-point directories in legacy and coverage-aware Scanner/Doctor/Risk discovery, and reject explicitly selected linked or reparse-point roots before resolution. Preserve report schemas and the trusted-directory boundary.
+
 ## 0.5.1a6 — alpha (GitHub only)
 
 Published and verified on 2026-12-27 from exact revision

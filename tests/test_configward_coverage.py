@@ -3,14 +3,17 @@ import contextlib
 import io
 import json
 import os
+import stat
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import configward as core
+import configward_doctor as doctor
 import configward_risk as risk
 
 
@@ -179,7 +182,7 @@ class CoverageTests(unittest.TestCase):
                 self.assertNotIn(str(path), result.stderr)
 
     def test_root_resolution_oserror_is_redacted_in_legacy_scanner(self):
-        path = self.root / "mcp.json"
+        path = self.write("mcp.json", "{}")
         output, error = io.StringIO(), io.StringIO()
         with patch.object(Path, "resolve", side_effect=OSError("private synthetic detail")):
             with contextlib.redirect_stdout(output), contextlib.redirect_stderr(error):
@@ -230,6 +233,86 @@ class CoverageTests(unittest.TestCase):
             self.assertEqual(report["incomplete"], [{"path": "linked", "reason": "linked_directory"}])
             self.assertEqual(report["findings"], [])
             self.assertFalse(risk.review(self.root)["coverage_complete"])
+
+    def test_reparse_directory_is_omitted_in_every_discovery_mode(self):
+        self.write("AGENTS.md", "synthetic instructions")
+        self.write("normal/mcp.json", '{"mcpServers":{"demo":{"command":"demo-server"}}}')
+        self.write("junction/mcp.json", "synthetic invalid JSON")
+        junction = self.root / "junction"
+        real_lstat = Path.lstat
+        reparse = 0x400
+
+        def lstat(path, *args, **kwargs):
+            info = real_lstat(path, *args, **kwargs)
+            if path == junction:
+                # A local directory fixture stands in for Windows junction
+                # metadata. It is not a real link or network location.
+                return SimpleNamespace(st_mode=info.st_mode,
+                                       st_file_attributes=reparse)
+            return info
+
+        with patch.object(stat, "FILE_ATTRIBUTE_REPARSE_POINT", reparse, create=True), patch.object(
+                Path, "lstat", new=lstat):
+            code, raw = self.cli(str(self.root), "--strict", "--json")
+            self.assertEqual(code, 0)
+            self.assertEqual(json.loads(raw), {
+                "version": core.__version__, "files_checked": 2, "findings": [],
+            })
+            legacy = doctor.diagnose(self.root)
+            self.assertEqual(legacy["files_checked"], 2)
+            self.assertEqual(legacy["diagnostics"], [])
+            self.assertNotIn("coverage_complete", legacy)
+
+            expected = [{"path": "junction", "reason": "linked_directory"}]
+            code, covered = self.covered()
+            self.assertEqual(code, 2)
+            self.assertFalse(covered["coverage_complete"])
+            self.assertEqual(covered["coverage"], {"files_checked": 2, "files_read": 2})
+            self.assertEqual(covered["findings"], [])
+            self.assertEqual(covered["incomplete"], expected)
+            diagnosed = doctor.diagnose(self.root, require_coverage=True)
+            self.assertFalse(diagnosed["coverage_complete"])
+            self.assertEqual(diagnosed["coverage"], covered["coverage"])
+            self.assertEqual(diagnosed["diagnostics"], [])
+            self.assertEqual(diagnosed["incomplete"], expected)
+            reviewed = risk.review(self.root)
+            self.assertFalse(reviewed["coverage_complete"])
+            self.assertEqual(reviewed["coverage"]["files_checked"], 2)
+            self.assertEqual(reviewed["incomplete"], expected)
+
+    def test_explicit_reparse_root_rejected_before_resolution_or_reads(self):
+        directory = self.write("junction-root/mcp.json", "{}").parent
+        file_path = self.write("mcp.json", "{}")
+        real_lstat = Path.lstat
+        reparse = 0x400
+
+        def lstat(path, *args, **kwargs):
+            info = real_lstat(path, *args, **kwargs)
+            if path in (directory, file_path):
+                return SimpleNamespace(st_mode=info.st_mode,
+                                       st_file_attributes=reparse)
+            return info
+
+        checks = (
+            core.audit,
+            core._audit_with_coverage,
+            doctor.diagnose,
+            lambda path: doctor.diagnose(path, require_coverage=True),
+            risk.review,
+        )
+        with patch.object(stat, "FILE_ATTRIBUTE_REPARSE_POINT", reparse, create=True), patch.object(
+                Path, "lstat", new=lstat), patch.object(
+                Path, "resolve", side_effect=AssertionError("Root resolution attempted")) as resolve, patch.object(
+                core, "_walk_files") as walk, patch.object(core, "_read_snapshot") as read:
+            for path in (directory, file_path):
+                for check in checks:
+                    with self.subTest(path=path.name, check=check.__name__):
+                        with self.assertRaises(ValueError) as error:
+                            check(path)
+                        self.assertNotIn(str(path), str(error.exception))
+            resolve.assert_not_called()
+            walk.assert_not_called()
+            read.assert_not_called()
 
     def test_directory_walk_error_visible_without_absolute_path(self):
         self.write("AGENTS.md", "synthetic instructions")
