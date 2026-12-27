@@ -26,7 +26,7 @@ endpoints. A clean report does not prove security or full client compatibility.
 | Review a Copilot MCP migration before changing clients | [Browser boundary review](https://rossell93.github.io/configward/#copilot-preflight) and [manual preflight guide](docs/copilot-migration-preflight.md); no conversion or runtime approval. |
 | Review public fixed-remote plugin authentication settings | [Local preflight](https://rossell93.github.io/configward/#public-plugin-preflight) and [scope guide](docs/public-plugin-preflight.md); no endpoint connection or submission approval. |
 | Install the published CLI | [PyPI release history](https://pypi.org/project/rossellforge-configward/#history); choose a listed version in a dedicated environment. |
-| Try the published 0.5.1a5 alpha | [Install the verified GitHub pre-release wheel](docs/installation.md#install-the-051a5-github-pre-release), or use a reviewed source checkout. |
+| Try a verified GitHub pre-release | [GitHub pre-releases](https://github.com/rossell93/configward/releases) and the [verified installation guide](https://github.com/rossell93/configward/blob/main/docs/installation.md#versions-and-recorded-release-status), or use a reviewed source checkout. |
 | Add project-local guidance to a coding agent | [Standalone Skill](docs/agent-integration.md), separate from the CLI. |
 
 ## Live demonstration: find, review, recheck
@@ -61,8 +61,8 @@ reviewed **development checkout**, use Doctor:
 python configward.py --tool doctor examples/portable --strict --require-coverage
 ```
 
-This is read-only. The published GitHub 0.5.1a4 and 0.5.1a5 wheels support the opt-in
-Doctor coverage flag; the older 0.5.1a3 wheel requires separate Doctor and
+This is read-only. Opt-in Doctor coverage was introduced in the GitHub
+0.5.1a4 pre-release; the earlier 0.5.1a3 wheel requires separate Doctor and
 scanner runs if both explanations and coverage are required. See the
 [installed first-run comparison](bench/core-ux-01/README.md#installed-first-run-doctor-coverage).
 
@@ -72,15 +72,17 @@ project. Unsupported filenames are ignored; see the
 
 ## Install the optional CLI
 
-**Try 0.5.1a5:** download the [GitHub pre-release wheel](https://github.com/rossell93/configward/releases/tag/v0.5.1a5)
-and follow the [verified offline installation steps](docs/installation.md#install-the-051a5-github-pre-release).
+**Try a verified GitHub pre-release:** choose a listed release in
+[GitHub Releases](https://github.com/rossell93/configward/releases) and follow the
+[current verified installation guide](https://github.com/rossell93/configward/blob/main/docs/installation.md#versions-and-recorded-release-status)
+for that exact tag and wheel digest.
 No source checkout or package index is required for the Core CLI.
 
 For PyPI, check the [release history](https://pypi.org/project/rossellforge-configward/#history)
 and install an explicitly listed version into a dedicated environment. The
 recorded 0.4.0 PyPI release does not provide the newer commands. A GitHub
 pre-release is not a PyPI publication, and current main may contain unreleased
-changes. See [version-specific installation instructions](docs/installation.md#install-a-published-package).
+changes. See [version-specific installation instructions](https://github.com/rossell93/configward/blob/main/docs/installation.md#install-a-published-package).
 
 To use the installed entry points from a reviewed source checkout, create a separate environment:
 
@@ -97,21 +99,21 @@ The installer prints the **actual launcher path**; it does not put
 | Windows PowerShell | `& .\.venv\Scripts\configward.exe examples/portable --strict --require-coverage` |
 
 Choose a fresh destination with `--dest` if `.venv` already exists.
-See [full installation instructions](docs/installation.md) and
+See [full installation instructions](https://github.com/rossell93/configward/blob/main/docs/installation.md) and
 [portable conversion examples](examples/README.md).
 
 ## Choose the component you need
 
 | Component | Source version | Intended use |
 | --- | --- | --- |
-| [Core CLI](docs/tools.md) | 0.5.1a6 **alpha source candidate** ([published 0.5.1a5](https://github.com/rossell93/configward/releases/tag/v0.5.1a5); main may differ) | Local configuration diagnosis, comparison and reviewed migration |
+| [Core CLI](docs/tools.md) | 0.5.1a6 **alpha source** ([GitHub release history](https://github.com/rossell93/configward/releases); check exact revision) | Local configuration diagnosis, comparison and reviewed migration |
 | [Standalone Skill](docs/agent-integration.md) | 1.0.0 | A host-aware workflow for planning, tool selection and checking deliverables |
 | [Portable skill plugin](docs/plugin-distribution.md) | 0.2.0 | Distributable skill bundle, separate from the Python engine |
 | [Integrations](docs/README.md#integrations) | Independent | Optional VS Code, GitHub Actions and MCP routes |
 
 **These versions are independent.** The version prepared in this repository
 may differ from the installed PyPI package. Review the
-[recorded release status](docs/installation.md#versions-and-recorded-release-status)
+[recorded release status](https://github.com/rossell93/configward/blob/main/docs/installation.md#versions-and-recorded-release-status)
 and check `configward --version` before assuming a command is installed.
 The private plugin is not a public directory listing.
 

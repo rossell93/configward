@@ -2,9 +2,11 @@
 
 ## Unreleased
 
-## 0.5.1a6 — alpha candidate
+## 0.5.1a6 — alpha (GitHub only)
 
-Unpublished candidate. The verified 0.5.1a5 GitHub pre-release remains the published alpha; PyPI remains independently at 0.4.0.
+Published and verified on 2026-12-27 from exact revision
+`5b297890ec72dff94d5faebfdee30486d942da4c`. See the [GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a6)
+and its exact [main CI artifact](https://github.com/rossell93/configward/actions/runs/52129276661/artifacts/17984300413). All 15 Tests jobs and the separate security contract passed before and after the merge; the [tag Tests run](https://github.com/rossell93/configward/actions/runs/52132698367) also passed. PyPI 0.4.0 remains independently available.
 
 - Explain safe alternatives for unsupported Assist copy requests without reading the selected files or falling back to another tool (#202).
 

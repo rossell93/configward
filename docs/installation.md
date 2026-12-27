@@ -1,6 +1,6 @@
 # Install the ConfigWard CLI
 
-Use a dedicated Python environment on Windows, macOS or Linux. Start with Python 3.11 or newer and support for `venv` and `ensurepip`. The [published GitHub wheel](#install-the-051a5-github-pre-release) needs no source checkout. The source installer requires a checkout or unpacked source distribution containing `scripts/install.py`.
+Use a dedicated Python environment on Windows, macOS or Linux. Start with Python 3.11 or newer and support for `venv` and `ensurepip`. The [published GitHub wheel](#install-the-051a6-github-pre-release) needs no source checkout. The source installer requires a checkout or unpacked source distribution containing `scripts/install.py`.
 
 The CLI is optional for the standalone [ConfigWard skill](agent-integration.md).
 Installing the skill or the [skills-only plugin](plugin-distribution.md) does
@@ -8,7 +8,11 @@ not install the Python package.
 
 ## Versions and recorded release status
 
-This checkout uses **0.5.1a6 (unpublished alpha source candidate)**. The verified [0.5.1a5 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a5) was published on 2026-12-27 from exact revision `790cbf55abd87f3d1cbaf7ab532f7bd88151c852`. Its three release assets match the successful [main CI artifact](https://github.com/rossell93/configward/actions/runs/52078760481/artifacts/17964085279); the [Secure auth preview](https://github.com/rossell93/configward/actions/runs/52078760496) passed. This is GitHub-only, separately from PyPI. A source version alone does not identify a frozen artifact; verify the exact tag and digest before installing.
+This checkout uses **0.5.1a6 (alpha source)**. The verified [0.5.1a6 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a6) was published on 2026-12-27 from exact revision `5b297890ec72dff94d5faebfdee30486d942da4c`. Its three release assets match the successful [main CI artifact](https://github.com/rossell93/configward/actions/runs/52129276661/artifacts/17984300413); the [Secure auth preview](https://github.com/rossell93/configward/actions/runs/52129276658) and [tag Tests run](https://github.com/rossell93/configward/actions/runs/52132698367) passed. This is GitHub-only, separately from PyPI. A source version alone does not identify a frozen artifact; verify the exact tag and digest before installing.
+
+**Recommended GitHub pre-release: 0.5.1a6.** [Install and verify the exact wheel](#install-the-051a6-github-pre-release).
+
+The earlier [0.5.1a5 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a5) was published on 2026-12-27 from exact revision `790cbf55abd87f3d1cbaf7ab532f7bd88151c852`. Its three release assets match the successful [main CI artifact](https://github.com/rossell93/configward/actions/runs/52078760481/artifacts/17964085279); the [Secure auth preview](https://github.com/rossell93/configward/actions/runs/52078760496) passed. This is GitHub-only, separately from PyPI. A source version alone does not identify a frozen artifact; verify the exact tag and digest before installing.
 
 The earlier [0.5.1a4 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a4) was published on 2026-12-27 from exact revision `ee0dc65cfa304b47b5f54cd470868c8aabe55bd7`. Its three release assets match the successful [main CI artifact](https://github.com/rossell93/configward/actions/runs/52058568430/artifacts/17954668901); the [Secure auth preview](https://github.com/rossell93/configward/actions/runs/52058568492) passed. This is GitHub-only, separately from PyPI. A source version alone does not identify a frozen artifact; verify the exact tag and digest before installing.
 
@@ -71,8 +75,8 @@ configward .
 
 An unpinned command selects the version available at installation time, not
 the development checkout or GitHub-only alpha. Check the actual PyPI listing
-independently. To try the verified 0.5.1a5 alpha use the
-[GitHub pre-release wheel](#install-the-051a5-github-pre-release). To pin the
+independently. To try the verified 0.5.1a6 alpha use the
+[GitHub pre-release wheel](#install-the-051a6-github-pre-release). To pin the
 recorded 0.4.0 PyPI release explicitly:
 
 ~~~sh
@@ -85,6 +89,86 @@ Check `configward --version` and `configward --tools` before using examples:
 the prepared compare, migrate, orchestrate and assist commands are not in 0.4.0.
 The project remains experimental. Maintainers should use the separate
 [publishing guide](../PUBLISHING.md) for release instructions.
+
+## Install the 0.5.1a6 GitHub pre-release
+
+Download `rossellforge_configward-0.5.1a6-py3-none-any.whl` from the official
+[v0.5.1a6 pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a6) into a **new, empty working directory**.
+This is the published alpha artifact, not the current development checkout.
+Compare the downloaded file with the release’s `SHA256SUMS.txt` and the
+recorded wheel SHA-256:
+
+~~~text
+691fbeeb3f67d90361591ee99fa94cc747f680d7ee7811390d95a3040c4dab41
+~~~
+
+Verify the downloaded wheel against this digest before installing; stop on
+a mismatch. This checks expected bytes, not a signature or authorship. The
+Core CLI can install from that local wheel using bundled pip without a package
+index. Optional integrations require additional reviewed dependencies and are
+not installed with `--no-deps`.
+
+### macOS or Linux
+
+In that directory, using a supported Python interpreter:
+
+~~~sh
+python3 -c 'import hashlib,pathlib,sys; p=pathlib.Path("rossellforge_configward-0.5.1a6-py3-none-any.whl"); sys.exit(0 if hashlib.sha256(p.read_bytes()).hexdigest()=="691fbeeb3f67d90361591ee99fa94cc747f680d7ee7811390d95a3040c4dab41" else "Wheel digest mismatch")' && \
+python3 -m venv .venv && \
+./.venv/bin/python -m pip install --no-index --no-deps --no-cache-dir ./rossellforge_configward-0.5.1a6-py3-none-any.whl
+~~~
+
+Only proceed if installation succeeded:
+
+~~~sh
+./.venv/bin/configward --version
+./.venv/bin/configward --tools
+mkdir synthetic
+printf '%s\n' '{"mcpServers":{"demo":{"command":"demo-server","args":["--stdio"]}}}' > synthetic/.mcp.json
+./.venv/bin/configward synthetic --require-coverage --json
+./.venv/bin/configward-doctor synthetic --require-coverage --json
+~~~
+
+### Windows PowerShell
+
+Use Python 3.12 as an example. This block stops if verification or setup
+fails; it creates a dedicated environment without changing execution policy.
+
+~~~powershell
+& {
+    $wheel = ".\rossellforge_configward-0.5.1a6-py3-none-any.whl"
+    if ((Get-FileHash -ErrorAction Stop -Algorithm SHA256 $wheel).Hash -ne "691fbeeb3f67d90361591ee99fa94cc747f680d7ee7811390d95a3040c4dab41") {
+        throw "Wheel digest mismatch"
+    }
+    py -3.12 -m venv .venv
+    if ($LASTEXITCODE -ne 0) { throw "Environment creation failed" }
+    & .\.venv\Scripts\python.exe -m pip install --no-index --no-deps --no-cache-dir $wheel
+    if ($LASTEXITCODE -ne 0) { throw "Installation failed" }
+}
+~~~
+
+Only proceed if installation succeeded:
+
+~~~powershell
+& .\.venv\Scripts\configward.exe --version
+& .\.venv\Scripts\configward.exe --tools
+New-Item -ItemType Directory -Path synthetic
+'{"mcpServers":{"demo":{"command":"demo-server","args":["--stdio"]}}}' | Set-Content -Encoding utf8 synthetic\.mcp.json
+& .\.venv\Scripts\configward.exe synthetic --require-coverage --json
+& .\.venv\Scripts\configward-doctor.exe synthetic --require-coverage --json
+~~~
+
+Expect version `0.5.1a6`, the fifteen unified tools, and a synthetic scan with
+one file checked/read, complete coverage and no findings. Doctor reports the
+same complete read coverage while explaining diagnostics in one pass. The placeholder
+server is not launched. The exact published wheel was installed offline in a fresh
+Linux environment; its fifteen help commands and the matching portable fixture
+(2 files checked/read, no findings, and no Doctor diagnostics) passed. The
+[CI package job](https://github.com/rossell93/configward/actions/runs/52129276661/job/161192036156)
+also verified installed synthetic workflows and Scanner coverage. Windows/macOS
+instructions use native paths; no separate manual install observation is claimed there.
+Keep existing working environments intact; choose a different directory
+for subsequent releases.
 
 ## Install the 0.5.1a5 GitHub pre-release
 

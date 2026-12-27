@@ -6,7 +6,7 @@ command now detects this drift. The migration command additionally
 prepares a separate, verified Codex TOML candidate from an explicit
 Claude JSON reference.
 
-Use the verified [0.5.1a5 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a5)
+Use the verified [0.5.1a6 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a6)
 wheel or a reviewed checkout matching the documented features. The original
 0.5.0 pre-release supports reviewed migration, but not fresh targets without an
 MCP mapping. This command is not in the PyPI 0.4.0 package. Select existing
@@ -34,7 +34,7 @@ contains the actual configuration; keep it private.
 The command reuses the strict portable converter and comparator. It only
 adds missing servers or replaces differing portable entries, and leaves
 matching entries and target-only servers untouched. The source's unrelated
-top-level settings are intentionally not migrated. In the published 0.5.1a5 alpha
+top-level settings are intentionally not migrated. Since the published 0.5.1a5 alpha
 (not in the earlier published wheels), the target may be a
 fresh Codex TOML file without MCP settings; migration adds the missing mapping
 only in the reviewed copy. An existing mapping must be valid; competing client maps
@@ -63,7 +63,7 @@ recomputes those values, stages the exact bytes, verifies them and
 publishes only a new file without overwriting an existing destination.
 Verify recomputes the original approval and checks the published bytes.
 
-In current source (after the published 0.5.1a5 alpha), preview also reports
+The published 0.5.1a6 alpha preview also reports
 `destination_check`: `not-present`, `occupied` (including a directory or
 dangling symlink), or `unknown` when metadata cannot be checked.
 This read-only observation is not part of the approval digest and is

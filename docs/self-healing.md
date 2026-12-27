@@ -50,7 +50,7 @@ The possible preview statuses are:
   repair is proposed.
 - blocked: a safe candidate cannot be proposed under these rules.
 
-Current source (after the published 0.5.1a5 alpha) also reports
+The published 0.5.1a6 alpha also reports
 `destination_check`: `not-present`, `occupied` (including a directory or
 dangling symlink), or `unknown` when metadata cannot be checked.
 This point-in-time observation is read-only and outside the approval
