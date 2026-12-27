@@ -12,10 +12,11 @@ from urllib.parse import urlsplit
 
 from configward import (
     LIMIT, SECRET, _contains_decoded_secret, _explicit_windows_namespace,
-    _linked_or_reparse, _parse_strict_json,
+    _linked_or_reparse, _normalize_jsonc, _parse_strict_json,
 )
 
 FORMATS = ("claude", "codex")
+SOURCE_FORMATS = (*FORMATS, "vscode")
 SERVER_NAME = re.compile(r"[A-Za-z0-9_-]+", re.ASCII)
 
 
@@ -69,9 +70,22 @@ def _load(content, source, mcp_only):
     if SECRET.search(content):
         raise ConversionError("Possible embedded credential; remove it before converting.")
     try:
-        config = _parse_strict_json(content) if source == "claude" else tomllib.loads(content)
+        if source == "vscode":
+            config = _parse_strict_json(_normalize_jsonc(content))
+        else:
+            config = _parse_strict_json(content) if source == "claude" else tomllib.loads(content)
     except (ValueError, RecursionError):
         raise ConversionError("Invalid, ambiguous, or excessively nested source configuration.") from None
+    if source == "vscode":
+        if _contains_decoded_secret(config):
+            raise ConversionError("Possible embedded credential; remove it before converting.")
+        if not isinstance(config, dict) or not isinstance(config.get("servers"), dict):
+            raise ConversionError("Expected the VS Code editor MCP server mapping.")
+        # Editor inputs and policies can affect server behavior. Never
+        # discard any extra root field, even when --mcp-only was supplied.
+        if set(config) != {"servers"}:
+            raise ConversionError("VS Code review fragments must contain only servers; other settings require manual review.")
+        return config["servers"]
     root_key = "mcpServers" if source == "claude" else "mcp_servers"
     other_key = "mcp_servers" if source == "claude" else "mcpServers"
     if not isinstance(config, dict) or root_key not in config or not isinstance(config[root_key], dict):
@@ -98,7 +112,11 @@ def _portable_entry(name, entry, source):
         raise ConversionError("Each portable server must have exactly one command or URL.")
     kind = "stdio" if has_command else "http"
     allowed = {"command", "args", "env"} if has_command else {"url"}
-    if source == "claude":
+    if source == "vscode":
+        allowed = {"type", "command", "args"} if has_command else {"type", "url"}
+        if entry.get("type") != kind:
+            raise ConversionError("Unsupported or mismatched VS Code transport; stdio and HTTP must be explicit.")
+    elif source == "claude":
         allowed.add("type")
         if not has_command:
             allowed.add("headers")
@@ -128,7 +146,10 @@ def _portable_entry(name, entry, source):
 
 def convert_config(content, source, target, *, mcp_only=False):
     """Return a new config fragment; reject unsupported entries instead of dropping them."""
-    if source not in FORMATS or target not in FORMATS or source == target:
+    if source == "vscode":
+        if target not in FORMATS:
+            raise ConversionError("Choose claude or codex as the output format for VS Code review fragments.")
+    elif source not in FORMATS or target not in FORMATS or source == target:
         raise ConversionError("Choose different source and target formats: claude and codex.")
     servers = _load(content, source, mcp_only)
     portable = {name: _portable_entry(name, entry, source)
@@ -222,10 +243,10 @@ def _output_parent(target, *, expected=None):
 
 def main(argv=None, *, prog=None):
     parser = argparse.ArgumentParser(prog=prog, description=__doc__)
-    parser.add_argument("--from", dest="source", choices=FORMATS, required=True)
+    parser.add_argument("--from", dest="source", choices=SOURCE_FORMATS, required=True)
     parser.add_argument("--to", dest="target", choices=FORMATS, required=True)
     parser.add_argument("--mcp-only", action="store_true",
-                        help="Explicitly omit unrelated top-level settings.")
+                        help="Explicitly omit unrelated top-level settings (Claude/Codex sources only).")
     parser.add_argument("--output", metavar="NEW_FILE",
                         help="Create a new UTF-8 review fragment; never overwrite (default: stdout).")
     parser.add_argument("input", type=Path, help="Local UTF-8 configuration file")

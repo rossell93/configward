@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Accept explicit VS Code editor JSONC as a source-only mode for conservative Claude/Codex review fragments, requiring a server-only root and explicit supported transports. Refuse editor settings and credential patterns instead of stripping them, preserve the original converter output and exclusive new-file contract, and do not claim native Copilot migration.
+
 - Accept an explicit `input_kind` for Assist's read-only review goal, selecting one custom-named configuration fragment with the same guarded parser selection as Scanner, Doctor and Risk. Preserve the existing request/report defaults and separate repair/migration copy scope.
 
 - Locate recognized decoded credential markers in valid JSON and JSONC string values and keys on their physical source lines, including when other lines already have raw findings. Deduplicate raw and decoded findings per line, retain raw ordering and redaction, and preserve the existing TOML aggregate and conversion/comparison screening policies.

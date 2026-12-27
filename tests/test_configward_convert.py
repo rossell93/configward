@@ -15,6 +15,7 @@ from configward import LIMIT
 
 import configward as core
 import configward_convert as converter
+import configward_compare as comparison
 import configward_heal as heal
 
 from configward_convert import ConversionError, convert_config, main
@@ -35,6 +36,149 @@ class ConverterTests(unittest.TestCase):
         self.assertEqual(tomllib.loads(converted)["mcp_servers"]["local-demo"]["args"],
                          source["mcpServers"]["local-demo"]["args"])
         self.assertEqual(json.loads(convert_config(converted, "codex", "claude")), source)
+
+    def test_vscode_source_supports_portable_jsonc_to_both_existing_outputs(self):
+        servers = {
+            "local-demo": {"type": "stdio", "command": "placeholder",
+                           "args": ["", "café", 'a"b', "C:\\demo\\path", "🚀"]},
+            "remote_demo": {"type": "http", "url": "https://example.invalid/mcp"},
+        }
+        raw = ('{/* synthetic editor fragment */\n"servers": {'
+               '"local-demo": ' + json.dumps(servers["local-demo"], ensure_ascii=False) + ',\n'
+               '"remote_demo": {"type":"http","url":"https://example.invalid/mcp",},\n},}')
+        expected_json = json.dumps({"mcpServers": servers}, ensure_ascii=False, indent=2) + "\n"
+        expected = {"claude": expected_json,
+                    "codex": convert_config(expected_json, "claude", "codex")}
+        for target in ("claude", "codex"):
+            with self.subTest(target=target):
+                result = convert_config(raw, "vscode", target)
+                self.assertEqual(result, expected[target])
+                self.assertEqual(comparison.compare(raw, result, "vscode", target)["status"], "match")
+                # The flag is redundant for a server-only fragment; it must
+                # never make a policy-bearing editor file accepted.
+                self.assertEqual(convert_config(raw, "vscode", target, mcp_only=True), result)
+
+    def test_vscode_source_empty_map_preserves_empty_destinations(self):
+        raw = '{"servers": {/* no servers */},}'
+        for target, expected in (("claude", '{"mcpServers": {}}'),
+                                 ("codex", "[mcp_servers]\n")):
+            with self.subTest(target=target):
+                result = convert_config(raw, "vscode", target)
+                self.assertEqual(json.loads(result) if target == "claude" else result,
+                                 json.loads(expected) if target == "claude" else expected)
+
+    def test_vscode_source_rejects_invalid_or_ambiguous_jsonc(self):
+        cases = (
+            '{"servers":{"demo":{"type":"stdio","command":"first","command":"second"}}}',
+            '{"servers":{},"servers":{}}',
+            '{"servers":{"demo":{"type":"stdio","command":NaN}}}',
+            '{"servers":{/* unterminated',
+            '{"servers":{,"demo":{}}}',
+        )
+        for raw in cases:
+            with self.subTest(raw=raw):
+                with self.assertRaisesRegex(ConversionError, "Invalid, ambiguous, or excessively nested source configuration"):
+                    convert_config(raw, "vscode", "claude")
+
+    def test_vscode_source_requires_exact_server_root_even_with_mcp_only(self):
+        for extra in (
+            {"inputs": []}, {"inputs": [{"id": "synthetic", "type": "promptString"}]},
+            {"sandbox": {}}, {"sandbox": {"network": {"allowedDomains": []}}},
+            {"unrelated": "synthetic-private"}, {"mcpServers": {}}, {"mcp_servers": {}},
+        ):
+            raw = json.dumps({"servers": {}, **extra})
+            for mcp_only in (False, True):
+                with self.subTest(keys=tuple(extra), mcp_only=mcp_only):
+                    with self.assertRaisesRegex(ConversionError, "VS Code review fragments must contain only servers") as error:
+                        convert_config(raw, "vscode", "codex", mcp_only=mcp_only)
+                    self.assertNotIn("synthetic-private", str(error.exception))
+        for raw in ('{}', '{"mcpServers":{}}', '{"servers":[]}', '[]'):
+            with self.subTest(raw=raw):
+                with self.assertRaisesRegex(ConversionError, "Expected the VS Code editor MCP server mapping"):
+                    convert_config(raw, "vscode", "claude", mcp_only=True)
+
+    def test_vscode_source_refuses_editor_fields_instead_of_stripping_them(self):
+        stdio = {"type": "stdio", "command": "placeholder"}
+        http = {"type": "http", "url": "https://example.invalid/mcp"}
+        cases = (
+            (stdio, {"env": {}}), (stdio, {"env": {"TOKEN": "synthetic-private"}}),
+            (http, {"headers": {}}), (http, {"headers": {"Authorization": "synthetic-private"}}),
+            (stdio, {"envFile": "synthetic-private"}), (stdio, {"cwd": "synthetic-private"}),
+            (stdio, {"sandboxEnabled": False}), (stdio, {"sandbox": {}}),
+            (stdio, {"dev": {}}), (stdio, {"tools": []}),
+            (http, {"oauth": {}}), (http, {"enabled": False}), (http, {"timeout": 1}),
+            (http, {"httpUrl": "https://example.invalid/mcp"}),
+        )
+        for entry, extra in cases:
+            raw = json.dumps({"servers": {"a-good": stdio, "z-bad": {**entry, **extra}}})
+            for target in ("claude", "codex"):
+                with self.subTest(field=next(iter(extra)), target=target):
+                    with self.assertRaisesRegex(ConversionError, "Client-specific options require manual migration") as error:
+                        convert_config(raw, "vscode", target, mcp_only=True)
+                    self.assertNotIn("synthetic-private", str(error.exception))
+
+    def test_vscode_source_requires_explicit_supported_transport_and_literal_values(self):
+        cases = (
+            ({"command": "placeholder"}, "VS Code transport"),
+            ({"url": "https://example.invalid/mcp"}, "VS Code transport"),
+            ({"type": "sse", "url": "https://example.invalid/mcp"}, "VS Code transport"),
+            ({"type": "http", "command": "placeholder"}, "VS Code transport"),
+            ({"type": "stdio", "command": "placeholder", "url": "https://example.invalid/mcp"}, "exactly one"),
+            ({"type": "stdio", "command": "placeholder", "args": [1]},
+             r"^Expected a nonempty string, or a string argument\.$"),
+            ({"type": "stdio", "command": "placeholder", "args": "ordinary"},
+             r"^Command arguments must be an array of strings\.$"),
+            ({"type": "stdio", "command": "placeholder", "args": ["$" + "{input:example}"]}, "Variable expansion"),
+            ({"type": "stdio", "command": "$" + "{command:example}"}, "Variable expansion"),
+            ({"type": "http", "url": "https://$" + "{env:EXAMPLE}/mcp"}, "Variable expansion"),
+            ({"type": "http", "url": "https://example.invalid/mcp?synthetic=example"}, "absolute HTTP"),
+            ({"type": "stdio", "command": "placeholder", "args": ["line\nbreak"]}, "Control characters"),
+        )
+        for entry, reason in cases:
+            with self.subTest(reason=reason):
+                with self.assertRaisesRegex(ConversionError, reason):
+                    convert_config(json.dumps({"servers": {"demo": entry}}), "vscode", "codex")
+
+    def test_vscode_source_redacts_raw_and_decoded_credential_markers(self):
+        marker = "ghp_" + "Z" * 30
+        escaped = r"\u0067" + marker[1:]
+        valid = '{"servers":{"demo":{"type":"stdio","command":"placeholder"}}}'
+        cases = (
+            '// ' + marker + '\n' + valid,
+            '{"servers":{"demo":{"type":"stdio","command":"placeholder","args":["' + escaped + '"]}}}',
+            '{"servers":{"' + escaped + '":{"type":"stdio","command":"placeholder"}}}',
+            '{"servers":{},"inputs":[{"id":"' + escaped + '"}]}',
+        )
+        for raw in cases:
+            with self.subTest(length=len(raw)):
+                with self.assertRaisesRegex(ConversionError, "Possible embedded credential") as error:
+                    convert_config(raw, "vscode", "claude", mcp_only=True)
+                self.assertNotIn(marker, str(error.exception))
+                self.assertNotIn(escaped, str(error.exception))
+        # Escape text in a comment is not a decoded string in the parsed map.
+        self.assertEqual(convert_config('// ' + escaped + '\n' + valid, "vscode", "claude"),
+                         convert_config(valid, "vscode", "claude"))
+
+    def test_converter_keeps_existing_targets_and_legacy_pair_error(self):
+        old_json = claude({"command": "placeholder", "args": [""]})
+        old_toml = '[mcp_servers.demo]\ncommand = "placeholder"\nargs = [""]\n'
+        self.assertEqual(convert_config(old_json, "claude", "codex"), old_toml)
+        expected = json.dumps({"mcpServers": {"demo": {"type": "stdio",
+                               "command": "placeholder", "args": [""]}}}, indent=2) + "\n"
+        self.assertEqual(convert_config(old_toml, "codex", "claude"), expected)
+        old_error = "Choose different source and target formats: claude and codex."
+        for source, target in (("claude", "claude"), ("codex", "codex"), ("unknown", "codex"),
+                               ("claude", "vscode"), ("codex", "vscode")):
+            with self.subTest(source=source, target=target):
+                with self.assertRaises(ConversionError) as error:
+                    convert_config("{}", source, target)
+                self.assertEqual(str(error.exception), old_error)
+        with self.assertRaisesRegex(ConversionError, "Choose claude or codex as the output format"):
+            convert_config('{"servers":{}}', "vscode", "vscode")
+        with patch.object(gate, "_read", side_effect=AssertionError("Invalid target read")), \
+             contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+            main(["--from", "vscode", "--to", "vscode", "unused"])
+        self.assertEqual(error.exception.code, 2)
 
     def test_codex_local_http(self):
         data = '[mcp_servers.demo]\nurl = "http://localhost:3000/mcp"\n'
@@ -271,6 +415,50 @@ class NewFileConverterTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(binary.buffer.getvalue(), expected)
         self.assertEqual(self.source.read_bytes(), original)
+
+    def test_vscode_source_cli_new_file_and_stdout(self):
+        raw = b'{// local editor fragment\n"servers":{"demo":{"type":"stdio","command":"placeholder",},},}'
+        self.source.write_bytes(raw)
+        expected = {
+            "codex": convert_config(claude({"command": "placeholder"}), "claude", "codex"),
+            "claude": convert_config('[mcp_servers.demo]\ncommand="placeholder"\n', "codex", "claude"),
+        }
+        for kind, suffix in (("codex", ".toml"), ("claude", ".json")):
+            with self.subTest(target=kind):
+                target = self.root / ("converted" + suffix)
+                code, stdout, stderr = self.cli(self.source, target, direction=("vscode", kind))
+                self.assertEqual((code, stdout), (0, ""))
+                self.assertIn("new UTF-8 review fragment", stderr)
+                self.assertEqual(target.read_bytes(), expected[kind].encode("utf-8"))
+                # The ordinary interface still returns the exact same bytes.
+                out, err = io.StringIO(), io.StringIO()
+                with patch.object(heal, "_publish_copy", side_effect=AssertionError("unexpected file output")), \
+                     contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                    code = main(["--from", "vscode", "--to", kind, str(self.source)])
+                self.assertEqual((code, out.getvalue()), (0, expected[kind]))
+                self.assertEqual(err.getvalue(), "ConfigWard: review commands, credentials and client permissions before using this fragment.\n")
+                # No existing output (including the input) can be replaced.
+                for occupied in (target, self.source):
+                    with patch.object(heal, "_publish_copy", side_effect=AssertionError("unexpected publication")):
+                        code, stdout, stderr = self.cli(self.source, occupied, direction=("vscode", kind))
+                    self.assertEqual((code, stdout), (2, ""))
+                    self.assertIn("already exists", stderr)
+                self.assertEqual(target.read_bytes(), expected[kind].encode("utf-8"))
+                self.assertEqual(self.source.read_bytes(), raw)
+
+    def test_vscode_source_refusal_never_publishes_partial_fragment(self):
+        raw = b'{"servers":{"a-good":{"type":"stdio","command":"placeholder"},' \
+              b'"z-bad":{"type":"stdio","command":"placeholder","sandbox":{}}}}'
+        self.source.write_bytes(raw)
+        for extra in ((), ("--mcp-only",)):
+            with self.subTest(extra=extra):
+                with patch.object(heal, "_publish_copy", side_effect=AssertionError("unexpected publication")):
+                    code, stdout, stderr = self.cli(self.source, self.target,
+                                                    direction=("vscode", "codex"), extra=extra)
+                self.assertEqual((code, stdout), (2, ""))
+                self.assertIn("Client-specific options", stderr)
+                self.assertFalse(self.target.exists())
+        self.assertEqual(self.source.read_bytes(), raw)
 
     def test_relative_new_filename_with_explicit_mcp_only(self):
         self.source.write_bytes(b'{"mcpServers":{"demo":{"command":"demo"}},"unrelated":"example"}')

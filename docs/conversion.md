@@ -1,7 +1,9 @@
 # Portable MCP configuration conversion
 
 The 0.3.0 converter supports a conservative subset of Claude Code
-project JSON and Codex TOML MCP entries in either direction. It does not
+project JSON and Codex TOML MCP entries in either direction. The reviewed
+development source also has an explicit, narrower VS Code editor JSONC
+source mode described below. It does not
 install or launch MCP servers, call APIs, modify the input file, merge into
 existing client settings, or verify connectivity.
 
@@ -55,12 +57,63 @@ approval-bound export procedures.
 The CLI reads only an explicitly selected regular, unlinked local file using
 the same bounded snapshot reader as the Compare command. Symbolic links,
 hard-linked inputs, nonregular files, oversized files and changed-file races
-are refused. This tightens earlier converter CLI behavior; the in-memory
-`convert_config` API and portable subset are unchanged. Review output manually before copying the MCP fragment into either
+are refused. This tightens earlier converter CLI behavior; the original
+Claude/Codex portable subset and output are unchanged. Review output manually before copying the MCP fragment into either
 client's configuration. A conversion error exits with code 2, emits no
 converted output, and does not print the source configuration.
 
-## Supported subset
+## Explicit VS Code editor source (development checkout)
+
+Convert one explicitly selected, server-only editor JSONC review fragment to
+the existing Claude JSON or Codex TOML output. This mode is not included in
+the published GitHub 0.5.1a6 or PyPI 0.4.0 packages, and the browser converter
+continues to support only the original two formats.
+
+For a **synthetic** input named `editor-review-fragment.jsonc`:
+
+~~~jsonc
+{
+  // Placeholder for shape review only; never executed.
+  "servers": {
+    "demo": {
+      "type": "stdio",
+      "command": "placeholder",
+      "args": [],
+    },
+  },
+}
+~~~
+
+~~~sh
+python configward_convert.py --from vscode --to claude editor-review-fragment.jsonc --output claude-editor-preview.json
+python configward_convert.py --from vscode --to codex editor-review-fragment.jsonc --output codex-editor-preview.toml
+~~~
+
+Comments and trailing commas are accepted, but duplicate keys, invalid JSONC
+and ambiguous maps are rejected. The root must contain **only** the
+`servers` mapping. Every entry requires an explicit `stdio` or `http`
+type matching its transport: command and optional string arguments for
+stdio, or a literal absolute HTTP(S) URL for HTTP. The existing portable
+text and URL checks still apply.
+
+No other root or entry fields are accepted, even when empty or when
+`--mcp-only` is supplied. This includes editor inputs, environment and
+header maps, working directories, environment files, sandbox rules,
+permissions/tool lists, OAuth and development options. The converter will
+not strip those settings; use independent client-specific review when they
+are present. Credential-pattern screening includes literal source text
+and parsed strings/keys. An unsupported entry makes the whole conversion
+fail with no converted stdout or new file.
+
+The output is a review fragment, not a native Copilot migration or
+certification that another client accepts the definition. VS Code's
+[configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+distinguishes editor and native portable files. See the
+[provider migration guidance](https://code.visualstudio.com/docs/agent-customization/migrate-customizations)
+for options that do not transfer. The conversion never edits the source,
+installs servers or activates settings. `--to vscode` remains unsupported.
+
+## Supported subset (original Claude/Codex formats)
 
 | Claude Code JSON | Codex TOML | Supported |
 | --- | --- | --- |

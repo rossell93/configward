@@ -33,7 +33,7 @@ The [portable MCP converter](conversion.md) supports a narrower subset of Claude
 
 ## Development changes (not yet in the 0.3.0 package)
 
-The CLI can also inspect one supported file directly. Editor-managed `.vscode/mcp.json` accepts JSONC comments and trailing commas in the development CLI and extension; native Copilot `.mcp.json`, `mcp-config.json`, and other JSON files remain strict. This does not imply the native Copilot harness reads editor-managed files directly. The browser checker has an explicit JSONC switch. Duplicate object keys remain errors, including in JSONC. The converter is unchanged and does not migrate JSONC. See the [VS Code JSON language documentation](https://code.visualstudio.com/docs/languages/json).
+The CLI can also inspect one supported file directly. Editor-managed `.vscode/mcp.json` accepts JSONC comments and trailing commas in the development CLI and extension; native Copilot `.mcp.json`, `mcp-config.json`, and other JSON files remain strict. This does not imply the native Copilot harness reads editor-managed files directly. The browser checker has an explicit JSONC switch. Duplicate object keys remain errors, including in JSONC. The published converter remains Claude/Codex only. The reviewed development CLI can explicitly accept a server-only VS Code editor JSONC source for conservative Claude or Codex review fragments; it rejects all extra editor settings rather than stripping them. See the [converter's development source mode](conversion.md#explicit-vs-code-editor-source-development-checkout) and [VS Code JSON language documentation](https://code.visualstudio.com/docs/languages/json). This is not a native Copilot migration.
 
 ## Synthetic examples
 

@@ -17,7 +17,7 @@ guides grouped by task.
 | --- | --- | --- |
 | [scan](#scanner-quick-start) | configward | Supported file syntax and shape checks |
 | [doctor](doctor.md) | configward-doctor | Guidance and review-only repair coordinates |
-| [convert](conversion.md) | configward-convert | Conservative Claude Code/Codex MCP conversion |
+| [convert](conversion.md) | configward-convert | Conservative MCP review fragments for Claude/Codex; explicit VS Code editor source in development |
 | [compare (0.5.0)](compare.md) | configward-compare | Read-only literal MCP comparison for Claude, Codex and VS Code |
 | [migrate (0.5.0)](migration.md) | configward-migrate | Approved verified portable Claude-to-Codex copy |
 | [risk](risk.md) | configward-risk | Heuristic static risk review |
@@ -192,7 +192,11 @@ The 0.4.0 source adds duplicate-key checks in the browser and extension,
 comments and trailing commas for editor-managed `.vscode/mcp.json`, and
 syntax line numbers in CLI JSON reports. Other JSON filenames remain strict.
 These changes are not in the older 0.3.0 Python package or 0.1.0 VSIX. The
-converter continues to require strict JSON. The converter command is available
+published converter continues to require strict Claude JSON or Codex TOML.
+The reviewed development CLI also accepts an explicit
+[server-only VS Code editor JSONC source](conversion.md#explicit-vs-code-editor-source-development-checkout)
+for Claude/Codex output; no other JSON input mode or browser converter changes.
+The converter command is available
 from 0.3.0; Doctor and Risk are available from 0.4.0. Extension and Python
 package versions are separate.
 
