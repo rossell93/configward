@@ -155,13 +155,21 @@ def _loopback(host):
 def _endpoint_codes(value):
     if not isinstance(value, str) or not value.strip():
         return ()
-    if VARIABLE.search(value):
-        return ("MCP_ENDPOINT_REVIEW",)
+    dynamic = bool(VARIABLE.search(value))
     try:
         parts = urlsplit(value)
         host = parts.hostname
         _ = parts.port
     except ValueError:
+        return ("MCP_ENDPOINT_REVIEW",)
+    if dynamic:
+        # A variable in the path/query/fragment must not hide literal URL
+        # userinfo. Do not infer credentials when the authority itself is
+        # dynamic, malformed or not a recognized absolute HTTP(S) URL.
+        if (parts.scheme in {"http", "https"} and host and not VARIABLE.search(parts.netloc)
+                and not any(char.isspace() or ord(char) < 32 or ord(char) == 127 for char in value)
+                and "\\" not in value and (parts.username is not None or parts.password is not None)):
+            return ("MCP_ENDPOINT_REVIEW", "MCP_URL_USERINFO")
         return ("MCP_ENDPOINT_REVIEW",)
     result = []
     if parts.username is not None or parts.password is not None:

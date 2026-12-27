@@ -69,6 +69,32 @@ class RiskTests(unittest.TestCase):
                 self.assertNotIn("example.invalid/demo", raw)
                 self.assertEqual(path.read_bytes(), before)
 
+    def test_dynamic_endpoint_suffix_does_not_hide_literal_userinfo(self):
+        cases = (
+            ("https://demo:synthetic-value@example.invalid/${ROUTE}", True),
+            ("https://demo:synthetic-value@example.invalid/mcp?route=%ROUTE%", True),
+            ("https://demo:synthetic-value@example.invalid/mcp#${FRAGMENT}", True),
+            ("https://${TOKEN}@example.invalid/mcp", False),
+            ("https://demo:${TOKEN}@${HOST}/mcp", False),
+            ("https://demo:synthetic-value@${HOST}/mcp", False),
+            ("https://example.invalid/${ROUTE}", False),
+            ("https://demo:synthetic-value@example.invalid:bad/${ROUTE}", False),
+        )
+        for url, expected in cases:
+            with self.subTest(case=url):
+                path = self.json_entry({"url": url})
+                original = path.read_bytes()
+                code, raw = self.cli([str(path), "--json"])
+                report = json.loads(raw)
+                self.assertTrue(report["coverage_complete"])
+                self.assertEqual(code, int(expected))
+                self.assertEqual([f["code"] for f in report["findings"]],
+                    ["MCP_ENDPOINT_REVIEW", "MCP_URL_USERINFO"] if expected
+                    else ["MCP_ENDPOINT_REVIEW"])
+                self.assertNotIn(url, raw)
+                self.assertNotIn("synthetic-value", raw)
+                self.assertEqual(path.read_bytes(), original)
+
     def test_jsonc_and_toml_and_optional_gemini(self):
         self.write(".vscode/mcp.json", '{// editor\n"servers":{"x":{"url":"http://example.invalid",},},}')
         self.write(".codex/config.toml", '[mcp_servers.demo]\ncommand = "npx"\nargs = ["demo"]')
