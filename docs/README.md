@@ -82,6 +82,12 @@ permission-equivalence check. Use synthetic
 examples, never real credentials. Their supported rules and formats are narrower
 than the Python tools; a clean result does not prove security or compatibility.
 
+When JSONC mode is selected for an editor-managed `servers` configuration,
+the browser checker and the source VS Code extension also check recognized
+sandbox option types, using the same redacted diagnostic code as Scanner.
+The extension applies this only to workspace `.vscode/mcp.json`. These
+shape checks never inspect referenced paths or certify sandbox enforcement.
+
 From a checkout, serve the existing site locally:
 
 ~~~sh
