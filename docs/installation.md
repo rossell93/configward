@@ -35,7 +35,7 @@ Open a terminal in the ConfigWard source directory. Choose the command for your 
 | Windows PowerShell | `py -3.12 scripts/install.py` | `& .\.venv\Scripts\configward.exe --tools` |
 | macOS or Linux | `python3 scripts/install.py` | `./.venv/bin/configward --tools` |
 
-The Windows example selects Python 3.12. If your supported interpreter is on `PATH` as `python`, use `python scripts/install.py` on any of the three platforms. Choose an existing parent directory that you can write to. The installer creates the environment at its final location and prints the executable's absolute path after verification. You can use it immediately without activating a shell environment.
+The Windows example selects Python 3.12. If your supported interpreter is on `PATH` as `python`, use `python scripts/install.py` on any of the three platforms. Choose an existing parent directory that you can write to. The installer creates the environment at its final location and prints the executable's absolute path after verification. You can use it immediately without activating a shell environment. On terminals that cannot represent a Unicode path, the installer displays escaped characters and a UTF-8 notice instead of reporting a successful installation as failed. Use a UTF-8 console to recover the literal launcher path; do not copy the escaped spelling as a shell command.
 
 To see the plan first or to choose a different destination, run the following commands. Quote paths that contain spaces.
 
