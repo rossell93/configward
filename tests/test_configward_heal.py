@@ -5,6 +5,8 @@ import hashlib
 import io
 import json
 import os
+import subprocess
+import sys
 from pathlib import Path
 import tempfile
 import unittest
@@ -200,6 +202,44 @@ class SelfHealingTests(unittest.TestCase):
                 heal.export(self.source, self.target, approval=digest)
         self.assertEqual(list(self.review.iterdir()), [self.target])
         self.assertEqual(self.target.read_bytes(), b"competing writer")
+
+    def test_cyclic_parent_is_redacted_across_repair_and_assist_cli(self):
+        link = self.source.parent / "synthetic-cycle"
+        try:
+            link.symlink_to(link.name, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Directory symlinks unavailable")
+        original = self.source.read_bytes()
+        source_root = Path(__file__).resolve().parents[1]
+        request = self.source.parent / "request.json"
+        for position in range(2):
+            paths = [self.source, self.target]
+            paths[position] = link / paths[position].name
+            for action in ("preview", "export", "verify", "assist"):
+                with self.subTest(position=position, action=action):
+                    if action == "assist":
+                        request.write_text(json.dumps({
+                            "format": "configward-assist-request-v1",
+                            "goal": "repair", "file": str(paths[0].absolute()),
+                            "copy": str(paths[1].absolute()),
+                        }), encoding="utf-8")
+                        args = ["configward.py", "--tool", "assist", str(request)]
+                        prefix = "ConfigWard assist:"
+                    else:
+                        args = ["configward_heal.py", action, *map(str, paths)]
+                        if action != "preview":
+                            args += ["--approve", "0" * 64]
+                        prefix = "Self-healing:"
+                    result = subprocess.run([sys.executable, "-S", *args],
+                                            cwd=source_root, capture_output=True,
+                                            text=True, check=False)
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn(prefix, result.stderr)
+                    self.assertNotIn("Traceback", result.stderr)
+                    self.assertNotIn(str(link), result.stderr)
+        self.assertEqual(self.source.read_bytes(), original)
+        self.assertFalse(self.target.exists())
 
     def test_refuse_dangling_symlink_destination(self):
         digest = self.preview()["approval_sha256"]

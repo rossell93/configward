@@ -81,6 +81,11 @@ coverage, real agent utility, or complete authorization auditing.
   The shared helper fails closed in both previews; valid BOM/CRLF/Unicode
   coordinates and exact candidate bytes remain equivalent. Heal still owns
   risk review, approval binding, byte invariants and new-copy publication.
+  Heal and Migrate also resolve the parent directories of selected copy
+  paths. On Python 3.12, an actual cyclic parent previously caused Heal's
+  preview/export/verify and Assist repair to emit a traceback containing the
+  path, unlike Migrate's redacted error. Heal now applies the same narrow
+  error boundary; no copy is created and ordinary approval rules remain.
 - **Convert vs Compare vs Migrate:** the first translates a portable subset,
   the second reports drift and incomplete coverage, and the third prepares a
   reviewed migration. Assess shared parsing helpers, but do not merge their
