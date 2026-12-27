@@ -15,6 +15,13 @@ test('valid MCP map and transport',()=>{
   assert.deepEqual(scan('/repo/.mcp.json','{"mcpServers":{"demo":{"command":"demo"}}}'),[]);
   assert.equal(scan('/repo/.mcp.json','{"mcpServers":{"demo":{"command":false}}}')[0].code,'TRANSPORT_VALUE');
 });
+test('server diagnostics point to their entry in the editor rather than the first line',()=>{
+  const raw=['{','"servers": {','// synthetic comment','"good":{"command":"demo"},',
+    '"bad":{"command":"demo","args":[42],"sandboxEnabled":"invalid"},','},','}'].join('\r\n');
+  const findings=scan('/repo/.vscode/mcp.json',raw,'jsonc');
+  assert.deepEqual(findings.map(f=>[f.code,f.line]),[['VSCODE_SANDBOX_TYPE',4],['ARGS',4]]);
+  assert.equal(scan('/repo/.mcp.json','{\n"mcpServers":{\n"bad":null\n}\n}')[0].line,2);
+});
 test('JSONC allowed only for known VS Code editor configuration',()=>{
   const raw='{// comment\n"servers":{"demo":{"command":"demo",}},}';
   assert.deepEqual(scan('/repo/.vscode/mcp.json',raw,'jsonc'),[]);

@@ -11,6 +11,77 @@ test('synthetic sample has two errors and one warning',()=>{
   assert.equal(results.filter(f=>f.level==='error').length,2);
   assert.equal(results.filter(f=>f.level==='warning').length,1);
 });
+test('server diagnostics identify the entry line without changing the rule report',()=>{
+  const text=[
+    '{',
+    '  "mcpServers": {',
+    '    "good": {"command":"demo"},',
+    '    "PRIVATE_ARGS": {"command":"demo","args":[42]},',
+    '    "PRIVATE_ENTRY": false,',
+    '    "PRIVATE_MISSING": {"env":[]},',
+    '    "PRIVATE_INVALID": {"command":false},',
+    '    "PRIVATE_BOTH": {"command":"demo","url":"https://example.invalid"}',
+    '  }',
+    '}'
+  ].join('\n');
+  const results=inspect(text);
+  assert.deepEqual(results,[
+    {code:'ARGS',message:'MCP args must be an array of strings.',level:'error',line:4},
+    {code:'ENTRY',message:'MCP server entry must be an object.',level:'error',line:5},
+    {code:'TRANSPORT',message:'No recognized command or URL.',level:'warning',line:6},
+    {code:'MAPPING',message:'MCP env must be an object.',level:'error',line:6},
+    {code:'TRANSPORT_VALUE',message:'MCP command must be a nonempty string.',level:'error',line:7},
+    {code:'MULTI_TRANSPORT',message:'Multiple transports defined.',level:'warning',line:8},
+  ]);
+  assert(!JSON.stringify(results).includes('PRIVATE_'));
+});
+test('JSONC direct server keys retain physical lines through escaping, CRLF and comments',()=>{
+  const raw=[
+    '{',
+    '  // misleading "servers": {"3":{}}',
+    '  "s\\u0065rvers": {',
+    '    "20": {"command":"demo","args":[42],},',
+    '    "__proto__": {"command":"demo","sandbox":{"network":{"allowedDomains":false}}},',
+    '    /* nested keys must not replace the root entry offset */',
+    '    "3": {"command":false,"env":{"20":"private"}},',
+    '    "esc\\u0061ped": {"command":"demo","sandboxEnabled":"bad"},',
+    '  },',
+    '  "sandbox": false,',
+    '  "other": {"servers":{"3":{"command":false}}},',
+    '}'
+  ].join('\r\n');
+  const findings=inspect(raw,{jsonc:true});
+  // JSON.parse orders integer-like keys numerically; line mapping must follow decoded keys, not order.
+  assert.deepEqual(findings.map(f=>[f.code,f.line]),[
+    ['VSCODE_SANDBOX_TYPE',0],
+    ['TRANSPORT_VALUE',7],
+    ['ARGS',4],
+    ['VSCODE_SANDBOX_TYPE',5],
+    ['VSCODE_SANDBOX_TYPE',8],
+  ]);
+  assert(!JSON.stringify(findings).includes('__proto__'));
+  assert(!JSON.stringify(findings).includes('escaped'));
+  assert(!JSON.stringify(findings).includes('private'));
+  assert.equal({}.allowedDomains,undefined);
+});
+test('decoded credential-like server key is never echoed and its own errors use the entry line',()=>{
+  const synthetic='ghp_'+'Z'.repeat(30);
+  const raw='{\n"mcpServers":{\n"good":{"command":"demo"},\n"\\u0067hp_'+
+    'Z'.repeat(30)+'":{"command":null}\n}\n}';
+  const findings=inspect(raw);
+  assert.deepEqual(findings.map(f=>[f.code,f.line]),[['SECRET',4],['TRANSPORT_VALUE',4]]);
+  assert(!JSON.stringify(findings).includes(synthetic));
+});
+test('line locations remain bounded for a large mapping within the byte limit',()=>{
+  const entries=Array.from({length:18000},(_,i)=>'  "'+i+'":{"command":"demo","args":[42]}');
+  const raw='{"mcpServers":{\n'+entries.join(',\n')+'\n}}';
+  assert(Buffer.byteLength(raw,'utf8')>700000);
+  assert(Buffer.byteLength(raw,'utf8')<1000000);
+  const findings=inspect(raw);
+  assert.equal(findings.length,entries.length);
+  assert(findings.every((f,i)=>f.code==='ARGS'&&f.level==='error'&&f.line===i+2));
+  assert.deepEqual(inspect(raw+' '.repeat(1000001-Buffer.byteLength(raw,'utf8'))).map(f=>[f.code,f.line]),[['SIZE',0]]);
+});
 test('valid command configuration',()=>{
   assert.deepEqual(inspect('{"mcpServers":{"x":{"command":"demo"}}}'),[]);
 });

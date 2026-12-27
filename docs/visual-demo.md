@@ -48,6 +48,11 @@ The incomplete server lacks a command or URL; the argument is a number
 rather than a string; and the environment field is an array rather than
 an object. The first is a warning in the checker, and the other two are errors.
 
+These are the historical observed results. In the current checker source,
+per-server structural findings also identify the physical line of the server
+entry key, without including its name or configuration values in the report.
+The rule codes, messages and severities are unchanged.
+
 ## 2. Review and recheck a manual correction
 
 For this **synthetic example** only, replace the incomplete server's object
