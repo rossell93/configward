@@ -88,6 +88,22 @@ class AssistTests(unittest.TestCase):
         self.assertTrue(report["result"]["risk"]["findings"])
         self.assertNotIn("http://example.invalid", json.dumps(report))
 
+    def test_review_flags_structured_codex_environment_wildcard(self):
+        self.target.write_bytes(b'[mcp_servers.synthetic-private-server]\ncommand = "demo"\n'
+                                b'env_vars = [{ name = "SYNTHETIC_*", source = "remote" }]\n')
+        before = self.target.read_bytes()
+        for checks in ("risk", "both"):
+            with self.subTest(checks=checks):
+                report = assist.assist(self.request("review", file=str(self.target), checks=checks))
+                self.assertEqual(report["status"], "findings")
+                self.assertEqual(report["result"]["risk"], risk.review(self.target))
+                self.assertTrue(report["result"]["risk"]["coverage_complete"])
+                self.assertEqual([f["code"] for f in report["result"]["risk"]["findings"]],
+                                 ["MCP_WILDCARD_ENV"])
+                self.assertNotIn("SYNTHETIC_", json.dumps(report))
+                self.assertNotIn("synthetic-private-server", json.dumps(report))
+                self.assertEqual(self.target.read_bytes(), before)
+
     def test_reference_only_uses_comparator_without_migration_or_scanner(self):
         with patch.object(migrate, "preview", side_effect=AssertionError("Migration selected")), \
              patch.object(doctor, "_diagnose_inspections", side_effect=AssertionError("Doctor selected")), \

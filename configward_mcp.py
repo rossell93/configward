@@ -243,7 +243,7 @@ def review_risk(scope, path):
                     incomplete = True
                     continue
                 analyzed += 1
-                for code in risk._entry_codes(entry):
+                for code in risk._entry_codes(entry, codex=snapshot.kind == "toml"):
                     rows.append({"code": code, "line": 0, "server_ordinal": ordinal,
                                  **asdict(risk.RULES[code])})
     counts = Counter(row["severity"] for row in rows)

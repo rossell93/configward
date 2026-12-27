@@ -80,6 +80,26 @@ class ScopeTests(unittest.TestCase):
         self.assertNotIn(name, json.dumps(result))
         self.assertNotIn("example.invalid", json.dumps(result))
 
+    def test_risk_flags_structured_codex_environment_wildcard(self):
+        name = ".codex/config.toml"
+        path = self.write(name, b'[mcp_servers.synthetic-private-server]\ncommand = "demo"\n'
+                               b'env_vars = [{ name = "SYNTHETIC_*", source = "local" }]\n')
+        before = path.read_bytes()
+        self.assertEqual(server.scan(self.scope, name)["finding_count"], 0)
+        result = server.review_risk(self.scope, name)
+        self.assertTrue(result["coverage_complete"])
+        self.assertEqual([f["code"] for f in result["findings"]], ["MCP_WILDCARD_ENV"])
+        self.assertEqual(result["summary"]["medium"], 1)
+        self.assertNotIn("SYNTHETIC_", json.dumps(result))
+        self.assertNotIn("synthetic-private-server", json.dumps(result))
+        self.assertEqual(path.read_bytes(), before)
+        # Structured env_vars is a Codex-specific shape.
+        json_path = ".mcp.json"
+        self.write(json_path, json.dumps({"mcpServers": {"demo": {
+            "command": "demo", "env_vars": [{"name": "SYNTHETIC_*", "source": "local"}]
+        }}}).encode())
+        self.assertEqual(server.review_risk(self.scope, json_path)["findings"], [])
+
     def test_incomplete_risk_report_is_explicit(self):
         self.write(".mcp.json", b"{")
         self.assertFalse(server.review_risk(self.scope, ".mcp.json")["coverage_complete"])

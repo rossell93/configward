@@ -49,6 +49,14 @@ may still be missed. See the [Docker CLI reference](https://docs.docker.com/refe
 and [Podman CLI reference](https://docs.podman.io/en/stable/markdown/podman-run.1.html).
 There is no full client schema or shell parser.
 
+The wildcard-like environment inheritance rule checks literal string list
+entries. For recognized Codex TOML, it also checks the string `name` of
+`env_vars` tables with a supported `source` (`local` or `remote`, defaulting
+to `local` when omitted). Other table fields are not treated as inheritance
+names. This is a static indicator to review client semantics, not evidence
+that a wildcard expands, any environment value exists, or a credential was
+accessed. Structured entries are not interpreted this way for JSON clients.
+
 ## Reports and CI
 
 JSON reports include rule IDs, relative filenames, severity, static
