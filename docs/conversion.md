@@ -53,7 +53,8 @@ configuration), explicitly opt into extracting an MCP-only fragment with
 entries. The fragment must never be treated as a full replacement for the
 source or target client's settings.
 
-The converter screens for a few recognized credential patterns, but this
+The converter screens for a few recognized credential patterns, including
+decoded markers in unrelated settings excluded by `--mcp-only`. This
 is not a guarantee of secret-free output. Commands, arguments and URLs
 can still contain sensitive information. Never paste real configuration
 into a public issue or CI log. Review each executable and client approval

@@ -54,6 +54,10 @@ matched exactly (ASCII letters, digits, hyphens and underscores; up to
 128 characters). Inputs are bounded to 1,000,000 bytes and 256 servers
 per file. Both files must parse unambiguously; duplicate keys, competing
 server maps and recognized raw credential patterns fail the comparison.
+Recognized credential markers decoded in ignored top-level settings or
+target-only entries also fail the comparison, even under
+`--allow-target-extra`. This is a bounded local screen, not an audit of
+the excluded fields. Selected unsupported values remain unassessed.
 
 - Local stdio: transport, command, ordered string arguments and literal
   string-valued environment map. Omitted arguments/maps equal empty

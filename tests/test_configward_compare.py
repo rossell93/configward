@@ -225,6 +225,33 @@ class ComparisonTests(unittest.TestCase):
             self.compare(claude({"demo": stdio(args=[fake])}), "[mcp_servers]\n")
         self.assertNotIn(fake, str(error.exception))
 
+    def test_decoded_credentials_cannot_hide_outside_comparison_scope(self):
+        fake = "ghp_" + "Z" * 30
+        escaped = r"\u0067" + fake[1:]
+        valid = claude({"demo": stdio()})
+        cases = [
+            ("claude", valid[:-1] + ',"metadata":["' + escaped + '"]}'),
+            ("claude", valid[:-1] + ',"' + escaped + '":true}'),
+            ("vscode", '{"servers":{"demo":{"type":"stdio","command":"demo-server"}},'
+             '/* synthetic */"metadata":{"value":"' + escaped + '"}}'),
+            ("codex", 'metadata=["' + escaped + '"]\n[mcp_servers.demo]\ncommand="demo-server"\n'),
+            ("claude", '{"mcpServers":{"demo":{"command":"demo-server"},'
+             '"extra":{"command":"example","env":{"TOKEN":"' + escaped + '"}}}}'),
+            ("codex", '[mcp_servers.demo]\ncommand="demo-server"\n'
+             '[mcp_servers.extra]\ncommand="example"\n[mcp_servers.extra.env]\n'
+             'TOKEN="' + escaped + '"\n'),
+        ]
+        for kind, raw in cases:
+            for scope in (False, True):
+                with self.subTest(kind=kind, scope=scope):
+                    with self.assertRaises(comparison.CompareError) as err:
+                        self.compare(valid, raw, "claude", kind, allow_target_extra=scope)
+                    self.assertNotIn(fake, str(err.exception))
+        # A no-change migration does not write or return a candidate when
+        # an ignored target field contains a known decoded marker.
+        with self.assertRaises(comparison.CompareError):
+            migration.candidate_text(valid, cases[-1][1])
+
     def test_ambiguous_or_invalid_root_syntax_and_limits(self):
         invalid = [
             '{"mcpServers":{},"mcpServers":{}}',

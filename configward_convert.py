@@ -8,7 +8,7 @@ import tomllib
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from configward import LIMIT, SECRET, _parse_strict_json
+from configward import LIMIT, SECRET, _contains_decoded_secret, _parse_strict_json
 
 FORMATS = ("claude", "codex")
 SERVER_NAME = re.compile(r"[A-Za-z0-9_-]+", re.ASCII)
@@ -75,6 +75,10 @@ def _load(content, source, mcp_only):
         raise ConversionError("Competing server mappings require manual migration.")
     if set(config) != {root_key} and not mcp_only:
         raise ConversionError("Other settings are present; use --mcp-only to explicitly extract only MCP entries.")
+    # Explicit extraction still screens settings outside the selected map;
+    # escapes must not bypass the existing raw-file credential refusal.
+    if _contains_decoded_secret({key: value for key, value in config.items() if key != root_key}):
+        raise ConversionError("Possible embedded credential; remove it before converting.")
     return config[root_key]
 
 
