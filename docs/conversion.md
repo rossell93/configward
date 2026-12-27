@@ -89,6 +89,11 @@ python configward_convert.py --from vscode --to claude editor-review-fragment.js
 python configward_convert.py --from vscode --to codex editor-review-fragment.jsonc --output codex-editor-preview.toml
 ~~~
 
+For a bundled synthetic input and a reproducible temporary-output workflow
+that scans, converts, reviews and compares both output formats without
+installing or launching servers, see the
+[development checkout review example](../examples/README.md#review-a-synthetic-vs-code-editor-fragment-from-a-checkout).
+
 Comments and trailing commas are accepted, but duplicate keys, invalid JSONC
 and ambiguous maps are rejected. The root must contain **only** the
 `servers` mapping. Every entry requires an explicit `stdio` or `http`

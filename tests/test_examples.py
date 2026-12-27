@@ -7,6 +7,7 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from configward import __version__, audit
 from configward_convert import convert_config
@@ -53,6 +54,42 @@ class PublishedExampleTests(unittest.TestCase):
             self.assertEqual(report["status"], "clear-within-scope")
             self.assertTrue(report["result"]["risk"]["coverage_complete"])
         self.assertEqual(example.read_bytes(), original)
+
+    def test_documented_vscode_editor_review_pipeline_from_checkout(self):
+        documentation = (ROOT / "examples" / "README.md").read_text(encoding="utf-8")
+        section = documentation.split("## Review a synthetic VS Code editor fragment from a checkout", 1)[1]
+        code = section.split("~~~python\n", 1)[1].split("\n~~~", 1)[0]
+        source = EXAMPLE.parent / "vscode-review" / "editor-review-fragment.jsonc"
+        inputs = (source, EXAMPLE / ".mcp.json", EXAMPLE / ".codex" / "config.toml")
+        originals = {path: path.read_bytes() for path in inputs}
+        scan = {"files_checked": 1, "files_read": 1, "findings": 0, "coverage_complete": True}
+        expected = {
+            "source": scan,
+            "targets": [
+                {"format": kind, "scan": scan, "assist": "clear-within-scope",
+                 "risk_coverage_complete": True, "comparison": "match", "matching_servers": 2}
+                for kind in ("claude", "codex")
+            ],
+        }
+        with tempfile.TemporaryDirectory(prefix="editor review demo ") as temp:
+            directory = Path(temp).resolve()
+            script = directory / "editor-review-demo.py"
+            script.write_text(code, encoding="utf-8")
+            work = directory / "disposable"
+            work.mkdir()
+            # Observe cleanup of the documented recipe's private temporary
+            # output paths without exposing or relying on their random names.
+            with patch.dict(os.environ, {"TMPDIR": str(work), "TEMP": str(work), "TMP": str(work)}):
+                result = self.source_cli(script)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stderr, "")
+            self.assertEqual(json.loads(result.stdout), expected)
+            self.assertEqual(list(work.iterdir()), [])
+        for path, original in originals.items():
+            self.assertEqual(path.read_bytes(), original)
+        # Keep the existing published portable pair and its first-run
+        # coverage contract separate from this development-only example.
+        self.assertEqual(audit(EXAMPLE), (2, []))
 
     def recommended_release(self, guide):
         recommendations = re.findall(
