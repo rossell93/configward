@@ -37,6 +37,22 @@ finding and `--strict` exit codes apply. The report adds `coverage_complete`,
 reasons, without rereading files or writing repairs. It is not a security
 verdict. The flag cannot be combined with rule lookup.
 
+The current development source can explicitly review one regular file whose
+name is a custom exported fragment, for example:
+
+~~~sh
+configward-doctor review-fragment.json --input-kind mcp-json --require-coverage --json
+~~~
+
+See [the explicit input kind options](tools.md#review-a-new-configuration-fragment-by-explicit-input-kind).
+This read-only option does not change recognized filename discovery or the
+published a6/PyPI CLI. Manual comma coordinates may be reported for a strict
+JSON fragment, but a custom filename does not expand the supported names
+or approval requirements of the separate Heal export. The text report does
+not suggest Heal when the same inspected file's resolved filename is
+unsupported. Explicit input kind cannot be
+combined with rule lookup.
+
 ## Repair planning
 
 The first automated proposal is deliberately narrow: removing trailing commas

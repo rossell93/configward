@@ -162,6 +162,18 @@ def _explicit_windows_namespace(value, *, windows=None):
     return windows and value.replace("/", "\\").startswith(("\\\\", "\\??\\"))
 
 
+class _InputKindError(ValueError):
+    """Invalid explicit single-file selection; static message only."""
+
+
+INPUT_KINDS = {
+    "mcp-json": "json",
+    "vscode-jsonc": "jsonc",
+    "codex-toml": "toml",
+    "gemini-json": "gemini",
+}
+
+
 def _configuration_kind(path):
     if path.name in MARKDOWN:
         return "markdown"
@@ -231,6 +243,9 @@ class _Inspection:
     findings: tuple
     # Keep source content out of repr and all public report serialization.
     content: str | None = field(default=None, repr=False, compare=False)
+    # Explicit reviews retain the resolved filename's recognized kind only
+    # for private UI guidance, never as new repair/write eligibility.
+    filename_kind: str | None = field(default=None, repr=False, compare=False)
 
 
 def _contains_decoded_secret(config):
@@ -268,7 +283,7 @@ def _inspect_content(content, name, kind, rel):
     for i, line in enumerate(content.splitlines(), 1):
         if SECRET.search(line):
             add("SECRET", "Possible embedded credential; review and rotate if real.", i)
-    if name == "SKILL.md":
+    if kind == "markdown" and name == "SKILL.md":
         lines = content.splitlines()
         end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), None)
         if lines[0].strip() != "---" or end is None:
@@ -278,7 +293,7 @@ def _inspect_content(content, name, kind, rel):
             for field in ("name", "description"):
                 if not re.search(r"^" + field + r":[ \t]*\S", header, re.M):
                     add("SKILL_FIELD", "Expected nonempty " + field + " field.")
-    if name in JSON_CONFIG or is_toml or is_gemini:
+    if kind in ("json", "jsonc", "toml", "gemini"):
         try:
             parsed_text = _normalize_jsonc(content) if kind == "jsonc" else content
             config = tomllib.loads(parsed_text) if is_toml else _parse_strict_json(parsed_text)
@@ -473,10 +488,23 @@ def _read_snapshot(path, maximum):
     return raw
 
 
-def _inspect_files(root, *, incomplete=None):
+def _inspect_files(root, *, incomplete=None, input_kind=None):
     """Yield one bounded snapshot at a time; callers must not log its content."""
+    selected_kind = resolved_kind = None
     requested = Path(root)
     try:
+        if input_kind is not None:
+            if not isinstance(input_kind, str) or input_kind not in INPUT_KINDS:
+                raise _InputKindError("Unsupported explicit input kind")
+            selected_kind = INPUT_KINDS[input_kind]
+            if _explicit_windows_namespace(str(root)):
+                raise _InputKindError("Select one local configuration file")
+            requested = requested.absolute()
+            if _explicit_windows_namespace(str(requested)):
+                raise _InputKindError("Select one local configuration file")
+            known = _configuration_kind(requested)
+            if known is not None and known != selected_kind:
+                raise _InputKindError("Explicit input kind conflicts with the supported filename")
         # Check the explicitly selected leaf before resolving it; junctions
         # are not necessarily reported by Path.is_symlink().
         try:
@@ -486,11 +514,29 @@ def _inspect_files(root, *, incomplete=None):
         if _linked_or_reparse(info):
             raise ValueError("Expected a non-symlink, non-reparse file or directory")
         try:
-            root = requested.resolve()
+            if selected_kind is not None:
+                if not stat.S_ISREG(info.st_mode):
+                    raise _InputKindError("Explicit input kind requires one regular file, not a directory")
+                # Resolve only the trusted parent, not the selected leaf. A
+                # renamed/replaced leaf must still pass the guarded reader.
+                root = requested.parent.resolve(strict=True) / requested.name
+                if _explicit_windows_namespace(str(root)):
+                    raise _InputKindError("Select one local configuration file")
+                resolved_kind = _configuration_kind(root)
+                if resolved_kind is not None and resolved_kind != selected_kind:
+                    raise _InputKindError("Explicit input kind conflicts with the supported filename")
+                resolved = root.lstat()
+                if (not stat.S_ISREG(resolved.st_mode) or _linked_or_reparse(resolved)
+                        or _identity(resolved) != _identity(info)):
+                    raise _InputKindError("Selected configuration file changed before inspection")
+            else:
+                root = requested.resolve()
         except RuntimeError:
             # Python 3.11/3.12 raise RuntimeError for cyclic ancestors.
             raise ValueError("Expected an accessible configuration file or directory") from None
-        if root.is_file():
+        if selected_kind is not None:
+            paths, base = (root,), root.parent
+        elif root.is_file():
             if _configuration_kind(root) is None:
                 raise ValueError("Unsupported configuration filename")
             paths, base = (root,), root.parent
@@ -502,11 +548,15 @@ def _inspect_files(root, *, incomplete=None):
         # Root metadata/resolution is an input failure, not a file finding.
         raise ValueError("Expected an accessible configuration file or directory") from None
     for path in paths:
-        kind = _configuration_kind(path)
+        kind = selected_kind if selected_kind is not None else _configuration_kind(path)
         if kind is None:
             continue
         rel = path.relative_to(base).as_posix()
-        if incomplete is None:
+        if selected_kind is not None:
+            # A single explicitly selected regular file is an attempt, not
+            # discovery. The guarded reader rechecks its leaf and limits.
+            pass
+        elif incomplete is None:
             if path.is_symlink() or not path.is_file():
                 continue
         else:
@@ -527,23 +577,23 @@ def _inspect_files(root, *, incomplete=None):
             yield _Inspection(rel, kind, (Finding(rel, "READ", "error", "Could not read a stable regular UTF-8 file."),))
             continue
         findings = tuple(_inspect_content(content, path.name, kind, rel))
-        yield _Inspection(rel, kind, findings, content)
+        yield _Inspection(rel, kind, findings, content, filename_kind=resolved_kind)
 
 
-def audit(root):
+def audit(root, *, input_kind=None):
     checked = 0
     findings = []
-    for inspection in _inspect_files(root):
+    for inspection in _inspect_files(root, input_kind=input_kind):
         checked += 1
         findings.extend(inspection.findings)
     return checked, findings
 
 
-def _inspections_with_coverage(root, coverage):
+def _inspections_with_coverage(root, coverage, *, input_kind=None):
     """Stream the same snapshots and populate coverage when fully consumed."""
     checked = read = 0
     incomplete = []
-    for inspection in _inspect_files(root, incomplete=incomplete):
+    for inspection in _inspect_files(root, incomplete=incomplete, input_kind=input_kind):
         checked += 1
         if inspection.content is not None:
             read += 1
@@ -560,10 +610,10 @@ def _inspections_with_coverage(root, coverage):
     })
 
 
-def _audit_with_coverage(root):
+def _audit_with_coverage(root, *, input_kind=None):
     """Collect discovery/read completeness, independently of syntax findings."""
     findings, coverage = [], {}
-    for inspection in _inspections_with_coverage(root, coverage):
+    for inspection in _inspections_with_coverage(root, coverage, input_kind=input_kind):
         findings.extend(inspection.findings)
     return coverage["coverage"]["files_checked"], findings, coverage
 
@@ -667,6 +717,8 @@ def _scan_main(argv=None, *, prog=None):
         epilog="List all modules with --tools; use --tool NAME before module arguments."
     )
     parser.add_argument("path", nargs="?", default=".", help="Supported configuration file or directory")
+    parser.add_argument("--input-kind", choices=INPUT_KINDS,
+                        help="Explicit parser for one selected file; never expands directory discovery")
     formats = parser.add_mutually_exclusive_group()
     formats.add_argument("--json", action="store_true", help="Machine-readable findings")
     formats.add_argument("--sarif", action="store_true", help="SARIF 2.1.0 report")
@@ -676,11 +728,12 @@ def _scan_main(argv=None, *, prog=None):
     parser.add_argument("--version", action="version", version=__version__)
     args = parser.parse_args(argv)
     coverage = None
+    options = {"input_kind": args.input_kind} if args.input_kind is not None else {}
     try:
         if args.require_coverage:
-            checked, findings, coverage = _audit_with_coverage(args.path)
+            checked, findings, coverage = _audit_with_coverage(args.path, **options)
         else:
-            checked, findings = audit(args.path)
+            checked, findings = audit(args.path, **options)
     except ValueError as exc:
         parser.error(str(exc))
     except OSError:

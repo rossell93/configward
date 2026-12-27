@@ -6,9 +6,9 @@ import json
 import sys
 from pathlib import PurePosixPath
 
-from configward import (__version__, _inspect_content, _inspect_files,
-                        _inspections_with_coverage, _physical_line_starts,
-                        _position_at, _stdout_can_encode)
+from configward import (INPUT_KINDS, __version__, _InputKindError,
+                        _inspect_content, _inspect_files, _inspections_with_coverage,
+                        _physical_line_starts, _position_at, _stdout_can_encode)
 
 
 @dataclass(frozen=True)
@@ -155,17 +155,22 @@ def _repair_plan(inspection):
     }
 
 
-def diagnose(path, *, require_coverage=False):
+def diagnose(path, *, require_coverage=False, input_kind=None):
     """Inspect one snapshot per file; never expose or modify source content."""
+    return _diagnose_path(path, require_coverage=require_coverage, input_kind=input_kind)
+
+
+def _diagnose_path(path, *, require_coverage=False, input_kind=None, heal_hints=None):
+    options = {} if heal_hints is None else {"heal_hints": heal_hints}
     if not require_coverage:
-        return _diagnose_inspections(_inspect_files(path))
+        return _diagnose_inspections(_inspect_files(path, input_kind=input_kind), **options)
     coverage = {}
-    report = _diagnose_inspections(_inspections_with_coverage(path, coverage))
+    report = _diagnose_inspections(_inspections_with_coverage(path, coverage, input_kind=input_kind), **options)
     report.update(coverage)
     return report
 
 
-def _diagnose_inspections(inspections):
+def _diagnose_inspections(inspections, *, heal_hints=None):
     """Build the same report from explicitly supplied fresh snapshots."""
     diagnostics = []
     plans = []
@@ -179,6 +184,12 @@ def _diagnose_inspections(inspections):
         plan = _repair_plan(inspection)
         if plan is not None:
             plans.append(plan)
+            if heal_hints is not None:
+                # The hint is private presentation state, not a report field
+                # or a decision to allow publication. Use the same resolved
+                # snapshot's recognized filename, without another path probe.
+                heal_hints.append(inspection.filename_kind in {"json", "gemini"}
+                                  and not plan["remaining_codes"])
     return {
         "version": __version__,
         "files_checked": checked,
@@ -195,6 +206,8 @@ def _diagnose_inspections(inspections):
 def main(argv=None, *, prog=None):
     parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("path", nargs="?", help="Supported configuration file or directory (default: current directory)")
+    parser.add_argument("--input-kind", choices=INPUT_KINDS,
+                        help="Explicit parser for one selected file; never expands directory discovery")
     rule_modes = parser.add_mutually_exclusive_group()
     rule_modes.add_argument("--rule", choices=sorted(RULES), help="Explain one diagnostic code")
     rule_modes.add_argument("--list-rules", action="store_true", help="List all diagnostic explanations")
@@ -204,6 +217,8 @@ def main(argv=None, *, prog=None):
                         help="Report discovery/read completeness and fail with exit 2 if incomplete")
     args = parser.parse_args(argv)
     if args.rule or args.list_rules:
+        if args.input_kind is not None:
+            parser.error("Rule lookup cannot be combined with --input-kind")
         if args.path is not None or args.strict or args.require_coverage:
             parser.error("Rule lookup cannot be combined with a path, --strict or --require-coverage")
         codes = [args.rule] if args.rule else sorted(RULES)
@@ -217,9 +232,16 @@ def main(argv=None, *, prog=None):
                 print("  Why: " + entry["cause"])
                 print("  Review: " + entry["action"])
         return 0
+    heal_hints = []
     try:
-        report = (diagnose(args.path or ".", require_coverage=True) if args.require_coverage
-                  else diagnose(args.path or "."))
+        if args.input_kind is not None:
+            report = _diagnose_path(args.path or ".", require_coverage=args.require_coverage,
+                                    input_kind=args.input_kind, heal_hints=heal_hints)
+        else:
+            report = (diagnose(args.path or ".", require_coverage=True) if args.require_coverage
+                      else diagnose(args.path or "."))
+    except _InputKindError as exc:
+        parser.error(str(exc))
     except (ValueError, OSError) as exc:
         # Filesystem exception strings may reveal absolute paths or input.
         parser.error("Expected an accessible supported file or directory")
@@ -238,7 +260,10 @@ def main(argv=None, *, prog=None):
             if plan["remaining_codes"]:
                 print("  Remaining checks: " + ", ".join(plan["remaining_codes"]))
             print("  " + plan["note"])
-        if (report.get("coverage_complete", True)
+        # Explicit review of an arbitrary filename does not extend Heal's
+        # supported-name and approval-bound export scope.
+        heal_name_supported = args.input_kind is None or any(heal_hints)
+        if (heal_name_supported and report.get("coverage_complete", True)
                 and any(not plan["remaining_codes"] for plan in report["repair_plans"])):
             print("Optional separate-copy review: python -m configward_heal preview SOURCE DESTINATION")
             print("  Select one strict JSON file and a separate trusted existing review directory; "

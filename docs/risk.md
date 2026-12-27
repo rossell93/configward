@@ -23,6 +23,21 @@ TOML MCP mappings, and reports existing credential-pattern findings in
 supported instruction files. It also examines configured but disabled
 servers: a finding is not evidence that a command has run.
 
+For a custom review fragment in the current development source only, choose
+one [explicit input kind](tools.md#review-a-new-configuration-fragment-by-explicit-input-kind):
+
+~~~sh
+configward-risk codex-mcp-preview.toml --input-kind codex-toml --json
+~~~
+
+The selected file uses the same bounded snapshot and rules; no new
+discovery, network access or write occurs. Valid Codex TOML and Gemini JSON
+may have no MCP mapping and report zero analyzed servers; strict MCP JSON
+and VS Code JSONC without a recognized mapping remain incomplete. This is
+not an assertion that the client configuration is complete or safe. The
+option is not included in the published a6/recorded PyPI 0.4.0 versions and
+cannot be combined with rule listing.
+
 | Severity | Review indicators |
 | --- | --- |
 | High | Recognized credential patterns, literal sensitive environment/header values, URL user information, simple privileged container flags |
@@ -77,7 +92,7 @@ severity gate, not the incomplete-review gate. Coverage is limited to the
 supported files and rules; complete does not mean safe. Risk reports shared
 local discovery omissions, without following linked directories or opening
 linked/nonregular leaves. Explicitly ignored dependency directories and
-unsupported filenames are outside scope. Unrecognized or
+unsupported filenames are outside discovery scope. Unrecognized or
 unsupported client settings can still pass without findings. Run the
 standard scanner separately for structural diagnostics.
 

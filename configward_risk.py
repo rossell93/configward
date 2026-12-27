@@ -9,7 +9,7 @@ import tomllib
 from urllib.parse import urlsplit
 
 from configward import (
-    __version__, _inspect_files, _normalize_jsonc, _parse_strict_json,
+    INPUT_KINDS, __version__, _InputKindError, _inspect_files, _normalize_jsonc, _parse_strict_json,
 )
 
 
@@ -252,10 +252,10 @@ def _server_map(inspection):
     return config[present[0]]
 
 
-def review(path):
+def review(path, *, input_kind=None):
     """Assess supported files without revealing source values or server names."""
     discovery_issues = []
-    return _review_inspections(_inspect_files(path, incomplete=discovery_issues),
+    return _review_inspections(_inspect_files(path, incomplete=discovery_issues, input_kind=input_kind),
                                discovery_issues=discovery_issues)
 
 
@@ -329,12 +329,16 @@ def _review_inspections(inspections, *, discovery_issues=None, codes_only=False)
 def main(argv=None, *, prog=None):
     parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("path", nargs="?", help="Supported file or directory (default: current directory)")
+    parser.add_argument("--input-kind", choices=INPUT_KINDS,
+                        help="Explicit parser for one selected file; never expands directory discovery")
     parser.add_argument("--json", action="store_true", help="Machine-readable report")
     parser.add_argument("--fail-on", choices=("low", "medium", "high", "none"), default="high",
                         help="Minimum risk severity that fails the check (default: high)")
     parser.add_argument("--list-rules", action="store_true", help="List static risk rules")
     args = parser.parse_args(argv)
     if args.list_rules:
+        if args.input_kind is not None:
+            parser.error("--list-rules cannot be combined with --input-kind")
         if args.path is not None or args.fail_on != "high":
             parser.error("--list-rules cannot be combined with a path or nondefault --fail-on")
         entries = [{"code": key, **asdict(rule)} for key, rule in sorted(RULES.items())]
@@ -345,8 +349,11 @@ def main(argv=None, *, prog=None):
                 print(rule["severity"].upper() + " " + rule["code"] + ": " + rule["message"])
                 print("  Review: " + rule["review"])
         return 0
+    options = {"input_kind": args.input_kind} if args.input_kind is not None else {}
     try:
-        report = review(args.path or ".")
+        report = review(args.path or ".", **options)
+    except _InputKindError as exc:
+        parser.error(str(exc))
     except (OSError, ValueError):
         parser.error("Expected an accessible supported file or directory")
     if args.json:
