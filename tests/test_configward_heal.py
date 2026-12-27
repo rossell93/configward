@@ -1,6 +1,7 @@
 """Copy-only repair regressions; no configured commands or model calls."""
 
 import contextlib
+from bisect import bisect_right
 import hashlib
 import io
 import json
@@ -83,6 +84,72 @@ class SelfHealingTests(unittest.TestCase):
                             for edit in plan["edits"]))
         self.assertEqual(self.source.read_bytes(), raw)
         self.assertFalse(self.target.exists())
+
+    def test_physical_coordinates_preserve_legacy_approvals_or_require_new_preview(self):
+        current_apply = doctor._apply_comma_offsets
+
+        def former_coordinates(raw, offsets):
+            repaired, _ = current_apply(raw, offsets)
+            # Exact former LF-only coordinate calculation, while retaining the
+            # same comma-only candidate bytes and all other review controls.
+            newlines = [-1] + [i for i, char in enumerate(raw) if char == "\n"]
+            coordinates = []
+            for offset in offsets:
+                line = bisect_right(newlines, offset)
+                coordinates.append((line, offset - newlines[line - 1]))
+            return repaired, coordinates
+
+        def with_endings(text, endings):
+            lines = text.split("\r\n")
+            return "".join(line + end for line, end in zip(lines, endings)) + lines[-1]
+
+        for endings, same_approval in (
+                (("\n",) * 3, True), (("\r\n",) * 3, True),
+                (("\r",) * 3, False), (("\r", "\r\n", "\n"), False)):
+            with self.subTest(endings=endings):
+                raw = with_endings(RAW.replace("café", "café\U0001f680"), endings)
+                repaired = with_endings(FIXED.replace("café", "café\U0001f680"), endings)
+                before = heal.BOM + raw.encode("utf-8")
+                expected = heal.BOM + repaired.encode("utf-8")
+                self.source.write_bytes(before)
+                with patch.object(doctor, "_apply_comma_offsets", side_effect=former_coordinates):
+                    old = self.preview()
+                preview = self.preview()
+                self.assertEqual(preview["status"], "ready-for-review")
+                self.assertEqual(old["status"], "ready-for-review")
+                self.assertEqual(preview["candidate_sha256"], hashlib.sha256(expected).hexdigest())
+                self.assertEqual(old["candidate_sha256"], preview["candidate_sha256"])
+                self.assertEqual(
+                    {key: value for key, value in old.items()
+                     if key not in {"edits", "approval_sha256"}},
+                    {key: value for key, value in preview.items()
+                     if key not in {"edits", "approval_sha256"}},
+                )
+                plan = doctor.diagnose(self.source)["repair_plans"][0]
+                self.assertEqual(preview["edits"], [
+                    {"line": item["line"], "column": item["column"]} for item in plan["edits"]
+                ])
+                self.assertTrue(all(item["line"] == 2 for item in preview["edits"]))
+                if same_approval:
+                    self.assertEqual(old, preview)
+                else:
+                    self.assertNotEqual(old["edits"], preview["edits"])
+                    self.assertNotEqual(old["approval_sha256"], preview["approval_sha256"])
+                    with self.assertRaises(heal.RepairError):
+                        heal.export(self.source, self.target, approval=old["approval_sha256"])
+                    self.assertFalse(self.target.exists())
+                result = heal.export(self.source, self.target, approval=preview["approval_sha256"])
+                self.assertEqual(result["status"], "verified-copy")
+                self.assertEqual(self.target.read_bytes(), expected)
+                self.assertEqual(heal.verify(self.source, self.target,
+                                             approval=preview["approval_sha256"])["status"],
+                                 "verified-copy")
+                if not same_approval:
+                    with self.assertRaises(heal.RepairError):
+                        heal.verify(self.source, self.target, approval=old["approval_sha256"])
+                    self.assertEqual(self.target.read_bytes(), expected)
+                self.assertEqual(self.source.read_bytes(), before)
+                self.target.unlink()
 
     def test_duplicate_detected_coordinates_fail_closed_in_both_previews(self):
         offsets = doctor._trailing_comma_offsets(RAW)

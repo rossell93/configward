@@ -7,6 +7,7 @@ import os
 import re
 import stat
 import tomllib
+from bisect import bisect_right
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -77,6 +78,17 @@ def _parse_strict_json(content):
                       parse_constant=_reject_json_constant)
 
 
+def _physical_line_starts(raw):
+    """Index physical LF, CRLF and CR lines without changing text offsets."""
+    return [0] + [match.end() for match in re.finditer(r"\r\n|\r|\n", raw)]
+
+
+def _position_at(line_starts, offset):
+    """Return one-based physical line and Unicode code-point column."""
+    line = bisect_right(line_starts, offset)
+    return line, offset - line_starts[line - 1] + 1
+
+
 class JSONCError(ValueError):
     """Invalid comment in editor-managed JSONC."""
 
@@ -108,7 +120,7 @@ def _normalize_jsonc(raw):
         elif raw.startswith("/*", i):
             end = raw.find("*/", i + 2)
             if end < 0:
-                raise JSONCError(raw.count("\n", 0, i) + 1)
+                raise JSONCError(_position_at(_physical_line_starts(raw), i)[0])
             for pos in range(i, end + 2):
                 if raw[pos] not in "\r\n":
                     chars[pos] = " "
@@ -277,7 +289,10 @@ def _inspect_content(content, name, kind, rel):
             add("SYNTAX", "Unterminated JSONC block comment.", exc.line)
             return findings
         except json.JSONDecodeError as exc:
-            add("SYNTAX", "Invalid JSON configuration.", exc.lineno)
+            # JSONC masking preserves character offsets. The stdlib line
+            # number counts LF only; use the original physical line breaks.
+            line, _ = _position_at(_physical_line_starts(content), exc.pos)
+            add("SYNTAX", "Invalid JSON configuration.", line)
             return findings
         except (ValueError, RecursionError):
             add("SYNTAX", "Invalid or excessively nested JSON or TOML configuration.")

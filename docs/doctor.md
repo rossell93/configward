@@ -54,8 +54,11 @@ automatically chooses between conflicting transports, duplicate keys,
 permissions, credentials, or command arguments. If the candidate still has
 structural findings, their rule codes appear in `remaining_codes`.
 
-Coordinates use 1-based lines (LF/CRLF) and Unicode code-point columns,
-excluding a UTF-8 BOM. They refer to the inspected snapshot, not a live editor.
+Coordinates use 1-based physical lines and Unicode code-point columns,
+excluding a UTF-8 BOM. The published 0.5.1a6 alpha uses LF/CRLF line breaks;
+current source also counts lone CR in CR-only and mixed-newline text. JSON
+and JSONC syntax findings use the same physical line boundaries. They
+refer to the inspected snapshot, not a live editor.
 Review the original text before making a change; rerun Doctor if the file
 has changed. Plans contain only comma deletion coordinates, not source values
 or a raw diff. Doctor has no apply mode. You can manually edit and recheck,

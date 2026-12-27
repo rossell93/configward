@@ -24,6 +24,37 @@ class StrictValidationTests(unittest.TestCase):
         self.assertEqual(count, 1)
         return findings
 
+    def test_json_and_jsonc_syntax_physical_lines(self):
+        for first, second in (("\n", "\n"), ("\r\n", "\r\n"),
+                              ("\r", "\r"), ("\r", "\n"), ("\n", "\r"),
+                              ("\r", "\r\n")):
+            cases = (
+                (".mcp.json",
+                 "{" + first + '"mcpServers":{}, "note":"\U0001f680",' +
+                 second + '"bad":}', "Invalid JSON configuration."),
+                (".vscode/mcp.json",
+                 "{" + first + "  // synthetic comment" + second +
+                 '  "servers":{},"bad":}', "Invalid JSON configuration."),
+                (".vscode/mcp.json",
+                 "{" + first + '  "servers":{},' + second +
+                 "  /* synthetic comment", "Unterminated JSONC block comment."),
+                (".mcp.json",
+                 "{" + first + '"mcpServers":{}' + second,
+                 "Invalid JSON configuration."),
+            )
+            for name, raw, message in cases:
+                with self.subTest(first=first, second=second, file=name, message=message):
+                    path = self.root / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    data = b"\xef\xbb\xbf" + raw.encode("utf-8")
+                    path.write_bytes(data)
+                    count, findings = audit(path)
+                    self.assertEqual(count, 1)
+                    self.assertEqual([(f.code, f.severity, f.line, f.message)
+                                      for f in findings],
+                                     [("SYNTAX", "error", 3, message)])
+                    self.assertEqual(path.read_bytes(), data)
+
     def test_duplicate_root_key(self):
         findings = self.inspect('{"mcpServers":{},"mcpServers":{}}')
         self.assertEqual([f.code for f in findings], ["JSON_DUPLICATE_KEY"])

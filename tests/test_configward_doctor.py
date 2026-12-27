@@ -181,6 +181,43 @@ class DoctorTests(unittest.TestCase):
         self.assertEqual(plan["remaining_codes"], [])
         self.assertEqual(path.read_bytes(), before)
 
+    def test_plan_coordinates_follow_physical_lines_and_unicode_columns(self):
+        lines = [
+            "{",
+            ' "mcpServers": {',
+            '  "demo": {"command": "demo", "args": ["\U0001f680",],},',
+            " },",
+            "}",
+        ]
+        fixed = [
+            "{",
+            ' "mcpServers": {',
+            '  "demo": {"command": "demo", "args": ["\U0001f680"]}',
+            " }",
+            "}",
+        ]
+        for endings in (("\n",) * 4, ("\r\n",) * 4, ("\r",) * 4,
+                        ("\r", "\n", "\r\n", "\r")):
+            with self.subTest(endings=endings):
+                raw = "".join(line + end for line, end in zip(lines, endings)) + lines[-1]
+                expected = "".join(line + end for line, end in zip(fixed, endings)) + fixed[-1]
+                path = self.write(".mcp.json", "\ufeff" + raw)
+                before = path.read_bytes()
+                report = diagnose(path)
+                self.assertEqual([(d["code"], d["line"]) for d in report["diagnostics"]],
+                                 [("SYNTAX", 3)])
+                plan = report["repair_plans"][0]
+                self.assertEqual([edit["line"] for edit in plan["edits"]], [3, 3, 3, 4])
+                self.assertEqual(plan["remaining_codes"], [])
+                physical = raw.splitlines(keepends=True)
+                for edit in reversed(plan["edits"]):
+                    line = edit["line"] - 1
+                    column = edit["column"] - 1
+                    self.assertEqual(physical[line][column], ",")
+                    physical[line] = physical[line][:column] + physical[line][column + 1:]
+                self.assertEqual("".join(physical), expected)
+                self.assertEqual(path.read_bytes(), before)
+
     def test_strings_are_not_changed(self):
         path = self.write(".mcp.json", '{"mcpServers":{"x":{"command":"demo","args":["a,}","/*literal*/","a\\"b",],},},}')
         plan = diagnose(path)["repair_plans"][0]
