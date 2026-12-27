@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Use physical LF, CRLF and CR line boundaries for JSON/JSONC syntax diagnostics and Doctor/Heal comma repair coordinates, including mixed newlines and Unicode code-point columns. Candidate bytes and LF/CRLF approvals remain unchanged; changed coordinates require a fresh approval.
+
 - Exclude discovered Windows reparse-point directories in legacy and coverage-aware Scanner/Doctor/Risk discovery, and reject explicitly selected linked or reparse-point roots before resolution. Preserve report schemas and the trusted-directory boundary.
 
 ## 0.5.1a6 — alpha (GitHub only)

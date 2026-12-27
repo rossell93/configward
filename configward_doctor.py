@@ -1,14 +1,14 @@
 """Read-only diagnostic guidance and conservative repair plans for ConfigWard."""
 
 import argparse
-from bisect import bisect_right
 from dataclasses import asdict, dataclass
 import json
 import sys
 from pathlib import PurePosixPath
 
 from configward import (__version__, _inspect_content, _inspect_files,
-                        _inspections_with_coverage, _stdout_can_encode)
+                        _inspections_with_coverage, _physical_line_starts,
+                        _position_at, _stdout_can_encode)
 
 
 @dataclass(frozen=True)
@@ -118,11 +118,8 @@ def _apply_comma_offsets(raw, offsets):
         chunks.append(raw[previous:offset])
         previous = offset + 1
     chunks.append(raw[previous:])
-    newlines = [-1] + [i for i, char in enumerate(raw) if char == "\n"]
-    coordinates = []
-    for offset in offsets:
-        line = bisect_right(newlines, offset)
-        coordinates.append((line, offset - newlines[line - 1]))
+    line_starts = _physical_line_starts(raw)
+    coordinates = [_position_at(line_starts, offset) for offset in offsets]
     return "".join(chunks), coordinates
 
 

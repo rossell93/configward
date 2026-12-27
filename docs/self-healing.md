@@ -39,8 +39,10 @@ not repaired by this module.
 The report contains diagnostic codes, proposed comma coordinates,
 candidate diagnostics, risk coverage and codes, byte lengths and
 SHA-256 digests. It never includes configuration values or a full-file
-diff. Coordinates are one-based in the decoded original, excluding
-an optional UTF-8 BOM.
+diff. Coordinates are one-based physical lines and Unicode code-point
+columns in the decoded original, excluding an optional UTF-8 BOM. The
+published 0.5.1a6 alpha uses LF/CRLF line breaks; current source also counts
+lone CR in CR-only and mixed-newline text.
 
 The possible preview statuses are:
 
@@ -75,9 +77,12 @@ you accept the exact preview, use its approval digest:
 python -m configward_heal export project/.mcp.json review/.mcp.json --approve COPY_PREVIEW_DIGEST
 ~~~
 
-The digest binds the source and candidate bytes, check results, and
-canonical source/destination paths. The export recomputes the preview
-and refuses a stale or mismatched approval. ConfigWard writes a private
+The digest binds the source and candidate bytes, proposed coordinates,
+check results, and canonical source/destination paths. The export recomputes
+the preview and refuses a stale or mismatched approval. If earlier CR-only
+or mixed-newline coordinates have changed, obtain a fresh preview and
+approval; unchanged candidate bytes do not make a stale digest valid.
+ConfigWard writes a private
 temporary file in the review directory, flushes it to disk, and compares
 its bytes with the approved candidate before publishing the destination.
 If another writer has claimed the destination, that entry is preserved.
