@@ -116,8 +116,9 @@ identity and stability in a trusted directory, not arbitrary ancestors or
 a hostile filesystem sandbox.
 
 Findings include relative paths, rule IDs and severity. Human-readable paths
-with nonprinting characters are quoted and escaped, rather than adding terminal
-control characters to the output. JSON retains the exact relative path; SARIF
+with nonprinting characters or characters the output encoding cannot represent
+are quoted and escaped. This avoids terminal controls and keeps findings visible
+when output is redirected to a legacy-encoded console. JSON retains the exact relative path; SARIF
 percent-encodes path bytes, including undecodable POSIX filename bytes. A SARIF
 viewer may not resolve a filename that is not valid Unicode. JSON and SARIF 2.1.0
 are available for CI integrations. Scanner exit code 0 means no errors;

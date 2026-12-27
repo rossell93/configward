@@ -7,7 +7,8 @@ import json
 import sys
 from pathlib import PurePosixPath
 
-from configward import __version__, _inspect_content, _inspect_files, _inspections_with_coverage
+from configward import (__version__, _inspect_content, _inspect_files,
+                        _inspections_with_coverage, _stdout_can_encode)
 
 
 @dataclass(frozen=True)
@@ -213,8 +214,9 @@ def main(argv=None, *, prog=None):
         if args.json:
             print(json.dumps({"rules": entries}, indent=2))
         else:
+            delimiter = " — " if _stdout_can_encode(" — ") else " - "
             for entry in entries:
-                print(entry["code"] + " — " + entry["title"])
+                print(entry["code"] + delimiter + entry["title"])
                 print("  Why: " + entry["cause"])
                 print("  Review: " + entry["action"])
         return 0

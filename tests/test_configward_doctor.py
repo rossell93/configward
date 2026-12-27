@@ -2,6 +2,9 @@ import ast
 import contextlib
 import io
 import json
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -144,6 +147,19 @@ class DoctorTests(unittest.TestCase):
         code, raw = self.cli(["--list-rules", "--json"])
         self.assertEqual(code, 0)
         self.assertEqual(len(json.loads(raw)["rules"]), len(RULES))
+
+    def test_rule_lookup_survives_ascii_console_encoding(self):
+        script = Path(configward.__file__).resolve()
+        for encoding, delimiter in (("utf-8", " — "), ("ascii", " - ")):
+            with self.subTest(encoding=encoding):
+                proc = subprocess.run(
+                    [sys.executable, "-S", str(script), "--tool", "doctor", "--rule", "SECRET"],
+                    env={**os.environ, "PYTHONIOENCODING": encoding}, capture_output=True,
+                    check=False, timeout=30)
+                self.assertEqual(proc.returncode, 0)
+                self.assertEqual(proc.stderr, b"")
+                self.assertIn("SECRET" + delimiter + RULES["SECRET"].title, proc.stdout.decode(encoding))
+                self.assertIn("Review:", proc.stdout.decode(encoding))
 
     def test_plan_coordinates_and_no_write(self):
         raw = '{\r\n  "mcpServers": {"demo":{"command":"demo",},},\r\n}'
