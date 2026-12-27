@@ -8,7 +8,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from configward import audit
+from configward import __version__, audit
 from configward_convert import convert_config
 
 
@@ -54,14 +54,42 @@ class PublishedExampleTests(unittest.TestCase):
             self.assertTrue(report["result"]["risk"]["coverage_complete"])
         self.assertEqual(example.read_bytes(), original)
 
-    def test_public_page_cli_quickstart_matches_recommended_release(self):
+    def recommended_release(self, guide):
+        recommendations = re.findall(
+            r"\*\*Recommended GitHub pre-release: (\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?)\.\*\*",
+            guide,
+        )
+        self.assertEqual(len(recommendations), 1)
+        version = recommendations[0]
+        anchor = version.replace(".", "")
+        self.assertIn(
+            f"**Recommended GitHub pre-release: {version}.** "
+            f"[Install and verify the exact wheel](#install-the-{anchor}-github-pre-release).",
+            guide,
+        )
+        self.assertIn(f"## Install the {version} GitHub pre-release", guide)
+        return version
+
+    def test_readme_uses_evergreen_release_links(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("[GitHub pre-releases](https://github.com/rossell93/configward/releases)", readme)
+        self.assertIn("[GitHub Releases](https://github.com/rossell93/configward/releases)", readme)
+        self.assertIn(
+            "[current verified installation guide]"
+            "(https://github.com/rossell93/configward/blob/main/docs/installation.md"
+            "#versions-and-recorded-release-status)",
+            readme,
+        )
+        self.assertNotIn("/releases/latest", readme)
+        self.assertNotRegex(readme, r"\*\*Try \d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?:\*\*")
+        self.assertNotIn("alpha source candidate", readme)
+        self.assertIn(f"{__version__} **alpha source**", readme)
+        self.assertIn("recorded 0.4.0 PyPI release", readme)
+
+    def test_public_page_cli_quickstart_matches_recommended_release(self):
         guide = (ROOT / "docs" / "installation.md").read_text(encoding="utf-8")
         page = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
-        recommendation = re.search(r"\*\*Try (\d+\.\d+\.\d+a\d+):\*\*", readme)
-        self.assertIsNotNone(recommendation)
-        version = recommendation.group(1)
-        self.assertIn(f"## Install the {version} GitHub pre-release", guide)
+        version = self.recommended_release(guide)
         section = page.split("<h2>Install the optional CLI</h2>", 1)[1].split("</section>", 1)[0]
         anchor = version.replace(".", "")
         for expected in (
@@ -77,6 +105,21 @@ class PublishedExampleTests(unittest.TestCase):
         self.assertIn('href="https://pypi.org/project/rossellforge-configward/0.4.0/">PyPI 0.4.0</a>', section)
         self.assertIn("<pre>configward --version\nconfigward examples/portable --strict --require-coverage</pre>",
                       section)
+
+    def test_recommended_pre_release_guide_has_consistent_wheel_digest(self):
+        guide = (ROOT / "docs" / "installation.md").read_text(encoding="utf-8")
+        version = self.recommended_release(guide)
+        section = guide.split(f"## Install the {version} GitHub pre-release", 1)[1].split("\n## ", 1)[0]
+        wheel = f"rossellforge_configward-{version}-py3-none-any.whl"
+        recorded = re.search(r"~~~text\n([0-9a-f]{64})\n~~~", section)
+        self.assertIsNotNone(recorded)
+        digests = re.findall(r"(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])", section)
+        self.assertEqual(digests, [recorded.group(1)] * 3)
+        self.assertEqual(section.count(wheel), 4)
+        self.assertIn(f"https://github.com/rossell93/configward/releases/tag/v{version}", section)
+        self.assertEqual(section.count("--no-index --no-deps --no-cache-dir"), 2)
+        self.assertIn("SHA256SUMS.txt", section)
+        self.assertIn(f"Expect version `{version}`", section)
 
     def test_documented_required_coverage_first_run(self):
         scan = self.source_cli("configward.py", "examples/portable",

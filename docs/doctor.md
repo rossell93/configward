@@ -19,7 +19,7 @@ configward-doctor --list-rules
 
 Doctor was not included in Python v0.3.0. Published v0.4.0 and the
 GitHub v0.5.1a3 pre-release include Doctor. The opt-in Doctor coverage
-flag described here is included in the published GitHub v0.5.1a4 and v0.5.1a5 pre-releases;
+flag described here is included in the published GitHub v0.5.1a4, v0.5.1a5 and v0.5.1a6 pre-releases;
 older releases require a separate Scanner coverage check.
 
 Every diagnostic includes a static rule explanation, likely cause, and review

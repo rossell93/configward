@@ -6,8 +6,9 @@ model, general command runner, automatic intent detection or autonomous
 development. It does not retrieve memory, invoke agents, seal evidence,
 write configuration copies, execute tests or advance workflows.
 
-Install from a reviewed development checkout. The command is absent from
-the already published 0.4.0 package.
+Install the verified [0.5.1a6 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a6)
+wheel or use a reviewed development checkout. The command is absent from
+the already published 0.4.0 PyPI package.
 
 ~~~sh
 configward --tool assist request.json
@@ -151,7 +152,7 @@ their origin.
 The report lists the selected tool(s), reason for selection, status
 and the native result(s). The wrapper does not approve any operation.
 
-Current source (after the published 0.5.1a5 alpha) adds `next_step`
+The published 0.5.1a6 alpha adds `next_step`
 for completed supervised migration or repair previews. It distinguishes
 `review-candidate`, `choose-new-path-or-verify-approved-copy`,
 `check-destination-access`, `no-copy-needed` and `manual-review`.
