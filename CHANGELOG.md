@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 0.5.1a4 — alpha candidate (GitHub only; publication pending)
+
+Prepared from the Core reliability and usability changes since the verified
+0.5.1a3 release. This source version is not a publication claim. Publish
+only after successful exact main CI and verification of its own Python
+distributions. PyPI and independently versioned skill/plugin and extension
+packages remain unchanged.
+
+- Explain supervised copy preview and verification; provide Doctor's opt-in read coverage in the same pass, clarify distinct Core coverage contracts, and link to separately authorized Heal previews (#176–#181).
+- Reuse the static Risk review in Heal without changing repair or copy authority (#180).
+- Recognize named privileged container invocations and statically known remote HTTP/userinfo risks when only an endpoint suffix is dynamic (#182, #185, #186).
+- Check supported Codex environment inheritance shapes and redact cyclic repair parent-path errors (#183, #184).
+- Check VS Code MCP sandbox option types consistently in the Python scanner, browser checker and extension source; these shape checks do not certify enforcement (#187, #188).
+- Screen recognized decoded credential markers in excluded comparison and extraction fields (#189).
+- Preserve human diagnostics in legacy console encodings, including paths outside the encoding's character set, without changing JSON or SARIF (#190).
+
 ## 0.5.1a3 — alpha (GitHub only)
 
 Published and verified on 2026-12-26 from exact revision
