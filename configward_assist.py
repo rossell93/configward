@@ -53,10 +53,15 @@ def validate(request):
     if not isinstance(request, dict) or request.get("format") != SPEC_FORMAT:
         raise AssistError("Unsupported task request format.")
     goal = _choice(request.get("goal"), FIELDS, "goal")
-    workflow._fields(request, ("format", "goal", *FIELDS[goal]), "Task request")
+    fields = ("format", "goal", *FIELDS[goal])
+    if goal == "review" and "input_kind" in request:
+        fields += ("input_kind",)
+    workflow._fields(request, fields, "Task request")
     if goal == "review":
         _path(request["file"])
         _choice(request["checks"], ("diagnosis", "risk", "both"), "review scope")
+        if "input_kind" in request:
+            _choice(request["input_kind"], core.INPUT_KINDS, "explicit input kind")
     elif goal == "reconcile":
         _path(request["reference"])
         _path(request["target"])
@@ -113,7 +118,18 @@ def _blocked_copy_report(goal, reason, next_step):
     return report
 
 
-def _inspection(path):
+def _inspection(path, *, input_kind=None):
+    if input_kind is not None:
+        # Keep the explicit selection, resolved-name checks and guarded read
+        # shared with Scanner/Doctor/Risk. Never fall back to discovery or
+        # use an unreadable snapshot as a clear diagnosis.
+        try:
+            inspections = tuple(core._inspect_files(path, input_kind=input_kind))
+        except (ValueError, OSError):
+            raise AssistError("Select one accessible local configuration file with a matching input kind.") from None
+        if len(inspections) != 1 or inspections[0].content is None:
+            raise AssistError("Selected configuration file could not be read.")
+        return inspections[0]
     kind = core._configuration_kind(path)
     if kind not in KINDS:
         raise AssistError("Select one supported configuration file, not a directory.")
@@ -124,7 +140,7 @@ def _inspection(path):
 
 
 def _review(request):
-    inspection = _inspection(_path(request["file"]))
+    inspection = _inspection(_path(request["file"]), input_kind=request.get("input_kind"))
     checks = request["checks"]
     results, tools = {}, []
     findings, incomplete = False, False

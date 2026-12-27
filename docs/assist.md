@@ -17,9 +17,10 @@ configward-assist request.json
 ~~~
 
 Every request is strict JSON with format configward-assist-request-v1,
-a goal, and exactly that goal's fields. All selected input/output paths
-inside the document must be explicit absolute local paths. Select trusted
-stable directories and files. Relative paths, unknown fields, ambiguous
+a goal, and exactly that goal's required fields plus any explicitly
+documented optional field. All selected input/output paths inside the
+document must be explicit absolute local paths. Select trusted stable
+directories and files. Relative paths, unknown fields, ambiguous
 JSON and oversized request files are rejected. The request itself may be
 specified with a relative path on the command line. On Windows, Assist
 rejects explicit UNC paths (including extended UNC), device namespaces
@@ -91,15 +92,37 @@ local demonstration, not a certificate of server compatibility or safety.
 }
 ~~~
 
-Choose diagnosis, risk or both. Review is restricted to a supported
-configuration filename (strict JSON, editor JSONC, Codex TOML or Gemini
-JSON), not a directory or arbitrary source file. Both checks use one
-bounded file snapshot and one initial configuration inspection. Doctor
-can inspect a proposed repaired candidate; Risk separately parses the
-same captured text. This saves an initial file read and scan relative to
-running Doctor and Risk separately. It is not a measured wall-clock
-speedup. Risk-only reports include prerequisite diagnostic codes.
-Incomplete risk coverage is never treated as clear.
+Choose diagnosis, risk or both. By default, review is restricted to a
+supported configuration filename (strict JSON, editor JSONC, Codex TOML
+or Gemini JSON), never a directory. In the reviewed development source,
+the review goal alone accepts an optional `input_kind` to explicitly
+select the existing parser for one custom-named configuration fragment:
+
+~~~json
+{
+  "format": "configward-assist-request-v1",
+  "goal": "review",
+  "file": "/absolute/project/codex-mcp-preview.toml",
+  "checks": "both",
+  "input_kind": "codex-toml"
+}
+~~~
+
+Allowed values are `mcp-json`, `vscode-jsonc`, `codex-toml` and
+`gemini-json`, matching Scanner, Doctor and Risk's `--input-kind`.
+An explicitly selected kind must agree with any recognized filename
+before and after trusted-parent resolution. Linked, reparse-point,
+nonregular, unreadable and oversized selected files are rejected.
+This does not broaden discovery, add new parsers, or extend the separate
+repair/migration copy scope. Other goals still reject the field. The
+published 0.5.1a6 wheel predates this optional field; omit it there.
+
+Both checks use one bounded file snapshot and one initial configuration
+inspection. Doctor can inspect a proposed repaired candidate; Risk
+separately parses the same captured text. This saves an initial file read
+and scan relative to running Doctor and Risk separately. It is not a
+measured wall-clock speedup. Risk-only reports include prerequisite
+diagnostic codes. Incomplete risk coverage is never treated as clear.
 
 ### Compare or prepare migration
 
