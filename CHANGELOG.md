@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Locate raw credential findings on physical LF, CRLF and CR source lines, including Unicode separators inside text, with one finding per physical line and consistent Doctor, Risk and SARIF coordinates. Preserve the existing credential heuristic and decoded-marker policy.
+
 - Let Scanner, Doctor and Risk explicitly select an existing parser for one custom-named review fragment via `--input-kind`, without broadening directory discovery, read limits, report schemas, or separate Heal/Migrate write scope.
 
 - Add opt-in `convert --output NEW_FILE` for exclusive, bounded UTF-8 review fragments, avoiding shell-redirection truncation. Preserve default stdout, existing originals and destination names, and the separate Heal/Migrate approval contracts.
