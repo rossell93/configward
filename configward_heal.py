@@ -36,7 +36,12 @@ def _digest(raw):
 def _paths(source, destination):
     def canonical(path):
         item = Path(path).absolute()
-        parent = item.parent.resolve(strict=True)
+        try:
+            parent = item.parent.resolve(strict=True)
+        except RuntimeError:
+            # Python 3.11/3.12 report cyclic ancestors as RuntimeError.
+            # Preserve the redacted repair error boundary (also used by Assist).
+            raise RepairError("Select an existing trusted parent directory.") from None
         if not parent.is_dir():
             raise RepairError("Select an existing trusted parent directory.")
         return parent / item.name
