@@ -143,6 +143,13 @@ def _normalize_jsonc(raw):
     return "".join(chars)
 
 
+def _explicit_windows_namespace(value, *, windows=None):
+    """Recognize explicit Windows network/device namespaces without filesystem I/O."""
+    if windows is None:
+        windows = sys.platform == "win32"
+    return windows and value.replace("/", "\\").startswith(("\\\\", "\\??\\"))
+
+
 def _configuration_kind(path):
     if path.name in MARKDOWN:
         return "markdown"

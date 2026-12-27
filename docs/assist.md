@@ -20,7 +20,15 @@ a goal, and exactly that goal's fields. All selected input/output paths
 inside the document must be explicit absolute local paths. Select trusted
 stable directories and files. Relative paths, unknown fields, ambiguous
 JSON and oversized request files are rejected. The request itself may be
-specified with a relative path on the command line.
+specified with a relative path on the command line. On Windows, Assist
+rejects explicit UNC paths (including extended UNC), device namespaces
+and extended-length namespaces, even when they name a local drive.
+Use conventional drive paths such as `C:\review\request.json` instead.
+This lexical check runs before opening the request or any selected path,
+including executable, context, prepared report and tokenizer paths inside
+an advisory spec. It does not probe drives or prove that a mapped drive,
+current directory, parent link or underlying filesystem is physically
+local. Standalone commands retain their existing path contracts.
 
 ## Goals
 

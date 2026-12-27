@@ -5,7 +5,7 @@ import hashlib
 from pathlib import Path
 import sys
 
-from configward import SECRET
+from configward import SECRET, _explicit_windows_namespace
 import configward_agents as agents
 import configward_context as context
 import configward_memory as memory
@@ -35,15 +35,16 @@ class OrchestratorError(ValueError):
     """Expected input or approval error without private values."""
 
 
-def _path(value):
+def _path(value, *, reject_windows_namespaces=False):
     if (not isinstance(value, str) or not value.strip() or len(value) > 4096
             or "\x00" in value or SECRET.search(value)
+            or (reject_windows_namespaces and _explicit_windows_namespace(value))
             or not Path(value).is_absolute()):
         raise OrchestratorError("Select an absolute reviewed local path.")
     return value
 
 
-def _validate(policy, spec):
+def _validate(policy, spec, *, reject_windows_namespaces=False):
     router.validate_policy(policy)
     workflow._fields(spec, ("format", "workers", "executables", "tasks"), "Orchestration spec")
     if spec["format"] != SPEC_FORMAT:
@@ -58,7 +59,7 @@ def _validate(policy, spec):
     if not isinstance(executables, dict) or set(executables) != providers:
         raise OrchestratorError("Provide exactly one reviewed executable path per policy provider.")
     for value in executables.values():
-        _path(value)
+        _path(value, reject_windows_namespaces=reject_windows_namespaces)
     requests = []
     for task in tasks:
         workflow._fields(task, ("task", "risk", "complexity", "allow_external_model", "context"),
@@ -66,12 +67,12 @@ def _validate(policy, spec):
         selected = task["context"]
         if selected is not None:
             workflow._fields(selected, ("file", "report", "tokenizer"), "Selected context")
-            _path(selected["file"])
+            _path(selected["file"], reject_windows_namespaces=reject_windows_namespaces)
             if (selected["report"] is None) != (selected["tokenizer"] is None):
                 raise OrchestratorError("Select both a prepared report and its tokenizer, or neither.")
             if selected["report"] is not None:
-                _path(selected["report"])
-                _path(selected["tokenizer"])
+                _path(selected["report"], reject_windows_namespaces=reject_windows_namespaces)
+                _path(selected["tokenizer"], reject_windows_namespaces=reject_windows_namespaces)
         requests.append({key: task[key] for key in
                          ("task", "risk", "complexity", "allow_external_model")})
         requests[-1]["context_bytes"] = 0
@@ -115,9 +116,9 @@ def _blocked(route, measurements, basis):
             "notice": NOTICE}
 
 
-def preview(plan, policy, spec):
+def preview(plan, policy, spec, *, reject_windows_namespaces=False):
     """Return one reviewable all-or-nothing proposal without launching agents."""
-    request = _validate(policy, spec)
+    request = _validate(policy, spec, reject_windows_namespaces=reject_windows_namespaces)
     # Zero is a lower bound: context can only reduce provider eligibility.
     # If even this request is infeasible, do not open any selected context.
     # In particular, denied or manually handled tasks never disclose it.
