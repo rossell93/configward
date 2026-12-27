@@ -1,7 +1,7 @@
 # ConfigWard project handoff
 
-Observed: **2026-12-25 UTC**. Repository: [rossell93/configward](https://github.com/rossell93/configward).
-Observed `main`: `6e9ac24f923ce8707c0e2f539ea78abd186b0530` (merged [PR #133](https://github.com/rossell93/configward/pull/133)).
+Observed: **2026-12-27 UTC**. Repository: [rossell93/configward](https://github.com/rossell93/configward).
+Observed `main`: `e8c97f9d79244675b941570689dfd192d0677d50` (merged [PR #193](https://github.com/rossell93/configward/pull/193)).
 This is a **dated snapshot** of a public source revision, not a branch lock,
 auto-sync, proof of what is installed in ChatGPT, or approval for future
 network calls or spending. Check live PRs, CI and the selected checkout first.
@@ -26,7 +26,7 @@ The main entry points are:
   retrieval and testing tools. Do not equate development previews with
   autonomous production systems.
 
-The Python source checkout declares **0.5.0 alpha**; its packaged
+The observed Python source checkout declares **0.5.1a4 (alpha)**; its packaged
 `plugin.json` declares **0.2.0**. The source Skill is **1.0.0**. Separately
 installed or hosted integrations must be verified in the particular host;
 source commits, account releases and remote deployments are independent.
@@ -58,18 +58,41 @@ for every newer commit or installed package.
 
 ## Latest observed checks and active work
 
-- [#129](https://github.com/rossell93/configward/pull/129) through
-  [#133](https://github.com/rossell93/configward/pull/133) were confirmed
-  merged. The checked final main SHA above contains exactly the tested
-  combined tree `cb01ecb6371e86a2dd72b3203027749b3caf820a`. Its complete
-  Python suite passed **772/772**, no failures or skips, in an isolated
-  Python 3.12.16 environment with MCP 2.4.1, tokenizers 0.23.3 and
-  PyYAML 6.0.3. The opt-in example was also run in default preview mode
-  without provider credentials: no request was made.
-- The post-merge [secure-auth preview](https://github.com/rossell93/configward/actions/runs/51712574285)
-  and [Tests](https://github.com/rossell93/configward/actions/runs/51712574304)
-  were both confirmed completed/success for the exact observed main SHA.
-  Recheck the relevant commit before treating a newer run as complete.
+- The observed main tree is `cca84703f372893460a0302328f41b52a803234b`.
+  Its [Tests](https://github.com/rossell93/configward/actions/runs/52064845436)
+  workflow completed successfully (15/15 jobs), as did
+  [Secure auth preview](https://github.com/rossell93/configward/actions/runs/52064845459).
+  The previous PR head's standard-library suite ran 857 tests with 67
+  optional-dependency skips; the full declared-dependency CI ran separately.
+  Recheck the relevant commit before using any of these results.
+  Earlier #133 main `6e9ac24f923ce8707c0e2f539ea78abd186b0530`
+  passed 772/772 Python tests (no skips) with Python 3.12.16 and the
+  declared optional dependencies; its
+  [Tests](https://github.com/rossell93/configward/actions/runs/51712574304)
+  and [Secure auth preview](https://github.com/rossell93/configward/actions/runs/51712574285)
+  are historical evidence, not tests of the current commit.
+- The [0.5.1a4 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a4)
+  is frozen at `ee0dc65cfa304b47b5f54cd470868c8aabe55bd7`, not at the
+  observed main commit. The three release assets match the successful
+  [CI artifact](https://github.com/rossell93/configward/actions/runs/52058568430/artifacts/17954668901).
+  A fresh offline wheel installation, version, 15 CLI help commands and
+  Scanner/Doctor coverage were checked. [Installation](docs/installation.md)
+  includes integrity checks and explicit version distinctions. At this
+  observation, [PyPI](https://pypi.org/project/rossellforge-configward/) still
+  lists 0.4.0; the GitHub alpha is separate. Neither source nor release
+  establishes which Skill or plugin is installed in a particular host.
+- Since #133, Core consolidation includes shared guarded input reads
+  ([#135](https://github.com/rossell93/configward/pull/135)), explicit strict
+  coverage ([#136](https://github.com/rossell93/configward/pull/136)),
+  approval-bound selected inputs ([#145](https://github.com/rossell93/configward/pull/145)),
+  migration preflight ([#153](https://github.com/rossell93/configward/pull/153)),
+  single-pass Doctor diagnosis and coverage
+  ([#176](https://github.com/rossell93/configward/pull/176)–[#178](https://github.com/rossell93/configward/pull/178)),
+  and console encoding and optional SDK startup diagnostics
+  ([#190](https://github.com/rossell93/configward/pull/190),
+  [#193](https://github.com/rossell93/configward/pull/193)).
+  These are source improvements with scoped tests, not independent adoption
+  or competitive performance evidence.
 - Preserve the conservative selector from #125–#127; the optional
   `metadata.configward-required-query-term` withholds mismatched candidates,
   not permissions. It is not language understanding, and bundled Skills
@@ -91,9 +114,17 @@ for every newer commit or installed package.
   does not validate live provider availability or price.
 - Keep the 15 existing CLI entry points and general Skill 1.0.0 stable.
   Do not publish a release or install optional tools merely because source
-  changes merged. No public release was verified in this snapshot.
+  changes merged. The verified GitHub pre-release is not a new PyPI or
+  public plugin-directory publication.
 
-## Next: comparison readiness, not a result
+## Next: Core usability and comparison readiness
+
+Continue [#112](https://github.com/rossell93/configward/issues/112) with
+a reproducible local install, scan, comparison or migration exercise and
+address demonstrated friction. [#1](https://github.com/rossell93/configward/issues/1)
+tracks early feedback; do not treat synthetic author exercises as independent
+user reports. [#122](https://github.com/rossell93/configward/issues/122)
+remains blocked on matched, isolated live calibration.
 
 Prioritize reproducible evidence before adding another feature. The fixed
 [64-session competitive study](bench/competitive-01/README.md) compares
@@ -105,7 +136,8 @@ pins, schemas, graders or pilot results to favor any arm. They use different
 research questions; do not combine or extrapolate their scores.
 
 **Current readiness:** `python -B bench/competitive-01/self_check.py -v`
-passed 8/8 offline grader and schedule self-checks on the observed main.
+passed 8/8 offline grader and schedule self-checks on the earlier
+2026-12-25 observed revision.
 For the smaller MCP specialist study, offline setup of the three pinned
 profiles was exercised using Codex CLI `0.172.0-alpha.2`. Native
 `skills/list` discovery reported the expected 1 ConfigWard skill,
