@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Expose the next supervised copy step in Assist for repair and migration previews without changing native reports, approval digests, or exit codes.
+
 - Reuse the read-only migration destination observation in Heal without changing either approval or exclusive export contract.
 
 - Report occupied or uncheckable migration destinations during read-only preview without changing approval digests, exclusive export, or verification.
