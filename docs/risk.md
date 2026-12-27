@@ -34,6 +34,10 @@ security score. They can flag benign test placeholders. Environment
 references matching a narrow placeholder pattern are not assumed to be safe;
 they simply do not trigger the literal-value rule. HTTPS and version pins
 do not establish trust. Literal loopback detection does not use DNS.
+A dynamic URL suffix does not suppress the user-information finding when a
+parseable literal HTTP(S) authority contains userinfo. A dynamic or malformed
+authority still requires endpoint review; the tool never resolves variables.
+
 Package and container checks deliberately recognize only simple invocation
 forms. The container check recognizes the documented Docker `container run`
 and `container create` aliases and a leading literal `--name VALUE` or
