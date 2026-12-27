@@ -186,7 +186,7 @@ def _endpoint_codes(value):
     return tuple(result)
 
 
-def _entry_codes(entry):
+def _entry_codes(entry, *, codex=False):
     codes = set()
     command = entry.get("command")
     raw_args = entry.get("args", [])
@@ -209,7 +209,17 @@ def _entry_codes(entry):
         if isinstance(headers, dict) and any(k.lower() in SENSITIVE_HEADERS and _literal(v) for k, v in headers.items()):
             codes.add("MCP_LITERAL_AUTH")
     inherited = entry.get("env_vars")
-    if isinstance(inherited, list) and any(isinstance(v, str) and "*" in v for v in inherited):
+    if isinstance(inherited, list) and any(
+        (isinstance(item, str) and "*" in item)
+        or (codex and isinstance(item, dict)
+            and isinstance(item.get("name"), str)
+            and item.get("source", "local") in ("local", "remote")
+            and "*" in item["name"])
+        for item in inherited
+    ):
+        # The structured form is supported by Scanner for Codex TOML.
+        # Extra fields do not alter its selected name/source shape check;
+        # never inspect their text or claim that a wildcard is expanded.
         codes.add("MCP_WILDCARD_ENV")
     for key in ("url", "httpUrl"):
         codes.update(_endpoint_codes(entry.get(key)))
@@ -295,7 +305,7 @@ def _review_inspections(inspections, *, discovery_issues=None, codes_only=False)
                                    "server_ordinal": ordinal})
                 continue
             coverage["servers_analyzed"] += 1
-            for code in _entry_codes(entry):
+            for code in _entry_codes(entry, codex=inspection.kind == "toml"):
                 add(inspection, code, server=ordinal)
     if discovery_issues:
         if codes_only:

@@ -123,6 +123,67 @@ class RiskTests(unittest.TestCase):
                 self.assertNotIn("synthetic-value", raw)
                 self.assertEqual(path.read_bytes(), original)
 
+    def test_codex_structured_environment_wildcard_review(self):
+        import configward as core
+
+        # The existing Scanner checks names/source, not extra fields.
+        # Wildcard-like text is a review indicator, not an expansion claim.
+        cases = (
+            ('["SYNTHETIC_*"]', True, True),
+            ('[{ name = "SYNTHETIC_*" }]', True, True),
+            ('[{ name = "SYNTHETIC_*", source = "local" }]', True, True),
+            ('[{ name = "SYNTHETIC_*", source = "remote" }]', True, True),
+            ('[{ name = "SYNTHETIC_*", extra = false }]', True, True),
+            ('["SYNTHETIC_MODE", { name = "SYNTHETIC_*" }]', True, True),
+            ('["SYNTHETIC_*", { name = "SYNTHETIC_*" }]', True, True),
+            ('[{ name = "SYNTHETIC_MODE", source = "remote" }]', False, True),
+            ('[{ name = "SYNTHETIC_MODE", extra = "SYNTHETIC_*" }]', False, True),
+            ('[{ name = "SYNTHETIC_*", source = "unexpected" }]', False, False),
+            ('[{ name = "SYNTHETIC_*", source = 3 }]', False, False),
+            ('[{ name = 3, extra = "SYNTHETIC_*" }]', False, False),
+            ('[{ source = "local", extra = "SYNTHETIC_*" }]', False, False),
+            ('["SYNTHETIC_*", { name = 3 }]', True, False),
+            ('{ name = "SYNTHETIC_*" }', False, False),
+            ('[]', False, True),
+        )
+        for inherited, expected_risk, valid_shape in cases:
+            with self.subTest(inherited=inherited):
+                path = self.write(".codex/config.toml",
+                    '[mcp_servers.synthetic-private-server]\ncommand = "demo"\nenv_vars = '
+                    + inherited + "\n")
+                before = path.read_bytes()
+                checked, diagnostics = core.audit(path)
+                self.assertEqual(checked, 1)
+                self.assertEqual([f.code for f in diagnostics],
+                                 [] if valid_shape else ["CODEX_CONNECTION_TYPE"])
+                code, raw = self.cli([str(path), "--fail-on", "medium", "--json"])
+                report = json.loads(raw)
+                self.assertTrue(report["coverage_complete"])
+                self.assertEqual(code, int(expected_risk))
+                self.assertEqual([f["code"] for f in report["findings"]],
+                                 ["MCP_WILDCARD_ENV"] if expected_risk else [])
+                self.assertEqual(report["summary"]["medium"], int(expected_risk))
+                self.assertNotIn("SYNTHETIC_", raw)
+                self.assertNotIn("synthetic-private-server", raw)
+                self.assertEqual(path.read_bytes(), before)
+
+    def test_structured_environment_review_remains_codex_only(self):
+        cases = (
+            ([{"name": "SYNTHETIC_*", "source": "remote"}], False),
+            (["SYNTHETIC_*", {"name": "SYNTHETIC_MODE"}], True),
+            (["SYNTHETIC_MODE", {"name": "SYNTHETIC_*"}], False),
+        )
+        for inherited, expected in cases:
+            with self.subTest(inherited=inherited):
+                path = self.json_entry({"command": "demo", "env_vars": inherited})
+                code, raw = self.cli([str(path), "--fail-on", "medium", "--json"])
+                report = json.loads(raw)
+                self.assertTrue(report["coverage_complete"])
+                self.assertEqual(code, int(expected))
+                self.assertEqual([f["code"] for f in report["findings"]],
+                                 ["MCP_WILDCARD_ENV"] if expected else [])
+                self.assertNotIn("SYNTHETIC_", raw)
+
     def test_jsonc_and_toml_and_optional_gemini(self):
         self.write(".vscode/mcp.json", '{// editor\n"servers":{"x":{"url":"http://example.invalid",},},}')
         self.write(".codex/config.toml", '[mcp_servers.demo]\ncommand = "npx"\nargs = ["demo"]')
