@@ -20,7 +20,37 @@ configward-convert --from codex --to claude codex-mcp-preview.toml > claude-mcp-
 
 Always redirect to a **new** file. Shell redirection can truncate an existing
 file before the converter runs, including the input file if the same path
-is used.
+is used. The recorded PyPI 0.4.0 and GitHub 0.5.1a6 pre-release retain
+the stdout-only interface.
+
+### Create an exclusive new fragment (development checkout)
+
+In this reviewed development checkout, opt into writing a **new** UTF-8
+review fragment directly, without terminal redirection. This is not
+available in the previously published distributions.
+
+~~~sh
+python configward_convert.py --from claude --to codex .mcp.json --output codex-mcp-preview.toml
+python configward_convert.py --from codex --to claude codex-mcp-preview.toml --output claude-mcp-preview.json
+~~~
+
+Both destination names must be new. The converter validates the complete
+fragment and bounds its UTF-8 output (including the final newline) to 1 MB
+before staging it. It verifies staged bytes and publishes exclusively, then
+verifies the new file. Existing names, including the input, directories,
+links and dangling links, are refused. No output is published for invalid
+conversion or oversized fragments. The default stdout interface is unchanged.
+
+Choose an existing real local output directory with stable, trusted parent
+components. Linked/reparse parent components, traversal, and explicit Windows
+network/device namespaces are refused. This is not a sandbox against hostile
+concurrent ancestor replacement; the exclusive leaf publication protects
+against another writer claiming the destination name. If publication or final
+readback fails, exit code 2 reports an unconfirmed output: inspect the
+destination before retrying, because a new file may already exist. The tool
+does not delete an uncertain final file. It never activates the fragment or
+merges client settings. Heal and Migrate still require their separate reviewed
+approval-bound export procedures.
 
 The CLI reads only an explicitly selected regular, unlinked local file using
 the same bounded snapshot reader as the Compare command. Symbolic links,
