@@ -108,12 +108,15 @@ The development CLI also accepts a supported file directly, for example
 `configward .vscode/mcp.json`. See the [MCP compatibility matrix](mcp-compatibility.md)
 for discovery scope, client examples and limitations. Files outside supported
 names are not scanned. Reads are bounded, common dependency directories are
-ignored, and symlinks are not traversed. Scanner, Doctor and Risk share
-a guarded regular-file snapshot reader with the Quality Gate: a hardlinked
-or changing selected file is not inspected; the scanner reports `READ`,
-while an initially oversized regular file reports `SIZE`. This checks leaf
-identity and stability in a trusted directory, not arbitrary ancestors or
-a hostile filesystem sandbox.
+ignored, and discovered linked directories and Windows reparse-point
+directories (including junctions) are not traversed in any discovery mode.
+An explicitly selected symlink or reparse-point root is rejected before
+resolving that root. Scanner, Doctor and Risk share a guarded regular-file
+snapshot reader with the Quality Gate: a hardlinked or changing selected
+file is not inspected; the scanner reports `READ`, while an initially
+oversized regular file reports `SIZE`. These checks apply to discovered
+directory entries and selected leaves in trusted local directories, not
+arbitrary ancestors or a hostile filesystem sandbox.
 
 Findings include relative paths, rule IDs and severity. Human-readable paths
 with nonprinting characters or characters the output encoding cannot represent
@@ -136,7 +139,7 @@ configward . --strict --require-coverage --json
 run properties or a text summary in other formats). Exit 2 takes precedence
 when discovery/read coverage is incomplete: no supported files, unreadable
 directories or supported files, linked/nonregular supported leaves, linked
-directories, or the byte limit. Ignored dependency directories and unsupported
+directories (including Windows junctions), or the byte limit. Ignored dependency directories and unsupported
 filenames are intentionally outside scope. Counts describe attempted/read
 files, not the unknown contents of an inaccessible directory. A read file
 with invalid syntax has a finding and can still count as read; coverage is

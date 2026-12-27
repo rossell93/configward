@@ -164,6 +164,13 @@ def _configuration_kind(path):
     return None
 
 
+def _linked_or_reparse(info):
+    """Recognize a linked leaf or Windows reparse point from lstat metadata."""
+    return (stat.S_ISLNK(info.st_mode)
+            or bool(getattr(info, "st_file_attributes", 0)
+                    & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)))
+
+
 def _walk_files(root, *, incomplete=None):
     def report_error(exc):
         # Do not expose the raw exception or an absolute path in reports.
@@ -175,33 +182,32 @@ def _walk_files(root, *, incomplete=None):
 
     onerror = report_error if incomplete is not None else None
     for folder, dirs, names in os.walk(root, followlinks=False, onerror=onerror):
-        if incomplete is None:
-            # Keep the existing discovery behavior for legacy callers.
-            dirs[:] = sorted(d for d in dirs if d not in SKIP and not (Path(folder) / d).is_symlink())
-        else:
-            kept = []
-            for name in sorted(dirs):
-                if name in SKIP:
-                    continue
-                child = Path(folder) / name
-                relative = child.relative_to(root).as_posix()
-                try:
-                    info = child.lstat()
-                except OSError:
+        kept = []
+        for name in sorted(dirs):
+            if name in SKIP:
+                continue
+            child = Path(folder) / name
+            relative = child.relative_to(root).as_posix()
+            try:
+                info = child.lstat()
+            except OSError:
+                if incomplete is not None:
                     incomplete.append({"path": relative, "reason": "directory_read_error"})
-                    continue
-                # Also exclude Windows reparse-point directories (e.g. junctions).
-                if (stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0)
-                        & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)):
+                continue
+            # Exclude linked directories and Windows reparse-point directories
+            # (e.g. junctions) in every discovery mode, without following them.
+            if _linked_or_reparse(info):
+                if incomplete is not None:
                     incomplete.append({"path": relative, "reason": "linked_directory"})
-                elif not stat.S_ISDIR(info.st_mode):
+            elif not stat.S_ISDIR(info.st_mode):
+                if incomplete is not None:
                     incomplete.append({"path": relative, "reason": "directory_read_error"})
-                else:
-                    if _configuration_kind(child) is not None:
-                        # A supported configuration name is present, but not a file.
-                        incomplete.append({"path": relative, "reason": "linked_or_nonregular_file"})
-                    kept.append(name)
-            dirs[:] = kept
+            else:
+                if incomplete is not None and _configuration_kind(child) is not None:
+                    # A supported configuration name is present, but not a file.
+                    incomplete.append({"path": relative, "reason": "linked_or_nonregular_file"})
+                kept.append(name)
+        dirs[:] = kept
         for name in sorted(names):
             yield Path(folder) / name
 
@@ -396,8 +402,7 @@ class _SnapshotSizeError(_SnapshotReadError):
 
 def _regular(info):
     return (stat.S_ISREG(info.st_mode) and info.st_nlink == 1
-            and not (getattr(info, "st_file_attributes", 0)
-                     & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)))
+            and not _linked_or_reparse(info))
 
 
 def _identity(info):
@@ -457,8 +462,14 @@ def _inspect_files(root, *, incomplete=None):
     """Yield one bounded snapshot at a time; callers must not log its content."""
     requested = Path(root)
     try:
-        if requested.is_symlink():
-            raise ValueError("Expected a non-symlink file or directory")
+        # Check the explicitly selected leaf before resolving it; junctions
+        # are not necessarily reported by Path.is_symlink().
+        try:
+            info = requested.lstat()
+        except FileNotFoundError:
+            raise ValueError("Expected an existing configuration file or directory") from None
+        if _linked_or_reparse(info):
+            raise ValueError("Expected a non-symlink, non-reparse file or directory")
         try:
             root = requested.resolve()
         except RuntimeError:
@@ -489,8 +500,7 @@ def _inspect_files(root, *, incomplete=None):
             except OSError:
                 incomplete.append({"path": rel, "reason": "unreadable_file"})
                 continue
-            if (not stat.S_ISREG(info.st_mode) or getattr(info, "st_file_attributes", 0)
-                    & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)):
+            if not stat.S_ISREG(info.st_mode) or _linked_or_reparse(info):
                 incomplete.append({"path": rel, "reason": "linked_or_nonregular_file"})
                 continue
         try:
