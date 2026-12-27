@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Explain safe alternatives for unsupported Assist copy requests without reading the selected files or falling back to another tool.
+
 - Expose the next supervised copy step in Assist for repair and migration previews without changing native reports, approval digests, or exit codes.
 
 - Reuse the read-only migration destination observation in Heal without changing either approval or exclusive export contract.
