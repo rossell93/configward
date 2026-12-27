@@ -23,6 +23,20 @@ class InstallError(ValueError):
     """An installation step could not complete."""
 
 
+def _show(message, *, stream=None):
+    """Report a result without turning a path-display problem into failure."""
+    stream = sys.stdout if stream is None else stream
+    encoding = getattr(stream, "encoding", None)
+    if encoding:
+        try:
+            message.encode(encoding, errors="strict")
+        except UnicodeEncodeError:
+            message = message.encode(encoding, errors="backslashreplace").decode(encoding)
+            print("Some characters are escaped for this console; use UTF-8 output for literal paths.",
+                  file=stream)
+    print(message, file=stream)
+
+
 def _dist_name(name):
     return re.sub(r"[-_.]+", "-", name).lower()
 
@@ -151,9 +165,9 @@ def install(dest, *, wheel=None, sha256=None, dry_run=False, verify_source=False
         if wheel is not None:
             if checker is not None:
                 fingerprint = _reviewed_wheel(checker, wheel, sha256)
-                print(f"Reviewed engine payload: {fingerprint}")
+                _show(f"Reviewed engine payload: {fingerprint}")
             _check_wheel(wheel, sha256)
-        print(f"Would install from {wheel or SOURCE}\nEnvironment: {dest}\nLauncher: {launcher}")
+        _show(f"Would install from {wheel or SOURCE}\nEnvironment: {dest}\nLauncher: {launcher}")
         return
 
     env = _environment()
@@ -192,8 +206,8 @@ def install(dest, *, wheel=None, sha256=None, dry_run=False, verify_source=False
                 shutil.rmtree(dest)
             raise
     if checker is not None:
-        print(f"Verified installed engine payload: {fingerprint}")
-    print(f"Installed ConfigWard {version} from {wheel or SOURCE}\nLauncher: {launcher}")
+        _show(f"Verified installed engine payload: {fingerprint}")
+    _show(f"Installed ConfigWard {version} from {wheel or SOURCE}\nLauncher: {launcher}")
 
 
 def main(argv=None):
@@ -210,7 +224,7 @@ def main(argv=None):
         install(args.dest, wheel=args.wheel, sha256=args.sha256, dry_run=args.dry_run,
                 verify_source=args.verify_source)
     except (ValueError, OSError, RuntimeError, zipfile.BadZipFile, subprocess.CalledProcessError) as exc:
-        print(f"ConfigWard installation failed: {exc}", file=sys.stderr)
+        _show(f"ConfigWard installation failed: {exc}", stream=sys.stderr)
         return 2
     return 0
 

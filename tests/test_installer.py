@@ -55,6 +55,52 @@ class InstallerTests(unittest.TestCase):
         self.assertIn(str(self.root / ".venv"), result.stdout)
         self.assertEqual(list(self.root.iterdir()), [unrelated])
 
+    def test_ascii_console_preview_with_unicode_destination(self):
+        dest = self.root / "ConfigWard 工具"
+        data = io.BytesIO()
+        with io.TextIOWrapper(data, encoding="ascii") as output, \
+             contextlib.redirect_stdout(output), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(install.main(["--dry-run", "--dest", str(dest)]), 0)
+            output.flush()
+            shown = data.getvalue().decode("ascii")
+        self.assertIn("Would install", shown)
+        self.assertIn("UTF-8", shown)
+        self.assertIn(r"\u5de5\u5177", shown)
+        self.assertFalse(dest.exists())
+
+    def test_ascii_console_does_not_report_successful_install_as_failed(self):
+        digest = self.make_wheel()
+        dest = self.root / "ConfigWard 工具"
+        data = io.BytesIO()
+        with patch.object(install, "_run") as run, \
+             patch.object(install, "_verify", return_value="0.5.0"), \
+             io.TextIOWrapper(data, encoding="ascii") as output, \
+             contextlib.redirect_stdout(output), contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(install.main(["--dest", str(dest), "--wheel",
+                                         str(self.wheel), "--sha256", digest]), 0)
+            output.flush()
+            shown = data.getvalue().decode("ascii")
+        self.assertIn("Installed ConfigWard", shown)
+        self.assertIn("UTF-8", shown)
+        self.assertEqual(errors.getvalue(), "")
+        self.assertTrue(dest.is_dir())
+        self.assertEqual(run.call_count, 2)
+
+    def test_ascii_console_existing_unicode_destination_is_reported_safely(self):
+        dest = self.root / "ConfigWard 工具"
+        dest.mkdir()
+        marker = dest / "keep.txt"
+        marker.write_text("unchanged", encoding="utf-8")
+        data = io.BytesIO()
+        with io.TextIOWrapper(data, encoding="ascii") as errors, \
+             contextlib.redirect_stderr(errors):
+            self.assertEqual(install.main(["--dry-run", "--dest", str(dest)]), 2)
+            errors.flush()
+            shown = data.getvalue().decode("ascii")
+        self.assertIn("Destination already exists", shown)
+        self.assertIn("UTF-8", shown)
+        self.assertEqual(marker.read_text(), "unchanged")
+
     def test_wheel_preview_validates_bytes_and_leaves_destination_absent(self):
         digest = self.make_wheel()
         result = self.cli("--dry-run", "--dest", self.dest, "--wheel", self.wheel,
