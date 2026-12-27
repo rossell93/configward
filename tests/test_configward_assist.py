@@ -64,6 +64,224 @@ class AssistTests(unittest.TestCase):
         self.assertEqual(report["result"]["risk"], risk.review(self.reference))
         self.assertEqual(report["status"], "clear-within-scope")
 
+    def test_explicit_review_kind_matches_both_native_tools_with_one_guarded_read(self):
+        cases = (
+            ("mcp-json", '{"mcpServers":{"demo":{"command":"placeholder"}}}'),
+            ("vscode-jsonc", '{// local fixture\n"servers":{"demo":{"command":"placeholder",},},}'),
+            ("codex-toml", '[mcp_servers.demo]\ncommand="placeholder"\n'
+             'env_vars=[{name="SYNTHETIC_*",source="remote"}]\n'),
+            ("gemini-json", '{"general":{}}'),
+        )
+        path = self.root / "review-fragment"
+        for kind, raw in cases:
+            path.write_bytes(raw.encode("utf-8"))
+            before = path.read_bytes()
+            expected_diagnosis = doctor.diagnose(path, input_kind=kind)
+            expected_risk = risk.review(path, input_kind=kind)
+            for checks in ("diagnosis", "risk", "both"):
+                with self.subTest(kind=kind, checks=checks):
+                    request = self.request("review", file=str(path), checks=checks, input_kind=kind)
+                    with patch.object(core, "_walk_files", side_effect=AssertionError("Directory discovery")), \
+                         patch.object(core, "_read_snapshot", wraps=core._read_snapshot) as read, \
+                         patch.object(core, "_inspect_content", wraps=core._inspect_content) as scan, \
+                         patch.object(heal, "preview", side_effect=AssertionError("Repair selected")), \
+                         patch.object(migrate, "preview", side_effect=AssertionError("Migration selected")), \
+                         patch("subprocess.Popen", side_effect=AssertionError("Process launched")), \
+                         patch("socket.getaddrinfo", side_effect=AssertionError("Network requested")):
+                        report = assist.assist(request)
+                    self.assertEqual(read.call_count, 1)
+                    self.assertEqual(scan.call_count, 1)
+                    self.assertEqual(report["tools"], {"diagnosis": ["doctor"], "risk": ["risk"],
+                                                       "both": ["doctor", "risk"]}[checks])
+                    if checks in ("diagnosis", "both"):
+                        self.assertEqual(report["result"]["diagnosis"], expected_diagnosis)
+                    else:
+                        self.assertNotIn("diagnosis", report["result"])
+                        self.assertEqual(report["result"]["prerequisite_codes"],
+                                         sorted({row["code"] for row in expected_diagnosis["diagnostics"]}))
+                    if checks in ("risk", "both"):
+                        self.assertEqual(report["result"]["risk"], expected_risk)
+                    else:
+                        self.assertNotIn("risk", report["result"])
+                    expected_status = ("findings" if checks != "diagnosis" and kind == "codex-toml"
+                                       else "clear-within-scope")
+                    self.assertEqual(report["status"], expected_status)
+                    self.assertNotIn("SYNTHETIC_*", json.dumps(report))
+                    self.assertEqual(path.read_bytes(), before)
+
+    def test_matching_explicit_review_kind_preserves_the_legacy_report(self):
+        cases = (
+            (".mcp.json", "mcp-json", '{"mcpServers":{"demo":{"command":"placeholder"}}}'),
+            (".vscode/mcp.json", "vscode-jsonc", '{"servers":{"demo":{"command":"placeholder",},},}'),
+            (".codex/config.toml", "codex-toml", '[mcp_servers.demo]\ncommand="placeholder"\n'),
+            (".gemini/settings.json", "gemini-json", '{"general":{}}'),
+        )
+        for name, kind, raw in cases:
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(raw.encode("utf-8"))
+            for checks in ("diagnosis", "risk", "both"):
+                with self.subTest(kind=kind, checks=checks):
+                    request = self.request("review", file=str(path), checks=checks)
+                    legacy = workflow._encode(assist.assist(request))
+                    explicit = workflow._encode(assist.assist({**request, "input_kind": kind}))
+                    self.assertEqual(explicit, legacy)
+
+    def test_explicit_review_kind_preserves_incomplete_malformed_toml_status(self):
+        path = self.root / "broken-fragment"
+        before = b'[mcp_servers.demo]\ncommand="placeholder"\nargs=["ordinary",,]\n'
+        path.write_bytes(before)
+        for checks in ("diagnosis", "risk", "both"):
+            with self.subTest(checks=checks):
+                report = assist.assist(self.request("review", file=str(path), checks=checks,
+                                                    input_kind="codex-toml"))
+                self.assertEqual(report["status"], "findings" if checks == "diagnosis" else "incomplete")
+                if checks != "diagnosis":
+                    self.assertFalse(report["result"]["risk"]["coverage_complete"])
+                if checks == "risk":
+                    self.assertEqual(report["result"]["prerequisite_codes"], ["SYNTAX"])
+                self.assertEqual(path.read_bytes(), before)
+
+    def test_explicit_review_kind_round_trips_from_local_request_json(self):
+        path = self.root / "preview-fragment"
+        source = b'[mcp_servers.demo]\ncommand="placeholder"\n'
+        path.write_bytes(source)
+        request = self.request("review", file=str(path), checks="both", input_kind="codex-toml")
+        request_path = self.root / "request.json"
+        request_bytes = workflow._encode(request).encode("ascii")
+        request_path.write_bytes(request_bytes)
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), \
+             patch("subprocess.Popen", side_effect=AssertionError("Process launched")), \
+             patch("socket.getaddrinfo", side_effect=AssertionError("Network requested")):
+            code = core.main(["--tool", "assist", str(request_path)])
+        self.assertEqual((code, err.getvalue()), (0, ""))
+        self.assertEqual(json.loads(out.getvalue()), {
+            "format": assist.REPORT_FORMAT, "goal": "review", "tools": ["doctor", "risk"],
+            "reason": "one-selected-file-snapshot", "status": "clear-within-scope",
+            "result": {"diagnosis": doctor.diagnose(path, input_kind="codex-toml"),
+                       "risk": risk.review(path, input_kind="codex-toml")},
+            "notice": assist.NOTICE,
+        })
+        self.assertEqual(path.read_bytes(), source)
+        self.assertEqual(request_path.read_bytes(), request_bytes)
+
+    def test_explicit_review_kind_rejects_bad_schema_without_selecting_any_file(self):
+        request = self.request("review", file=str(self.reference), checks="both")
+        other = self.request("repair", file=str(self.reference), copy=str(self.review / ".mcp.json"))
+        cases = (
+            *[{**request, "input_kind": kind} for kind in (None, [], 1, "", "toml", "unknown")],
+            {**request, "input_kind": "mcp-json", "extra": True},
+            {**other, "input_kind": "mcp-json"},
+            {**self.reconcile(), "input_kind": "mcp-json"},
+            {**self.request("advisory", plan=str(self.reference), policy=str(self.reference),
+                            spec=str(self.reference)), "input_kind": "mcp-json"},
+            {**self.request("quality", policy=str(self.reference), evidence=str(self.reference),
+                            revision="a" * 40, reports={}, workflow=None), "input_kind": "mcp-json"},
+        )
+        with patch.object(core, "_inspect_files", side_effect=AssertionError("Selected input I/O")) as inspect, \
+             patch.object(gate, "_read", side_effect=AssertionError("Input I/O")) as read:
+            for case in cases:
+                with self.subTest(goal=case["goal"], input_kind=case["input_kind"]):
+                    with self.assertRaises((assist.AssistError, workflow.WorkflowError)):
+                        assist.assist(case)
+            inspect.assert_not_called()
+            read.assert_not_called()
+
+    def test_explicit_review_kind_never_discovers_directories_or_reads_conflicting_names(self):
+        cases = ((self.root, "mcp-json"), (self.reference, "codex-toml"),
+                 (self.target, "mcp-json"))
+        with patch.object(core, "_walk_files", side_effect=AssertionError("Directory discovery")) as walk, \
+             patch.object(core, "_read_snapshot", side_effect=AssertionError("Input read")) as read:
+            for path, kind in cases:
+                with self.subTest(kind=kind, name=path.name):
+                    with self.assertRaises(assist.AssistError):
+                        assist.assist(self.request("review", file=str(path), checks="both", input_kind=kind))
+            walk.assert_not_called()
+            read.assert_not_called()
+
+    def test_explicit_review_kind_checks_both_lexical_and_resolved_names(self):
+        gemini = self.root / ".gemini"
+        gemini.mkdir()
+        (gemini / "settings.json").write_text('{"general":{}}', encoding="utf-8")
+        alias = self.root / "ordinary-alias"
+        try:
+            alias.symlink_to(gemini, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Directory symlinks unavailable")
+        path = alias / "settings.json"
+        with patch.object(core, "_read_snapshot", side_effect=AssertionError("Input read")) as read:
+            with self.assertRaises(assist.AssistError):
+                assist.assist(self.request("review", file=str(path), checks="both", input_kind="mcp-json"))
+            read.assert_not_called()
+        report = assist.assist(self.request("review", file=str(path), checks="both", input_kind="gemini-json"))
+        self.assertEqual(report["status"], "clear-within-scope")
+
+    def test_explicit_review_kind_keeps_guarded_snapshot_failure_closed(self):
+        path = self.root / "review-fragment"
+        path.write_bytes(b"x" * (core.LIMIT + 1))
+        request = self.request("review", file=str(path), checks="both", input_kind="mcp-json")
+        with patch.object(core.os, "open", side_effect=AssertionError("Oversized input opened")) as opened:
+            with self.assertRaises(assist.AssistError):
+                assist.assist(request)
+            opened.assert_not_called()
+        path.write_bytes(b"\xff")
+        with self.assertRaises(assist.AssistError):
+            assist.assist(request)
+        self.assertEqual(path.read_bytes(), b"\xff")
+
+    def test_explicit_review_kind_refuses_linked_leaf_before_opening(self):
+        path = self.root / "linked-fragment"
+        try:
+            path.symlink_to(self.reference)
+        except (OSError, NotImplementedError):
+            self.skipTest("File symlinks unavailable")
+        with patch.object(core, "_read_snapshot", side_effect=AssertionError("Linked input read")) as read:
+            with self.assertRaises(assist.AssistError):
+                assist.assist(self.request("review", file=str(path), checks="both", input_kind="mcp-json"))
+            read.assert_not_called()
+
+    def test_explicit_review_kind_refuses_hardlinked_leaf_before_opening(self):
+        path = self.root / "hardlinked-fragment"
+        try:
+            path.hardlink_to(self.reference)
+        except (OSError, NotImplementedError):
+            self.skipTest("Hard links unavailable")
+        with patch.object(core.os, "open", side_effect=AssertionError("Hardlinked input opened")) as opened:
+            with self.assertRaises(assist.AssistError):
+                assist.assist(self.request("review", file=str(path), checks="both", input_kind="mcp-json"))
+            opened.assert_not_called()
+
+    def test_explicit_review_kind_refuses_mocked_reparse_leaf(self):
+        path = self.root / "reparse-fragment"
+        path.write_bytes(b'{"mcpServers":{}}')
+        original_lstat = Path.lstat
+        reparse = 0x400
+
+        def lstat(selected, *args, **kwargs):
+            result = original_lstat(selected, *args, **kwargs)
+            if selected == path:
+                return SimpleNamespace(st_mode=result.st_mode, st_file_attributes=reparse)
+            return result
+
+        with patch.object(core.stat, "FILE_ATTRIBUTE_REPARSE_POINT", reparse, create=True), \
+             patch.object(Path, "lstat", new=lstat), \
+             patch.object(core, "_read_snapshot", side_effect=AssertionError("Reparse input read")) as read:
+            with self.assertRaises(assist.AssistError):
+                assist.assist(self.request("review", file=str(path), checks="both", input_kind="mcp-json"))
+            read.assert_not_called()
+
+    def test_explicit_review_kind_refuses_windows_namespace_before_input_selection(self):
+        paths = (r"\\example.invalid\share\review.json", r"\\?\C:\review\fragment.json")
+        with patch.object(core, "sys", SimpleNamespace(platform="win32")), \
+             patch.object(assist, "Path", PureWindowsPath), \
+             patch.object(core, "_inspect_files", side_effect=AssertionError("Selected input I/O")) as inspect:
+            for path in paths:
+                with self.subTest(path=path):
+                    with self.assertRaises(assist.AssistError):
+                        assist.assist(self.request("review", file=path, checks="both", input_kind="mcp-json"))
+            inspect.assert_not_called()
+
     def test_diagnosis_only_never_calls_risk(self):
         self.reference.write_bytes(b'{"mcpServers":{},}')
         with patch.object(risk, "_review_inspections", side_effect=AssertionError("Risk selected")):

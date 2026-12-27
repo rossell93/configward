@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Accept an explicit `input_kind` for Assist's read-only review goal, selecting one custom-named configuration fragment with the same guarded parser selection as Scanner, Doctor and Risk. Preserve the existing request/report defaults and separate repair/migration copy scope.
+
 - Locate recognized decoded credential markers in valid JSON and JSONC string values and keys on their physical source lines, including when other lines already have raw findings. Deduplicate raw and decoded findings per line, retain raw ordering and redaction, and preserve the existing TOML aggregate and conversion/comparison screening policies.
 
 - Locate raw credential findings on physical LF, CRLF and CR source lines, including Unicode separators inside text, with one finding per physical line and consistent Doctor, Risk and SARIF coordinates. Preserve the existing credential heuristic and decoded-marker policy.
