@@ -56,6 +56,10 @@ def _load(text, kind):
             or not isinstance(config[root], dict)
             or any(other in config for other in set(ROOTS.values()) - {root})):
         raise CompareError("Expected exactly one supported MCP server mapping.")
+    # Scope exclusions do not override the credential screen. Otherwise an
+    # escaped recognized marker could turn the raw-file refusal into a match.
+    if core._contains_decoded_secret({key: value for key, value in config.items() if key != root}):
+        raise CompareError("Possible credential pattern; review the files locally.")
     servers = config[root]
     if len(servers) > MAX_SERVERS:
         raise CompareError("Server count exceeds the comparison limit.")
@@ -119,6 +123,8 @@ def compare(reference, target, source_kind, target_kind, *, allow_target_extra=F
     for name in sorted(source.keys() | destination.keys()):
         row = {"server": name, "status": None, "fields": [], "issues": []}
         if name not in source:
+            if core._contains_decoded_secret(destination[name]):
+                raise CompareError("Possible credential pattern; review the files locally.")
             row["status"] = "ignored-extra" if allow_target_extra else "extra-target"
             rows.append(row)
             continue

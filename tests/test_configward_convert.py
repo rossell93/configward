@@ -103,6 +103,22 @@ class ConverterTests(unittest.TestCase):
             convert_config(claude({"command": "demo", "args": [fake]}), "claude", "codex")
         self.assertNotIn(fake, str(ctx.exception))
 
+    def test_mcp_only_cannot_ignore_recognized_decoded_credentials(self):
+        fake = "ghp_" + "Z" * 30
+        escaped = r"\u0067" + fake[1:]
+        cases = [
+            ("claude", "codex", '{"mcpServers":{"demo":{"command":"example"}},'
+             '"metadata":{"value":"' + escaped + '"}}'),
+            ("claude", "codex", '{"mcpServers":{},"' + escaped + '":true}'),
+            ("codex", "claude", 'metadata=["' + escaped + '"]\n'
+             '[mcp_servers.demo]\ncommand="example"\n'),
+        ]
+        for source, target, raw in cases:
+            with self.subTest(source=source):
+                with self.assertRaises(ConversionError) as err:
+                    convert_config(raw, source, target, mcp_only=True)
+                self.assertNotIn(fake, str(err.exception))
+
     def test_control_characters_and_size_limit(self):
         for raw in (claude({"command": "demo", "args": ["line\nbreak"]}),
                     " " * 1000001, "[" * 1500 + "0" + "]" * 1500):
