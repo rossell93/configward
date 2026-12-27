@@ -245,10 +245,15 @@ schema validator. Credential heuristics can miss secrets or flag synthetic
 examples; matched credential values are not printed. Raw credential patterns
 are reported at most once per 1-based physical LF, CRLF or CR line, consistent
 with the browser checker and source coordinates. Other Unicode separators
-inside source text do not create new physical lines. The scanner also checks
-already-parsed JSON, JSONC and TOML strings and keys for recognizable
-markers hidden by escapes; the decoded finding may not include a line
-number. This does not resolve variables, verify credentials, or establish
+inside source text do not create new physical lines. In the current
+development source, after a valid full JSON or JSONC parse, escaped string
+values and keys are also checked at their physical source lines. Raw
+findings are reported first, then decoded-only lines, with at most one
+credential-pattern finding per physical line. JSONC comments are masked
+before decoded string inspection; invalid or ambiguous full input does
+not receive decoded findings. TOML retains its existing aggregate
+decoded-marker policy, with no claimed token line. This does not resolve
+variables, verify credentials, or establish
 that an otherwise clean configuration is secret-free. Use only on trusted local
 directories and review findings manually. A clean run does not establish
 security or compatibility. See the [security policy](../SECURITY.md) and each

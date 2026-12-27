@@ -3,6 +3,8 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+import configward as core
 from configward import audit, to_sarif
 from configward_doctor import diagnose
 from configward_risk import review
@@ -25,7 +27,7 @@ class DecodedCredentialTests(unittest.TestCase):
             escaped=raw.replace("ghp_",r"\u0067hp_")
             with self.subTest(env_type=len(next(iter(env)))):
                 findings=self.check(".mcp.json",escaped)
-                self.assertEqual([x.code for x in findings],["SECRET"])
+                self.assertEqual([(x.code, x.line) for x in findings], [("SECRET", 1)])
                 self.assertNotIn(fake,str(findings))
 
     def test_decoded_jsonc_and_toml(self):
@@ -36,7 +38,8 @@ class DecodedCredentialTests(unittest.TestCase):
         for name,value in cases:
             with self.subTest(name=name):
                 findings=self.check(name,value)
-                self.assertEqual([x.code for x in findings],["SECRET"])
+                expected_line = 2 if name.endswith(".json") else 0
+                self.assertEqual([(x.code, x.line) for x in findings], [("SECRET", expected_line)])
                 self.assertNotIn(fake,str(findings))
 
     def test_raw_detection_does_not_duplicate_and_literal_escape_does_not_match(self):
@@ -104,7 +107,7 @@ class RawCredentialPhysicalLineTests(unittest.TestCase):
                     raw = "before" + separator + first + separator + second + newline + "after " + third
                     self.assert_physical_lines("AGENTS.md", raw, [1, 2], markers)
 
-    def test_decoded_marker_aggregate_line_contract_unchanged(self):
+    def test_decoded_json_marker_uses_physical_line_not_unicode_separator(self):
         marker = "ghp_" + "Z" * 30
         raw = json.dumps({"mcpServers": {"demo": {
             "command": "placeholder", "args": ["before\u2028after", marker],
@@ -113,8 +116,125 @@ class RawCredentialPhysicalLineTests(unittest.TestCase):
             path = Path(temp) / ".mcp.json"
             path.write_bytes(raw.encode("utf-8"))
             _, findings = audit(path)
-            self.assertEqual([(f.code, f.line) for f in findings], [("SECRET", 0)])
+            self.assertEqual([(f.code, f.line) for f in findings], [("SECRET", 1)])
             self.assertNotIn(marker, str(findings))
+
+
+    @staticmethod
+    def escaped(marker):
+        return json.dumps(marker).replace("ghp_", r"\u0067hp_")
+
+    def test_valid_json_raw_and_escaped_keys_values_report_distinct_lines(self):
+        markers = tuple("ghp_" + char * 30 for char in "ZYXWV")
+        first, second, third, fourth, key = markers
+        lines = [
+            "{",
+            '"mcpServers":{"demo":{"command":"placeholder","args":[',
+            json.dumps(first) + ",",
+            self.escaped(second) + "," + self.escaped(third) + ",",
+            json.dumps(first) + "," + self.escaped(third) + ",",
+            json.dumps(r"\u0067hp_" + "L" * 30) + ",",  # literal escape text
+            json.dumps("before\u2028after", ensure_ascii=False) + "," + self.escaped(fourth) + "]}},",
+            self.escaped(key) + ":true",
+            "}",
+        ]
+        for name in (".mcp.json", ".gemini/settings.json"):
+            for ending in ("\n", "\r\n", "\r", "mixed"):
+                with self.subTest(name=name, ending=ascii(ending)):
+                    if ending == "mixed":
+                        boundaries = ("\r", "\r\n", "\n")
+                        raw = "".join(line + boundaries[i % 3] for i, line in enumerate(lines[:-1])) + lines[-1]
+                    else:
+                        raw = ending.join(lines)
+                    json.loads(raw)  # The source has valid syntax; only markers are findings.
+                    # Raw findings stay first, then decoded-only physical
+                    # lines in source order. Two tokens on one line dedup.
+                    self.assert_physical_lines(name, raw, [3, 5, 4, 7, 8], markers)
+
+    def test_valid_jsonc_masks_escaped_comments_and_preserves_physical_offsets(self):
+        markers = tuple("ghp_" + char * 30 for char in "ZYXWV")
+        literal, second, third, fourth, ignored = markers
+        lines = [
+            "{",
+            "// escaped marker " + self.escaped(ignored),
+            "/* literal " + literal + " */",
+            '"servers":{"demo":{"command":"placeholder","args":[',
+            self.escaped(second) + ",",
+            self.escaped(third) + "," + self.escaped(fourth) + ",",
+            "],},},",
+            "}",
+        ]
+        for ending in ("\n", "\r\n", "\r"):
+            with self.subTest(ending=ascii(ending)):
+                raw = ending.join(lines)
+                self.assert_physical_lines(".vscode/mcp.json", raw, [3, 5, 6], markers)
+
+    def test_invalid_full_json_never_emits_decoded_findings(self):
+        raw_marker = "ghp_" + "Z" * 30
+        decoded_marker = "ghp_" + "Y" * 30
+        for name, mapping in ((".mcp.json", "mcpServers"), (".vscode/mcp.json", "servers")):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as temp:
+                path = Path(temp) / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                raw = '\n'.join((
+                    "{",
+                    '"' + mapping + '":{"demo":{"command":"placeholder","args":[',
+                    json.dumps(raw_marker) + ",",
+                    self.escaped(decoded_marker) + ",,",
+                    "]}}}",
+                ))
+                path.write_bytes(raw.encode("utf-8"))
+                _, findings = audit(path)
+                self.assertEqual([f.code for f in findings], ["SECRET", "SYNTAX"])
+                self.assertEqual(findings[0].line, 3)
+                for marker in (raw_marker, decoded_marker):
+                    self.assertNotIn(marker, str(findings))
+
+    def test_toml_aggregate_decoded_policy_unchanged_with_and_without_raw_marker(self):
+        raw_marker = "ghp_" + "Z" * 30
+        decoded_marker = "ghp_" + "Y" * 30
+        cases = (
+            ('[mcp_servers.demo]\ncommand="placeholder"\nargs=[' + self.escaped(decoded_marker) + ']\n',
+             [0]),
+            ('[mcp_servers.demo]\ncommand="placeholder"\nargs=[\n' + json.dumps(raw_marker) + ',\n'
+             + self.escaped(decoded_marker) + '\n]\n', [4]),
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / ".codex/config.toml"
+            path.parent.mkdir()
+            for raw, expected in cases:
+                with self.subTest(lines=expected):
+                    path.write_bytes(raw.encode("utf-8"))
+                    _, findings = audit(path)
+                    self.assertEqual([(f.code, f.line) for f in findings],
+                                     [("SECRET", line) for line in expected])
+                    for marker in (raw_marker, decoded_marker):
+                        self.assertNotIn(marker, str(findings))
+
+    def test_bounded_json_uses_one_physical_index_and_decodes_only_escaped_tokens(self):
+        marker = "ghp_" + "Z" * 30
+        count = 256
+        # The large unescaped string and ordinary tokens should not cause
+        # repeated full parses or extra string decoding. No elapsed-time
+        # threshold: verify the actual work counts near the byte limit.
+        raw = ('{"mcpServers":{"demo":{"command":"placeholder","args":[\n'
+               + ",\n".join([self.escaped(marker)] * count)
+               + ',\n"' + "x" * 970000 + '"\n]}}}')
+        data = raw.encode("utf-8")
+        self.assertGreater(len(data), core.LIMIT * 0.9)
+        self.assertLessEqual(len(data), core.LIMIT)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / ".mcp.json"
+            path.write_bytes(data)
+            with patch.object(core, "_physical_line_starts", wraps=core._physical_line_starts) as index, \
+                    patch.object(core.json, "loads", wraps=core.json.loads) as loads:
+                _, findings = audit(path)
+            self.assertEqual(index.call_count, 1)
+            self.assertEqual(loads.call_count, count + 1)  # one full parse plus escaped tokens
+            self.assertEqual([(f.code, f.line) for f in findings],
+                             [("SECRET", line) for line in range(2, count + 2)])
+            self.assertNotIn(marker, str(findings))
+            self.assertEqual(path.read_bytes(), data)
 
 
 if __name__=="__main__":unittest.main()

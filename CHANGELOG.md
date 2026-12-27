@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Locate recognized decoded credential markers in valid JSON and JSONC string values and keys on their physical source lines, including when other lines already have raw findings. Deduplicate raw and decoded findings per line, retain raw ordering and redaction, and preserve the existing TOML aggregate and conversion/comparison screening policies.
+
 - Locate raw credential findings on physical LF, CRLF and CR source lines, including Unicode separators inside text, with one finding per physical line and consistent Doctor, Risk and SARIF coordinates. Preserve the existing credential heuristic and decoded-marker policy.
 
 - Let Scanner, Doctor and Risk explicitly select an existing parser for one custom-named review fragment via `--input-kind`, without broadening directory discovery, read limits, report schemas, or separate Heal/Migrate write scope.
