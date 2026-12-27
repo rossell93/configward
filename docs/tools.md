@@ -97,8 +97,11 @@ A `CODEX_OPTION_TYPE` finding reports the field, not its value. This is a
 selected type check, not a complete schema or permission verification.
 Scanner also checks string values in Codex `env`, `http_headers`, and
 `env_http_headers` tables, and string types for `bearer_token_env_var` and
-`http_headers_helper`. `CODEX_CONNECTION_TYPE` reports only the field, not
-its keys or values. The checks never resolve environment variables or run a
+`http_headers_helper`. For `env_vars`, the selected check requires an array
+of strings or tables with a string name and, when provided, a source of
+`local` or `remote`. It does not check the execution environment or variable
+availability. `CODEX_CONNECTION_TYPE` reports only the field, not its keys or
+values. The checks never resolve environment variables or run a
 header helper, and do not verify credentials or connectivity.
 
 The development CLI also accepts a supported file directly, for example

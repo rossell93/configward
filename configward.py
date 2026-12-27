@@ -326,6 +326,16 @@ def _inspect_content(content, name, kind, rel):
                             add("CODEX_CONNECTION_TYPE", "Codex MCP " + field + " must map names to strings.")
                     elif field == "env_http_headers":
                         add("CODEX_CONNECTION_TYPE", "Codex MCP " + field + " must map names to strings.")
+                if "env_vars" in server:
+                    value = server["env_vars"]
+                    if not isinstance(value, list) or not all(
+                        isinstance(item, str) or (
+                            isinstance(item, dict)
+                            and isinstance(item.get("name"), str)
+                            and item.get("source", "local") in ("local", "remote")
+                        ) for item in value
+                    ):
+                        add("CODEX_CONNECTION_TYPE", "Codex MCP env_vars must be an array of names or name/source tables.")
                 for field in ("bearer_token_env_var", "http_headers_helper"):
                     if field in server and not isinstance(server[field], str):
                         add("CODEX_CONNECTION_TYPE", "Codex MCP " + field + " must be a string.")
