@@ -617,6 +617,18 @@ def main(argv=None):
     return _scan_main(args)
 
 
+def _stdout_can_encode(value):
+    """Check the current stream without changing its encoding or error policy."""
+    encoding = getattr(sys.stdout, "encoding", None)
+    if not encoding:
+        return True
+    try:
+        value.encode(encoding)
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 def _scan_main(argv=None, *, prog=None):
     parser = argparse.ArgumentParser(
         prog=prog, description=__doc__,
@@ -655,7 +667,8 @@ def _scan_main(argv=None, *, prog=None):
         print(json.dumps(report, indent=2))
     else:
         for f in findings:
-            path = f.path if f.path.isprintable() else json.dumps(f.path)
+            path = (f.path if f.path.isprintable() and _stdout_can_encode(f.path)
+                    else json.dumps(f.path))
             print(f"{f.severity.upper()} {f.code} {path}:{f.line}: {f.message}")
         print(f"{checked} file(s) checked; {len(findings)} finding(s).")
         if coverage is None and checked == 0:

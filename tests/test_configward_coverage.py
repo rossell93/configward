@@ -55,6 +55,29 @@ class CoverageTests(unittest.TestCase):
             code, raw = self.cli(str(self.root), "--json")
             self.assertEqual([x["path"] for x in json.loads(raw)["findings"]], paths)
 
+    def test_human_report_survives_legacy_console_encoding(self):
+        names = ["café/AGENTS.md", "中文/AGENTS.md", "rocket-🚀/AGENTS.md"]
+        for name in names:
+            self.write(name, "")
+        script = Path(core.__file__).resolve()
+        for encoding in ("utf-8", "cp1252", "ascii"):
+            with self.subTest(encoding=encoding):
+                env = {**os.environ, "PYTHONIOENCODING": encoding}
+                proc = subprocess.run(
+                    [sys.executable, "-S", str(script), str(self.root), "--require-coverage"],
+                    env=env, capture_output=True, check=False, timeout=30)
+                self.assertEqual(proc.returncode, 1)
+                self.assertEqual(proc.stderr, b"")
+                out = proc.stdout.decode(encoding)
+                for name in names:
+                    try:
+                        name.encode(encoding)
+                        display = name
+                    except UnicodeError:
+                        display = json.dumps(name)
+                    self.assertIn("ERROR EMPTY " + display, out)
+                self.assertIn("Coverage complete: 3/3 attempted file(s) read.", out)
+
     def test_sarif_paths_preserve_normal_uris_and_escape_invalid_bytes(self):
         paths = ["ordinary/AGENTS.md", "café/AGENTS.md", "line\nbreak/AGENTS.md",
                  "bad-\udcff/AGENTS.md", "bad-\ud800/AGENTS.md"]
