@@ -242,7 +242,10 @@ superiority over other projects.
 
 This alpha is not a full security scanner, YAML parser or complete client
 schema validator. Credential heuristics can miss secrets or flag synthetic
-examples; matched credential values are not printed. The scanner also checks
+examples; matched credential values are not printed. Raw credential patterns
+are reported at most once per 1-based physical LF, CRLF or CR line, consistent
+with the browser checker and source coordinates. Other Unicode separators
+inside source text do not create new physical lines. The scanner also checks
 already-parsed JSON, JSONC and TOML strings and keys for recognizable
 markers hidden by escapes; the decoded finding may not include a line
 number. This does not resolve variables, verify credentials, or establish

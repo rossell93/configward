@@ -280,7 +280,9 @@ def _inspect_content(content, name, kind, rel):
     if not content.strip():
         add("EMPTY", "Configuration is empty.")
         return findings
-    for i, line in enumerate(content.splitlines(), 1):
+    # Use the same physical CRLF/CR/LF boundaries as JSON coordinates
+    # and the browser checker. Unicode separators can be literal text.
+    for i, line in enumerate(re.split(r"\r\n|\r|\n", content), 1):
         if SECRET.search(line):
             add("SECRET", "Possible embedded credential; review and rotate if real.", i)
     if kind == "markdown" and name == "SKILL.md":
