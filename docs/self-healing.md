@@ -50,6 +50,14 @@ The possible preview statuses are:
   repair is proposed.
 - blocked: a safe candidate cannot be proposed under these rules.
 
+Current source (after the published 0.5.1a5 alpha) also reports
+`destination_check`: `not-present`, `occupied` (including a directory or
+dangling symlink), or `unknown` when metadata cannot be checked.
+This point-in-time observation is read-only and outside the approval
+digest. If occupied, use a fresh review path and preview again, or use
+verify for an already-approved copy. Export still independently refuses
+overwriting an existing destination.
+
 A repair removes only trailing comma characters outside strings.
 It preserves the original UTF-8 BOM, newline style, spacing, strings
 and all other bytes. Duplicate keys, comments, other invalid syntax,

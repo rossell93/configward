@@ -150,8 +150,24 @@ def _build(source, destination):
     return report, candidate, target
 
 
+def _destination_check(output):
+    """Observe only a directory entry, without following the final symlink.
+
+    Advisory outside the approval digest; export independently publishes
+    exclusively, and verification may legitimately use an occupied path.
+    """
+    try:
+        output.lstat()
+    except FileNotFoundError:
+        return "not-present"
+    except OSError:
+        return "unknown"
+    return "occupied"
+
+
 def preview(source, destination):
-    report, _, _ = _build(source, destination)
+    report, _, target = _build(source, destination)
+    report["destination_check"] = _destination_check(target)
     return report
 
 
