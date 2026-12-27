@@ -285,10 +285,45 @@ def _inspect_content(content, name, kind, rel):
         if not isinstance(servers, dict):
             add("SERVERS", "No supported MCP server mapping found.", severity="warning")
             return findings
+        # Only the explicitly recognized VS Code workspace JSONC format uses
+        # these editor-managed sandbox fields. Check shapes, never resolve
+        # paths, infer enforcement, or apply this schema to portable clients.
+        is_vscode = kind == "jsonc" and present == "servers"
+
+        def check_vscode_sandbox(entry):
+            if "sandbox" not in entry:
+                return
+            sandbox = entry["sandbox"]
+            if not isinstance(sandbox, dict):
+                add("VSCODE_SANDBOX_TYPE", "VS Code MCP sandbox must be an object.")
+                return
+            fields = {
+                "filesystem": ("allowWrite", "denyRead", "denyWrite"),
+                "network": ("allowedDomains", "deniedDomains"),
+            }
+            for section, names in fields.items():
+                if section not in sandbox:
+                    continue
+                group = sandbox[section]
+                if not isinstance(group, dict):
+                    add("VSCODE_SANDBOX_TYPE", "VS Code MCP sandbox." + section + " must be an object.")
+                    continue
+                for field in names:
+                    if field in group and (not isinstance(group[field], list)
+                            or not all(isinstance(item, str) for item in group[field])):
+                        add("VSCODE_SANDBOX_TYPE", "VS Code MCP sandbox." + section + "." + field
+                            + " must be an array of strings.")
+
+        if is_vscode:
+            check_vscode_sandbox(config)
         for server in servers.values():
             if not isinstance(server, dict):
                 add("ENTRY", "MCP server entry must be an object.")
                 continue
+            if is_vscode:
+                if "sandboxEnabled" in server and type(server["sandboxEnabled"]) is not bool:
+                    add("VSCODE_SANDBOX_TYPE", "VS Code MCP sandboxEnabled must be a boolean.")
+                check_vscode_sandbox(server)
             transport_keys = ("command", "url", "httpUrl")
             invalid = [key for key in transport_keys if key in server and (
                 not isinstance(server[key], str) or not server[key].strip()

@@ -84,3 +84,14 @@ whether executables or remote MCP endpoints are trustworthy or reachable.
 Expand the rule catalog with client-aware diagnostics, structured evidence,
 risk-specific checks and editor integration. Add repair types only when their
 behavior can be verified without silently changing configuration semantics.
+
+
+### VS Code editor sandbox settings
+
+For workspace `.vscode/mcp.json` in the editor-managed `servers` format,
+Doctor explains invalid sandbox option types identified by Scanner: the
+per-server enable switch must be Boolean, sandbox sections must be objects,
+and the documented filesystem/network path and domain lists must contain
+strings. The checks do not read paths, resolve variables, infer enforcement or
+validate a portable Copilot configuration. They never repair or widen access.
+See the [VS Code MCP configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration#sandbox-configuration).
