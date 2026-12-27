@@ -13,6 +13,7 @@ REQUIRED = {
     "configward_benchmark_data/corpus.json", "tests/__init__.py", "tests/jsonc-cases.json",
     "tests/risk-cases.json", "examples/portable/.mcp.json",
     "examples/portable/.codex/config.toml", "tests/test_configward_dispatch.py",
+    "examples/vscode-review/editor-review-fragment.jsonc",
     "scripts/verify_installed.py", "scripts/install_skill.py", "scripts/install.py",
     "plugin.json", "docs/logo.svg", "docs/plugin-distribution.md",
     "scripts/package_plugin.py", "tests/test_plugin_package.py",
