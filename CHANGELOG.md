@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Report occupied or uncheckable migration destinations during read-only preview without changing approval digests, exclusive export, or verification.
+
 ## 0.5.1a5 — alpha (GitHub only)
 
 Published and verified on 2026-12-27 from exact revision
