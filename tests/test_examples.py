@@ -35,6 +35,24 @@ class PublishedExampleTests(unittest.TestCase):
         for group in ("Core:", "Workflow:", "Labs:"):
             self.assertIn(group, tools.stdout)
 
+    def test_documented_assist_request_runs_without_optional_dependencies(self):
+        documentation = (ROOT / "docs" / "assist.md").read_text(encoding="utf-8")
+        section = documentation.split("### Try Assist from a source checkout", 1)[1]
+        code = section.split("~~~python\n", 1)[1].split("\n~~~", 1)[0]
+        example = EXAMPLE / ".mcp.json"
+        original = example.read_bytes()
+        with tempfile.TemporaryDirectory(prefix="assist demo ") as temp:
+            script = Path(temp) / "assist-demo.py"
+            script.write_text(code, encoding="utf-8")
+            result = self.source_cli(script)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stderr, "")
+            report = json.loads(result.stdout)
+            self.assertEqual(report["tools"], ["doctor", "risk"])
+            self.assertEqual(report["status"], "clear-within-scope")
+            self.assertTrue(report["result"]["risk"]["coverage_complete"])
+        self.assertEqual(example.read_bytes(), original)
+
     def test_documented_required_coverage_first_run(self):
         scan = self.source_cli("configward.py", "examples/portable",
                                "--strict", "--require-coverage")

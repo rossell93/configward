@@ -32,6 +32,45 @@ specified with a relative path on the command line.
 | advisory | plan, policy, spec | Intelligent Orchestrator preview |
 | quality | policy, evidence, revision, reports, workflow | Quality Gate check |
 
+### Try Assist from a source checkout (Windows, macOS or Linux)
+
+From the root of a reviewed source checkout, use the bundled synthetic
+example instead of your own configuration. Save this short Python script
+under a new filename (for example `assist-demo.py`) and run it using
+`python assist-demo.py` from the checkout root. On Windows,
+`py -3 assist-demo.py` also works if the Python launcher is installed.
+
+~~~python
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+with tempfile.TemporaryDirectory(prefix="configward assist ") as temp:
+    request = Path(temp) / "request.json"
+    configuration = Path("examples/portable/.mcp.json").resolve()
+    request.write_text(json.dumps({
+        "format": "configward-assist-request-v1",
+        "goal": "review",
+        "file": str(configuration),
+        "checks": "both",
+    }), encoding="utf-8")
+    subprocess.run([sys.executable, "-B", "-S", "configward.py",
+                    "--tool", "assist", str(request)], check=True)
+~~~
+
+Python resolves the example path on your operating system and escapes
+Windows backslashes when writing the JSON; no hand-edited absolute path
+or shell-specific quoting is needed. The source command runs without
+installed optional dependencies (`-S`). The temporary request is removed
+when the script exits. This checks only the bundled example and does not
+modify it, launch an MCP server or contact a remote endpoint.
+
+Expected result: a JSON report with `tools` equal to `["doctor", "risk"]`,
+`status` equal to `"clear-within-scope"`, and exit code 0. This is a
+local demonstration, not a certificate of server compatibility or safety.
+
 ### Review one configuration
 
 ~~~json
