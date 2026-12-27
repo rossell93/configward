@@ -20,6 +20,28 @@ function lineAt(raw, offset) {
   return line;
 }
 
+// Index physical line starts once for all entry locations. A binary search
+// avoids rescanning the original input separately for every server.
+function lineLookup(raw) {
+  const starts = [0];
+  for (let i = 0; i < raw.length; i++) {
+    if (raw[i] === '\r') {
+      if (raw[i+1] === '\n') i++;
+      starts.push(i+1);
+    } else if (raw[i] === '\n') starts.push(i+1);
+  }
+  return offset => {
+    if (offset === undefined) return 0;
+    let low = 0, high = starts.length;
+    while (low+1 < high) {
+      const mid = Math.floor((low+high)/2);
+      if (starts[mid] <= offset) low = mid;
+      else high = mid;
+    }
+    return low+1;
+  };
+}
+
 function normalizeJSONC(raw) {
   const chars = raw.split('');
   let inString = false;
@@ -64,14 +86,19 @@ function normalizeJSONC(raw) {
   return chars.join('');
 }
 
-function parseJSON(raw, onDecodedCredential = null) {
+function parseJSON(raw, onDecodedCredential = null, onServerKey = null) {
   let decodedCredentialSeen = false;
   // Inspect decoded object keys without exposing key text or values.
   const scopes = [];
+  // Associate only direct root server-map objects with their key offsets.
+  // Keep decoded names in Maps, never in the returned diagnostics.
+  const mapStarts = new Map(), serverScopes = new WeakMap();
   for (let i = 0; i < raw.length; i++) {
     const char = raw[i];
     if (char === '{' || char === '[') {
-      scopes.push(char === '{' ? new Set() : null);
+      const scope = char === '{' ? new Set() : null;
+      scopes.push(scope);
+      if (scope && mapStarts.has(i)) serverScopes.set(scope, mapStarts.get(i));
       if (scopes.length > 128)
         throw new ParseFinding('SYNTAX', 'JSON nesting exceeds inspection limit.', lineAt(raw, i));
     } else if (char === '}' || char === ']') {
@@ -105,6 +132,14 @@ function parseJSON(raw, onDecodedCredential = null) {
           if (scope.has(key))
             throw new ParseFinding('JSON_DUPLICATE_KEY', 'Repeated JSON object key; remove the ambiguity.', lineAt(raw, start));
           scope.add(key);
+          if (onServerKey) {
+            if (scopes.length === 1 && (key === 'mcpServers' || key === 'servers')) {
+              let valueStart = next + 1;
+              while (whitespace(raw[valueStart])) valueStart++;
+              if (raw[valueStart] === '{') mapStarts.set(valueStart, key);
+            }
+            if (serverScopes.has(scope)) onServerKey(serverScopes.get(scope), key, start);
+          }
         }
       }
     }
@@ -130,7 +165,12 @@ function inspect(raw, {jsonc = false, optionalMapping = false} = {}) {
   });
 
   let config, decodedCredentialOffset = null;
-  try { config = parseJSON(jsonc ? normalizeJSONC(raw) : raw, offset => { decodedCredentialOffset = offset; }); }
+  const serverOffsets = new Map([['mcpServers', new Map()], ['servers', new Map()]]);
+  try {
+    config = parseJSON(jsonc ? normalizeJSONC(raw) : raw,
+      offset => { decodedCredentialOffset = offset; },
+      (mapping, name, offset) => { serverOffsets.get(mapping).set(name, offset); });
+  }
   catch (error) {
     if (error instanceof ParseFinding) add(error.code, error.message, 'error', error.line);
     else add('SYNTAX', 'Could not parse JSON configuration.');
@@ -156,11 +196,11 @@ function inspect(raw, {jsonc = false, optionalMapping = false} = {}) {
   // JSONC with the editor-managed servers root only, just like the
   // Python scanner's .vscode/mcp.json scope. These are shape checks.
   const isVSCode = jsonc && key === 'servers';
-  function checkSandbox(entry) {
+  function checkSandbox(entry, report = add) {
     if (!Object.hasOwn(entry, 'sandbox')) return;
     const sandbox = entry.sandbox;
     if (!object(sandbox)) {
-      add('VSCODE_SANDBOX_TYPE', 'VS Code MCP sandbox must be an object.');
+      report('VSCODE_SANDBOX_TYPE', 'VS Code MCP sandbox must be an object.');
       return;
     }
     const fields = {
@@ -171,35 +211,38 @@ function inspect(raw, {jsonc = false, optionalMapping = false} = {}) {
       if (!Object.hasOwn(sandbox, section)) continue;
       const group = sandbox[section];
       if (!object(group)) {
-        add('VSCODE_SANDBOX_TYPE', 'VS Code MCP sandbox.'+section+' must be an object.');
+        report('VSCODE_SANDBOX_TYPE', 'VS Code MCP sandbox.'+section+' must be an object.');
         continue;
       }
       for (const field of names) {
         if (Object.hasOwn(group,field) && (!Array.isArray(group[field]) ||
             !group[field].every(value => typeof value === 'string')))
-          add('VSCODE_SANDBOX_TYPE','VS Code MCP sandbox.'+section+'.'+field+' must be an array of strings.');
+          report('VSCODE_SANDBOX_TYPE','VS Code MCP sandbox.'+section+'.'+field+' must be an array of strings.');
       }
     }
   }
   if (isVSCode) checkSandbox(config);
-  for (const server of Object.values(servers)) {
-    if (!object(server)) { add('ENTRY', 'MCP server entry must be an object.'); continue; }
+  const locate = lineLookup(raw), offsets = serverOffsets.get(key);
+  for (const [name, server] of Object.entries(servers)) {
+    const line = locate(offsets.get(name));
+    const atEntry = (code, message, level = 'error') => add(code, message, level, line);
+    if (!object(server)) { atEntry('ENTRY', 'MCP server entry must be an object.'); continue; }
     if (isVSCode) {
       if (Object.hasOwn(server,'sandboxEnabled') && typeof server.sandboxEnabled !== 'boolean')
-        add('VSCODE_SANDBOX_TYPE','VS Code MCP sandboxEnabled must be a boolean.');
-      checkSandbox(server);
+        atEntry('VSCODE_SANDBOX_TYPE','VS Code MCP sandboxEnabled must be a boolean.');
+      checkSandbox(server, atEntry);
     }
     const keys = ['command', 'url', 'httpUrl'];
     const invalid = keys.filter(k => Object.hasOwn(server, k) && !text(server[k]));
-    for (const k of invalid) add('TRANSPORT_VALUE', 'MCP '+k+' must be a nonempty string.');
+    for (const k of invalid) atEntry('TRANSPORT_VALUE', 'MCP '+k+' must be a nonempty string.');
     const count = keys.filter(k => text(server[k])).length;
-    if (!count && !invalid.length) add('TRANSPORT', 'No recognized command or URL.', 'warning');
+    if (!count && !invalid.length) atEntry('TRANSPORT', 'No recognized command or URL.', 'warning');
     if (Object.hasOwn(server, 'args') && (!Array.isArray(server.args) || !server.args.every(a => typeof a === 'string')))
-      add('ARGS', 'MCP args must be an array of strings.');
+      atEntry('ARGS', 'MCP args must be an array of strings.');
     for (const k of ['env', 'headers', 'http_headers']) {
-      if (Object.hasOwn(server, k) && !object(server[k])) add('MAPPING', 'MCP '+k+' must be an object.');
+      if (Object.hasOwn(server, k) && !object(server[k])) atEntry('MAPPING', 'MCP '+k+' must be an object.');
     }
-    if (count > 1) add('MULTI_TRANSPORT', 'Multiple transports defined.', 'warning');
+    if (count > 1) atEntry('MULTI_TRANSPORT', 'Multiple transports defined.', 'warning');
   }
   return findings;
 }

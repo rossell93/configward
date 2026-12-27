@@ -47,6 +47,17 @@ test('activation, diagnostics on save, manual check and close',()=>{
     assert.ok(!h.values.has(doc.uri.toString()));
   }finally{h.dispose();}
 });
+test('the editor diagnostic spans the affected server key line',()=>{
+  const doc=document('/repo/.mcp.json',['{','"mcpServers":{','"good":{"command":"demo"},',
+    '"bad":{"command":"demo","args":[42]}','}','}'].join('\n'));
+  const h=host([doc]);
+  try{
+    const entries=h.values.get(doc.uri.toString());
+    assert.equal(entries.length,1);
+    assert.equal(entries[0].code,'ARGS');
+    assert.deepEqual(entries[0].range.args,[3,0,3,doc.lineAt(3).text.length]);
+  }finally{h.dispose();}
+});
 test('toggle setting and reject non-file documents',()=>{
   const doc=document('/repo/.mcp.json','{');
   const other=document('/repo/mcp.json','{','untitled');
