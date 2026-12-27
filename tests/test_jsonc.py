@@ -32,6 +32,18 @@ class JsoncAndSingleFileTests(unittest.TestCase):
                 self.assertEqual(count, 1)
                 self.assertEqual([f.code for f in findings], case["codes"])
 
+    def test_shared_editor_sandbox_cases(self):
+        cases = json.loads((Path(__file__).resolve().parent / "vscode-sandbox-cases.json").read_text())
+        for case in cases:
+            with self.subTest(case=case["name"]):
+                name = ".vscode/mcp.json" if case["jsonc"] else ".mcp.json"
+                path = self.write(name, case["raw"])
+                count, findings = audit(path)
+                self.assertEqual(count, 1)
+                self.assertEqual([f.code for f in findings], case["codes"])
+                self.assertTrue(all(f.severity == "error" for f in findings))
+                self.assertNotIn("PRIVATE-SYNTHETIC", repr(findings))
+
     def test_single_file_does_not_scan_siblings(self):
         selected = self.write(".mcp.json", '{"mcpServers":{}}')
         self.write("AGENTS.md", "")

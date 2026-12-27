@@ -46,6 +46,14 @@ for (const fixture of cases) {
     assert.deepEqual(inspect(fixture.raw,{jsonc:fixture.jsonc}).map(f=>f.code),fixture.codes);
   });
 }
+for (const fixture of require('./vscode-sandbox-cases.json')) {
+  test('editor sandbox parity: '+fixture.name,()=>{
+    const result=inspect(fixture.raw,{jsonc:fixture.jsonc});
+    assert.deepEqual(result.map(f=>f.code),fixture.codes);
+    assert(result.every(f=>f.level==='error'));
+    assert(!JSON.stringify(result).includes('PRIVATE-SYNTHETIC'));
+  });
+}
 test('duplicate key and unterminated comment include source lines',()=>{
   assert.equal(inspect('{\n"servers":{},\n"servers":{}\n}',{jsonc:true})[0].line,3);
   assert.equal(inspect('{\n /* incomplete',{jsonc:true})[0].line,2);

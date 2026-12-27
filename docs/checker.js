@@ -153,8 +153,42 @@ function inspect(raw, {jsonc = false, optionalMapping = false} = {}) {
     add('SERVERS', 'No supported MCP server mapping found.', 'warning');
     return findings;
   }
+  // JSONC with the editor-managed servers root only, just like the
+  // Python scanner's .vscode/mcp.json scope. These are shape checks.
+  const isVSCode = jsonc && key === 'servers';
+  function checkSandbox(entry) {
+    if (!Object.hasOwn(entry, 'sandbox')) return;
+    const sandbox = entry.sandbox;
+    if (!object(sandbox)) {
+      add('VSCODE_SANDBOX_TYPE', 'VS Code MCP sandbox must be an object.');
+      return;
+    }
+    const fields = {
+      filesystem: ['allowWrite','denyRead','denyWrite'],
+      network: ['allowedDomains','deniedDomains']
+    };
+    for (const [section,names] of Object.entries(fields)) {
+      if (!Object.hasOwn(sandbox, section)) continue;
+      const group = sandbox[section];
+      if (!object(group)) {
+        add('VSCODE_SANDBOX_TYPE', 'VS Code MCP sandbox.'+section+' must be an object.');
+        continue;
+      }
+      for (const field of names) {
+        if (Object.hasOwn(group,field) && (!Array.isArray(group[field]) ||
+            !group[field].every(value => typeof value === 'string')))
+          add('VSCODE_SANDBOX_TYPE','VS Code MCP sandbox.'+section+'.'+field+' must be an array of strings.');
+      }
+    }
+  }
+  if (isVSCode) checkSandbox(config);
   for (const server of Object.values(servers)) {
     if (!object(server)) { add('ENTRY', 'MCP server entry must be an object.'); continue; }
+    if (isVSCode) {
+      if (Object.hasOwn(server,'sandboxEnabled') && typeof server.sandboxEnabled !== 'boolean')
+        add('VSCODE_SANDBOX_TYPE','VS Code MCP sandboxEnabled must be a boolean.');
+      checkSandbox(server);
+    }
     const keys = ['command', 'url', 'httpUrl'];
     const invalid = keys.filter(k => Object.hasOwn(server, k) && !text(server[k]));
     for (const k of invalid) add('TRANSPORT_VALUE', 'MCP '+k+' must be a nonempty string.');

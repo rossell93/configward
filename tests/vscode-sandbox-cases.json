@@ -1,0 +1,95 @@
+[
+  {
+    "name": "string sandbox switch",
+    "raw": "{\"servers\": {\"demo\": {\"type\": \"stdio\", \"command\": \"example\", \"sandboxEnabled\": \"PRIVATE-SYNTHETIC\"}}}",
+    "jsonc": true,
+    "codes": [
+      "VSCODE_SANDBOX_TYPE"
+    ]
+  },
+  {
+    "name": "numeric sandbox switch",
+    "raw": "{\"servers\": {\"demo\": {\"type\": \"stdio\", \"command\": \"example\", \"sandboxEnabled\": 1}}}",
+    "jsonc": true,
+    "codes": [
+      "VSCODE_SANDBOX_TYPE"
+    ]
+  },
+  {
+    "name": "malformed sandbox object",
+    "raw": "{\"servers\": {\"demo\": {\"type\": \"stdio\", \"command\": \"example\", \"sandbox\": []}}}",
+    "jsonc": true,
+    "codes": [
+      "VSCODE_SANDBOX_TYPE"
+    ]
+  },
+  {
+    "name": "malformed filesystem object",
+    "raw": "{\"servers\": {\"demo\": {\"type\": \"stdio\", \"command\": \"example\", \"sandbox\": {\"filesystem\": false}}}}",
+    "jsonc": true,
+    "codes": [
+      "VSCODE_SANDBOX_TYPE"
+    ]
+  },
+  {
+    "name": "malformed path list",
+    "raw": "{\"servers\": {\"demo\": {\"type\": \"stdio\", \"command\": \"example\", \"sandbox\": {\"filesystem\": {\"denyRead\": \"PRIVATE-SYNTHETIC\"}}}}}",
+    "jsonc": true,
+    "codes": [
+      "VSCODE_SANDBOX_TYPE"
+    ]
+  },
+  {
+    "name": "malformed domain list",
+    "raw": "{\"servers\": {\"demo\": {\"type\": \"stdio\", \"command\": \"example\", \"sandbox\": {\"network\": {\"deniedDomains\": [7]}}}}}",
+    "jsonc": true,
+    "codes": [
+      "VSCODE_SANDBOX_TYPE"
+    ]
+  },
+  {
+    "name": "malformed root deny list",
+    "raw": "{\"servers\": {\"demo\": {\"type\": \"stdio\", \"command\": \"example\"}}, \"sandbox\": {\"filesystem\": {\"denyWrite\": [true]}}}",
+    "jsonc": true,
+    "codes": [
+      "VSCODE_SANDBOX_TYPE"
+    ]
+  },
+  {
+    "name": "malformed root network object",
+    "raw": "{\"servers\": {\"demo\": {\"type\": \"stdio\", \"command\": \"example\"}}, \"sandbox\": {\"network\": \"PRIVATE-SYNTHETIC\"}}",
+    "jsonc": true,
+    "codes": [
+      "VSCODE_SANDBOX_TYPE"
+    ]
+  },
+  {
+    "name": "valid editor switch and restriction lists",
+    "raw": "{\"servers\": {\"demo\": {\"type\": \"stdio\", \"command\": \"example\", \"sandboxEnabled\": true, \"sandbox\": {\"filesystem\": {\"allowWrite\": [\"${workspaceFolder}\"], \"denyRead\": []}, \"network\": {\"allowedDomains\": [\"example.invalid\"]}}}}, \"sandbox\": {\"network\": {\"deniedDomains\": []}}}",
+    "jsonc": true,
+    "codes": []
+  },
+  {
+    "name": "strict JSON client not editor-managed",
+    "raw": "{\"servers\": {\"demo\": {\"type\": \"stdio\", \"command\": \"example\", \"sandboxEnabled\": \"custom\", \"sandbox\": []}}}",
+    "jsonc": false,
+    "codes": []
+  },
+  {
+    "name": "portable map in JSONC mode not editor-managed",
+    "raw": "{\"mcpServers\": {\"demo\": {\"type\": \"stdio\", \"command\": \"example\", \"sandboxEnabled\": \"custom\", \"sandbox\": []}}}",
+    "jsonc": true,
+    "codes": []
+  },
+  {
+    "name": "multiple malformed editor fields",
+    "raw": "{\"servers\": {\"demo\": {\"type\": \"stdio\", \"command\": \"example\", \"sandboxEnabled\": null, \"sandbox\": {\"filesystem\": {\"allowWrite\": false, \"denyRead\": [{}]}, \"network\": {\"allowedDomains\": \"PRIVATE-SYNTHETIC\"}}}}}",
+    "jsonc": true,
+    "codes": [
+      "VSCODE_SANDBOX_TYPE",
+      "VSCODE_SANDBOX_TYPE",
+      "VSCODE_SANDBOX_TYPE",
+      "VSCODE_SANDBOX_TYPE"
+    ]
+  }
+]

@@ -21,6 +21,14 @@ test('JSONC allowed only for known VS Code editor configuration',()=>{
   assert.equal(scan('/repo/.cursor/mcp.json',raw,'jsonc')[0].code,'SYNTAX');
   assert.equal(scan('/repo/mcp.json','{','json')[0].code,'SYNTAX');
 });
+for(const fixture of require('../../tests/vscode-sandbox-cases.json')){
+  test('editor sandbox parity: '+fixture.name,()=>{
+    const path=fixture.jsonc?'/repo/.vscode/mcp.json':'/repo/.mcp.json';
+    const result=scan(path,fixture.raw,'jsonc');
+    assert.deepEqual(result.map(f=>f.code),fixture.codes);
+    assert(!JSON.stringify(result).includes('PRIVATE-SYNTHETIC'));
+  });
+}
 test('duplicate keys use the actual editor line',()=>{
   const findings=scan('/repo/.vscode/mcp.json','{\n"servers":{},\n"servers":{},\n}','jsonc');
   assert.equal(findings[0].code,'JSON_DUPLICATE_KEY');
