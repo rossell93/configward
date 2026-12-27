@@ -332,7 +332,9 @@ def main(argv=None):
     try:
         server = create_server(args.project)
     except ImportError:
-        print("ConfigWard MCP: install the optional mcp extra from a reviewed development checkout.", file=sys.stderr)
+        print("ConfigWard MCP: the required SDK API is unavailable (mcp>=2.2,<3). "
+              'From a reviewed checkout, use the same dedicated Python environment: '
+              'python -m pip install ".[mcp]"', file=sys.stderr)
         return 2
     except ScopeError as exc:
         print("ConfigWard MCP: " + str(exc), file=sys.stderr)

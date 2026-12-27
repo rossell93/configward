@@ -16,6 +16,12 @@ python -m pip install ".[mcp]"
 python -m configward_mcp --help
 ~~~
 
+The optional extra requires `mcp>=2.2,<3`. If startup reports that the
+required SDK API is unavailable, install the extra with the same dedicated
+Python interpreter that the client will launch. A different or incompatible SDK
+already installed elsewhere does not satisfy this requirement. The startup
+error is printed to stderr, returns exit code 2 and does not start the server.
+
 Configure the client to launch the installed Python interpreter with
 arguments `-m configward_mcp --project ABSOLUTE_PROJECT_PATH`. The process
 requires one explicit, absolute, trusted project directory, not the home
