@@ -74,6 +74,42 @@ class StrictValidationTests(unittest.TestCase):
     def test_valid_codex_and_string_variable(self):
         self.assertEqual(self.inspect('[mcp_servers.demo]\ncommand = "demo"\nargs = ["${TOKEN}"]\n', ".codex/config.toml"), [])
 
+    def test_vscode_sandbox_policy_types_are_checked_without_echo(self):
+        from configward_doctor import diagnose
+        cases = [
+            ({"sandboxEnabled": "PRIVATE-SYNTHETIC"}, {}),
+            ({"sandboxEnabled": 1}, {}),
+            ({"sandbox": []}, {}),
+            ({"sandbox": {"filesystem": False}}, {}),
+            ({"sandbox": {"filesystem": {"denyRead": "PRIVATE-SYNTHETIC"}}}, {}),
+            ({"sandbox": {"network": {"deniedDomains": [3]}}}, {}),
+            ({}, {"sandbox": {"filesystem": {"denyWrite": [True]}}}),
+            ({}, {"sandbox": {"network": "PRIVATE-SYNTHETIC"}}),
+        ]
+        for entry, root in cases:
+            with self.subTest(entry=entry, root=root):
+                content = json.dumps({"servers": {"demo": {"type": "stdio",
+                                                           "command": "demo", **entry}}, **root})
+                findings = self.inspect(content, ".vscode/mcp.json")
+                self.assertEqual([(f.code, f.severity) for f in findings],
+                                 [("VSCODE_SANDBOX_TYPE", "error")])
+                report = diagnose(self.root)
+                self.assertEqual(report["diagnostics"][0]["code"], "VSCODE_SANDBOX_TYPE")
+                self.assertNotIn("Unclassified", str(report["diagnostics"][0]["guidance"]))
+                self.assertNotIn("PRIVATE-SYNTHETIC", repr(findings) + json.dumps(report))
+                self.assertEqual(report["repair_plans"], [])
+
+    def test_vscode_sandbox_valid_shapes_and_other_clients_unchanged(self):
+        server = {"type": "stdio", "command": "demo", "sandboxEnabled": True,
+                  "sandbox": {"filesystem": {"allowWrite": ["${workspaceFolder}"],
+                                            "denyRead": [], "denyWrite": ["PRIVATE-SYNTHETIC"]},
+                              "network": {"allowedDomains": ["example.invalid"]}}}
+        root = {"servers": {"demo": server}, "sandbox": {"network": {"deniedDomains": []}}}
+        self.assertEqual(self.inspect(json.dumps(root), ".vscode/mcp.json"), [])
+        (self.root / ".vscode/mcp.json").unlink()
+        self.assertEqual(self.inspect(json.dumps({"mcpServers": {"demo":
+                         {"command": "demo", "sandboxEnabled": "custom", "sandbox": []}}})), [])
+
     def test_codex_policy_option_types(self):
         from configward_doctor import diagnose
         cases = (
