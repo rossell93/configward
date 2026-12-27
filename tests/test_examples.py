@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -52,6 +53,30 @@ class PublishedExampleTests(unittest.TestCase):
             self.assertEqual(report["status"], "clear-within-scope")
             self.assertTrue(report["result"]["risk"]["coverage_complete"])
         self.assertEqual(example.read_bytes(), original)
+
+    def test_public_page_cli_quickstart_matches_recommended_release(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        guide = (ROOT / "docs" / "installation.md").read_text(encoding="utf-8")
+        page = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+        recommendation = re.search(r"\*\*Try (\d+\.\d+\.\d+a\d+):\*\*", readme)
+        self.assertIsNotNone(recommendation)
+        version = recommendation.group(1)
+        self.assertIn(f"## Install the {version} GitHub pre-release", guide)
+        section = page.split("<h2>Install the optional CLI</h2>", 1)[1].split("</section>", 1)[0]
+        anchor = version.replace(".", "")
+        for expected in (
+            f"docs/installation.md#install-the-{anchor}-github-pre-release",
+            f"Install and verify the {version} GitHub pre-release wheel",
+            f"reviewed v{version} checkout",
+            f"/tree/v{version}/examples/portable",
+            f"Expected version: {version}. Coverage: 2 files checked and read, no findings, exit 0.",
+        ):
+            with self.subTest(reference=expected):
+                self.assertIn(expected, section)
+        self.assertEqual(section.count(version), 4)
+        self.assertIn('href="https://pypi.org/project/rossellforge-configward/0.4.0/">PyPI 0.4.0</a>', section)
+        self.assertIn("<pre>configward --version\nconfigward examples/portable --strict --require-coverage</pre>",
+                      section)
 
     def test_documented_required_coverage_first_run(self):
         scan = self.source_cli("configward.py", "examples/portable",
