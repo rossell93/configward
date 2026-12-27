@@ -249,6 +249,50 @@ class MigrationTests(unittest.TestCase):
         with self.assertRaises(migration.MigrationError):
             migration.preview(self.reference, self.target, self.copy.with_name("wrong.toml"))
 
+    def test_preview_observes_occupied_destination_without_changing_approval(self):
+        before = self.reference.read_bytes(), self.target.read_bytes()
+        first = self.preview()
+        self.assertEqual(first.get("destination_check"), "not-present")
+        self.copy.write_bytes(b"existing private output")
+        occupied = self.preview()
+        self.assertEqual(occupied.get("destination_check"), "occupied")
+        self.assertEqual(occupied["approval_sha256"], first["approval_sha256"])
+        with self.assertRaises(heal.RepairError):
+            migration.export(*self.paths, approval=first["approval_sha256"])
+        self.assertEqual(self.copy.read_bytes(), b"existing private output")
+        self.copy.unlink()
+        migration.export(*self.paths, approval=first["approval_sha256"])
+        self.assertEqual(self.preview().get("destination_check"), "occupied")
+        self.assertEqual(migration.verify(*self.paths, approval=first["approval_sha256"])["status"],
+                         "verified-copy")
+        self.assertEqual((self.reference.read_bytes(), self.target.read_bytes()), before)
+
+    def test_preview_observes_directory_and_dangling_symlink_as_occupied(self):
+        self.copy.mkdir()
+        self.assertEqual(self.preview().get("destination_check"), "occupied")
+        self.copy.rmdir()
+        try:
+            self.copy.symlink_to(self.copy.with_name("missing"))
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlinks unavailable")
+        self.assertEqual(self.preview().get("destination_check"), "occupied")
+        self.assertTrue(self.copy.is_symlink())
+        self.assertFalse(self.copy.exists())
+
+    def test_preview_reports_unknown_if_destination_metadata_unavailable(self):
+        original_lstat = Path.lstat
+
+        def lstat(path, *args, **kwargs):
+            if path == self.copy:
+                raise PermissionError("private path")
+            return original_lstat(path, *args, **kwargs)
+
+        with patch.object(Path, "lstat", lstat):
+            report = self.preview()
+        self.assertEqual(report.get("destination_check"), "unknown")
+        self.assertNotIn("private path", json.dumps(report))
+        self.assertFalse(self.copy.exists())
+
     def test_verify_rejects_tampered_copy(self):
         digest = self.preview()["approval_sha256"]
         migration.export(*self.paths, approval=digest)

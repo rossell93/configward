@@ -58,10 +58,18 @@ boundaries are retained. The candidate is not a general TOML editing
 engine; conservative refusals are expected.
 
 A ready-for-review preview binds both original files, the candidate,
-the selected output path and the report to an approval digest. Export
+the selected output path and the approval-bound report to a digest. Export
 recomputes those values, stages the exact bytes, verifies them and
 publishes only a new file without overwriting an existing destination.
 Verify recomputes the original approval and checks the published bytes.
+
+In current source (after the published 0.5.1a5 alpha), preview also reports
+`destination_check`: `not-present`, `occupied` (including a directory or
+dangling symlink), or `unknown` when metadata cannot be checked.
+This read-only observation is not part of the approval digest and is
+not a guarantee that export will succeed. If occupied, choose a new
+review path and preview again, or use verify for an already-approved copy.
+Export still independently refuses to overwrite an existing destination.
 A no-change preview needs no export. Neither original is edited.
 No client is launched, no credentials resolved and no network request
 is made. Static agreement and syntax are not a security or runtime
