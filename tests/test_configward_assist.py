@@ -126,6 +126,27 @@ class AssistTests(unittest.TestCase):
                 self.assertEqual(report["reason"], reason)
                 self.assertEqual(report["tools"], [])
 
+    def test_early_copy_refusals_offer_advice_without_fallback(self):
+        output = self.review / "config.toml"
+        cases = (
+            (self.reconcile(copy=str(output), to="vscode"), "unsupported-copy-direction", "request-comparison-only"),
+            (self.reconcile(copy=str(output), allow_target_extra=False), "copy-requires-preserving-target-extras", "preserve-target-extras-or-compare"),
+            (self.request("repair", file=str(self.target), copy=str(output)), "unsupported-repair-format", "choose-supported-repair-or-review"),
+        )
+        with patch.object(gate, "_read", side_effect=AssertionError("Input read")), \
+             patch.object(compare, "compare", side_effect=AssertionError("Comparison fallback")), \
+             patch.object(migrate, "preview", side_effect=AssertionError("Migration fallback")), \
+             patch.object(heal, "preview", side_effect=AssertionError("Repair fallback")):
+            for request, reason, step in cases:
+                with self.subTest(reason=reason):
+                    report = assist.assist(request)
+                    self.assertEqual(report["status"], "blocked")
+                    self.assertEqual(report["reason"], reason)
+                    self.assertEqual(report["tools"], [])
+                    self.assertIsNone(report["result"])
+                    self.assertEqual(report.get("next_step"), step)
+        self.assertFalse(output.exists())
+
     def test_incomplete_comparison_stays_incomplete(self):
         self.reference.write_bytes(b'{"mcpServers":{"demo":{"command":"demo","enabled":false}}}')
         report = assist.assist(self.reconcile())

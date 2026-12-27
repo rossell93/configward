@@ -112,6 +112,15 @@ This is advice derived from the native report, not approval or a
 guarantee of export. An occupied path can still have a valid reviewed
 candidate; never overwrite it. The nested report, its approval digest
 and existing status/exit-code contracts stay unchanged.
+Before opening the selected files, unsupported copy requests also return
+`next_step`: `request-comparison-only` (submit a new request with `copy`
+set to null), `preserve-target-extras-or-compare` (explicitly opt to
+preserve all target-only definitions, or request comparison), or
+`choose-supported-repair-or-review` (choose a genuinely supported repair
+input, or a separately requested read-only review of a supported format).
+These blocked reports contain no native result and select no tool; the
+original request is not edited, retried or automatically redirected.
+
 An invalid input or failed native tool does not silently select a
 different tool. Exit 0 means clear-within-scope or ready-for-review;
 1 means findings or blocked; 2 means incomplete or invalid input.

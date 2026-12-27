@@ -106,6 +106,12 @@ def _copy_report(goal, tools, reason, status, result):
     return report
 
 
+def _blocked_copy_report(goal, reason, next_step):
+    report = _report(goal, [], reason, "blocked")
+    report["next_step"] = next_step
+    return report
+
+
 def _inspection(path):
     kind = core._configuration_kind(path)
     if kind not in KINDS:
@@ -148,9 +154,11 @@ def _reconcile(request):
         # A migration always preserves target-only entries, and does not
         # implement arbitrary cross-client conversion or deletion.
         if (request["from"], request["to"]) != ("claude", "codex"):
-            return _report("reconcile", [], "unsupported-copy-direction", "blocked")
+            return _blocked_copy_report("reconcile", "unsupported-copy-direction",
+                                        "request-comparison-only")
         if not request["allow_target_extra"]:
-            return _report("reconcile", [], "copy-requires-preserving-target-extras", "blocked")
+            return _blocked_copy_report("reconcile", "copy-requires-preserving-target-extras",
+                                        "preserve-target-extras-or-compare")
         import configward_migrate as migration
         report = migration.preview(_path(request["reference"]), _path(request["target"]),
                                    _path(request["copy"]))
@@ -170,7 +178,8 @@ def _reconcile(request):
 def _repair(request):
     path = _path(request["file"])
     if core._configuration_kind(path) not in ("json", "gemini"):
-        return _report("repair", [], "unsupported-repair-format", "blocked")
+        return _blocked_copy_report("repair", "unsupported-repair-format",
+                                    "choose-supported-repair-or-review")
     import configward_heal as heal
     report = heal.preview(path, _path(request["copy"]))
     status = {"ready-for-review": "ready-for-review",
