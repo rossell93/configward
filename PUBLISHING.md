@@ -16,6 +16,19 @@ Use the existing PyPI project, not a pending publisher for a new project. The ma
 
 Verify the [existing project publisher](https://pypi.org/manage/project/rossellforge-configward/settings/publishing/) and that the GitHub environment `pypi` restricts deployment to main. Never place passwords or API tokens in source files or issues.
 
+## GitHub-only 0.5.1a5 release checklist (pending)
+
+The 0.5.1a5 source is a candidate, not an uploaded artifact. After exact
+candidate CI and main CI pass, download `configward-python-distributions`
+from the successful main Tests run, verify the artifact and each SHA-256,
+install the wheel offline in a fresh environment, and verify version, all
+fifteen tool help commands, Scanner/Doctor coverage, and a synthetic fresh
+Codex migration preview. Publish only a new GitHub pre-release targeting the
+exact verified commit with matching wheel, source archive and checksum
+manifest. Verify tag, file sizes and digests before and after publication.
+Do not overwrite earlier artifacts, change the PyPI workflow, or publish to
+PyPI or any marketplace. The extension, skill and plugin versions are independent.
+
 ## GitHub-only 0.5.1a4 release checklist (completed)
 
 Published and verified on 2026-12-27 from exact revision `ee0dc65cfa304b47b5f54cd470868c8aabe55bd7`. All 15 jobs and the separate security contract passed before and after the merge. The [main Tests run 52058568430](https://github.com/rossell93/configward/actions/runs/52058568430) provided the verified wheel, source archive and SHA-256 manifest. The exact wheel was installed offline in a fresh Linux environment; all fifteen help commands and Scanner/Doctor coverage passed. The [release](https://github.com/rossell93/configward/releases/tag/v0.5.1a4) contains those same artifacts and digests. Do not recreate the tag, overwrite assets or rerun publication. No PyPI publication or marketplace submission was part of this release.
