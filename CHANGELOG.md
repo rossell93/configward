@@ -2,16 +2,17 @@
 
 ## Unreleased
 
-## 0.5.1a5 — alpha candidate (GitHub only)
+## 0.5.1a5 — alpha (GitHub only)
 
-Prepared from the reviewed post-0.5.1a4 changes. Publication is pending exact
-candidate and main CI, package verification and the new GitHub release. The
-previous GitHub pre-release and PyPI 0.4.0 remain independently available.
+Published and verified on 2026-12-27 from exact revision
+`790cbf55abd87f3d1cbaf7ab532f7bd88151c852`. See the [GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a5)
+and its exact [main CI artifact](https://github.com/rossell93/configward/actions/runs/52078760481/artifacts/17964085279). All 15 Tests jobs and the separate security contract passed before and after the merge. PyPI 0.4.0 remains independently available.
 
 - Refresh the verified offline install guide and continuity handoff without changing historical assets (#192, #194).
 - Diagnose missing or unsupported MCP Python SDK versions with a same-interpreter command, without automatic installation or credential disclosure (#193).
 - Preserve installer status on legacy console encodings, including paths the output encoding cannot represent; file contents, install location and integrity checks are unchanged (#195).
 - Prepare reviewed migration copies from fresh Codex TOML files without an existing MCP table, retaining unrelated settings, exact approval binding, and strict standalone comparison and credential checks (#196).
+- Align the package verification version with the candidate (#197).
 
 ## 0.5.1a4 — alpha (GitHub only)
 
