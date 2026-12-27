@@ -251,6 +251,85 @@ test('shared JSONC checker recognizes escaped credential-like object keys withou
  assert(!JSON.stringify(findings).includes(fake));
  assert.equal(inspect('{"mcpServers":{"x":{"command":"demo","args":["\\\\u0067hp_'+ 'Z'.repeat(30)+'"]}}}').filter(f=>f.code==='SECRET').length,0);
 });
+const escapedSyntheticMarker = letter => '\\u0067hp_'+letter.repeat(30);
+test('all decoded credential-like lines are reported once without exposing values',()=>{
+  const fake=['A','B','C'].map(escapedSyntheticMarker);
+  const input=['{','"mcpServers":{"demo":{"command":"example","args":[',
+    '"'+fake[0]+'","'+fake[1]+'",','"'+fake[2]+'"',']}}','}'].join('\n');
+  const findings=inspect(input);
+  assert.deepEqual(findings.map(f=>[f.code,f.line,f.level]),[['SECRET',3,'error'],['SECRET',4,'error']]);
+  const serialized=JSON.stringify(findings);
+  for(const letter of ['A','B','C'])assert(!serialized.includes('ghp_'+letter.repeat(30)));
+});
+test('decoded object keys and values on different lines are both redacted and located',()=>{
+  const input=['{','"mcpServers":{','"'+escapedSyntheticMarker('K')+'":{"command":"demo"},',
+    '"next":{"command":"demo","args":["'+escapedSyntheticMarker('V')+'"]}','}','}'].join('\n');
+  const findings=inspect(input);
+  assert.deepEqual(findings.map(f=>[f.code,f.line]),[['SECRET',3],['SECRET',4]]);
+  const serialized=JSON.stringify(findings);
+  assert(!serialized.includes('ghp_'+'K'.repeat(30)));
+  assert(!serialized.includes('ghp_'+'V'.repeat(30)));
+});
+test('a raw credential line does not suppress later decoded credential-like lines',()=>{
+  const raw='ghp_'+'R'.repeat(30);
+  const input=['{','"mcpServers":{"demo":{"command":"example","args":[',
+    '"'+raw+'","'+escapedSyntheticMarker('A')+'",','"'+escapedSyntheticMarker('B')+'"',']}}','}'].join('\n');
+  const findings=inspect(input);
+  assert.deepEqual(findings,[
+    {code:'SECRET',message:'Possible embedded credential on line 3. Review and rotate if real.',level:'error',line:3},
+    {code:'SECRET',message:'Possible embedded credential in a decoded JSON string on line 4. Review and rotate if real.',level:'error',line:4},
+  ]);
+  assert(!JSON.stringify(findings).includes(raw));
+  assert(!JSON.stringify(findings).includes('ghp_'+'B'.repeat(30)));
+});
+test('raw and decoded markers and server entries use physical LF, CRLF and CR lines',()=>{
+  const literal='ghp_'+'Q'.repeat(30);
+  const lines=[
+    '{',
+    '// synthetic astral marker 🧪 with a misleading "servers" key',
+    '"servers":{',
+    '"first":{"command":"demo","args":["'+escapedSyntheticMarker('A')+'"],},',
+    '"second":{"command":"demo","env":{"X":"'+escapedSyntheticMarker('B')+'"}},',
+    '"third":{"command":"demo","args":[42],},',
+    '},',
+    '"description":"'+literal+'",',
+    '}'
+  ];
+  for(const newline of ['\n','\r\n','\r']){
+    const findings=inspect(lines.join(newline),{jsonc:true});
+    assert.deepEqual(findings.map(f=>[f.code,f.line]),[
+      ['SECRET',8],['SECRET',4],['SECRET',5],['ARGS',6]
+    ],JSON.stringify(newline));
+    assert(!JSON.stringify(findings).includes(literal));
+    assert(!JSON.stringify(findings).includes('ghp_'+'B'.repeat(30)));
+  }
+});
+test('duplicate keys and unterminated JSONC comments retain physical bare CR lines',()=>{
+  const duplicate='{\r"servers":{},\r"s\\u0065rvers":{}\r}';
+  assert.deepEqual(inspect(duplicate,{jsonc:true}).map(f=>[f.code,f.line]),[['JSON_DUPLICATE_KEY',3]]);
+  const comment='{\r"servers":{},\r/* incomplete';
+  assert.deepEqual(inspect(comment,{jsonc:true}).map(f=>[f.code,f.line]),[['SYNTAX',3]]);
+});
+test('multiple decoded marker lines stay bounded on a large valid synthetic input',()=>{
+  const entries=Array(18000).fill('"'+escapedSyntheticMarker('X')+'"');
+  const input='{"mcpServers":{"demo":{"command":"example","args":[\n'+entries.join(',\n')+'\n]}}}';
+  assert(Buffer.byteLength(input,'utf8')>700000);
+  assert(Buffer.byteLength(input,'utf8')<1000000);
+  const findings=inspect(input);
+  assert.equal(findings.length,entries.length);
+  assert(findings.every((f,i)=>f.code==='SECRET'&&f.level==='error'&&f.line===i+2));
+  assert(!JSON.stringify(findings).includes('ghp_'+'X'.repeat(30)));
+  assert.deepEqual(inspect(input+' '.repeat(1000001-Buffer.byteLength(input,'utf8'))).map(f=>f.code),['SIZE']);
+});
+test('malformed input or encoded comment does not emit decoded credentials',()=>{
+  const invalid='{"mcpServers":{"demo":{"command":"demo","args":["'+escapedSyntheticMarker('A')+'",\n"'+escapedSyntheticMarker('B')+'"';
+  const findings=inspect(invalid);
+  assert(findings.some(f=>f.code==='SYNTAX'));
+  assert(!findings.some(f=>f.code==='SECRET'));
+  const comment='// '+escapedSyntheticMarker('A')+'\r// '+escapedSyntheticMarker('B')+
+    '\r{"servers":{"demo":{"command":"demo"}}}';
+  assert.deepEqual(inspect(comment,{jsonc:true}),[]);
+});
 test('decoded marker diagnostics retain physical JSONC line and do not duplicate raw marker',()=>{
  const fake='ghp_'+'M'.repeat(30);
  const raw=JSON.stringify({servers:{demo:{command:'placeholder',env:{X:fake}}}},null,2).replace('ghp_',String.raw`\u0067hp_`);

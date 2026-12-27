@@ -16,7 +16,9 @@ class ParseFinding extends Error {
 
 function lineAt(raw, offset) {
   let line = 1;
-  for (let i = 0; i < offset; i++) if (raw[i] === '\n') line++;
+  for (let i = 0; i < offset; i++) {
+    if (raw[i] === '\n' || (raw[i] === '\r' && raw[i+1] !== '\n')) line++;
+  }
   return line;
 }
 
@@ -87,7 +89,6 @@ function normalizeJSONC(raw) {
 }
 
 function parseJSON(raw, onDecodedCredential = null, onServerKey = null) {
-  let decodedCredentialSeen = false;
   // Inspect decoded object keys without exposing key text or values.
   const scopes = [];
   // Associate only direct root server-map objects with their key offsets.
@@ -110,14 +111,11 @@ function parseJSON(raw, onDecodedCredential = null, onServerKey = null) {
         else if (raw[i] === '"') break;
       }
       if (i >= raw.length) throw new ParseFinding('SYNTAX', 'Unterminated JSON string.', lineAt(raw, start));
-      if (onDecodedCredential && !decodedCredentialSeen) {
+      if (onDecodedCredential) {
         const token = raw.slice(start, i + 1);
         if (token.includes('\\') && !secret.test(token)) {
           try {
-            if (secret.test(JSON.parse(token))) {
-              decodedCredentialSeen = true;
-              onDecodedCredential(start);
-            }
+            if (secret.test(JSON.parse(token))) onDecodedCredential(start);
           } catch { /* The full parse below reports malformed JSON without echoing input. */ }
         }
       }
@@ -160,15 +158,19 @@ function inspect(raw, {jsonc = false, optionalMapping = false} = {}) {
   }
   raw = raw.replace(/^\uFEFF/, '');
   if (!raw.trim()) { add('EMPTY', 'Configuration is empty.'); return findings; }
-  raw.split(/\r?\n/).forEach((line, i) => {
-    if (secret.test(line)) add('SECRET', 'Possible embedded credential on line '+(i+1)+'. Review and rotate if real.', 'error', i+1);
+  const locate = lineLookup(raw), secretLines = new Set(), decodedLines = new Set();
+  raw.split(/\r\n|\n|\r/).forEach((line, i) => {
+    if (secret.test(line)) {
+      secretLines.add(i+1);
+      add('SECRET', 'Possible embedded credential on line '+(i+1)+'. Review and rotate if real.', 'error', i+1);
+    }
   });
 
-  let config, decodedCredentialOffset = null;
+  let config;
   const serverOffsets = new Map([['mcpServers', new Map()], ['servers', new Map()]]);
   try {
     config = parseJSON(jsonc ? normalizeJSONC(raw) : raw,
-      offset => { decodedCredentialOffset = offset; },
+      offset => { decodedLines.add(locate(offset)); },
       (mapping, name, offset) => { serverOffsets.get(mapping).set(name, offset); });
   }
   catch (error) {
@@ -176,9 +178,10 @@ function inspect(raw, {jsonc = false, optionalMapping = false} = {}) {
     else add('SYNTAX', 'Could not parse JSON configuration.');
     return findings;
   }
-  if (decodedCredentialOffset !== null) {
-    const line = lineAt(raw, decodedCredentialOffset);
-    if (!findings.some(f => f.code === 'SECRET' && f.line === line))
+  // Only report decoded markers after a valid full parse. The line index
+  // and Sets keep each line unique without searching accumulated findings.
+  for (const line of decodedLines) {
+    if (!secretLines.has(line))
       add('SECRET', 'Possible embedded credential in a decoded JSON string on line '+line+'. Review and rotate if real.', 'error', line);
   }
   if (!object(config)) { add('OBJECT', 'Expected a configuration object.'); return findings; }
@@ -222,7 +225,7 @@ function inspect(raw, {jsonc = false, optionalMapping = false} = {}) {
     }
   }
   if (isVSCode) checkSandbox(config);
-  const locate = lineLookup(raw), offsets = serverOffsets.get(key);
+  const offsets = serverOffsets.get(key);
   for (const [name, server] of Object.entries(servers)) {
     const line = locate(offsets.get(name));
     const atEntry = (code, message, level = 'error') => add(code, message, level, line);

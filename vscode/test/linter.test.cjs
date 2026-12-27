@@ -45,6 +45,28 @@ test('Gemini optional mapping',()=>{
   assert.deepEqual(scan('/repo/.gemini/settings.json','{"general":{}}'),[]);
   assert.equal(scan('/repo/.gemini/settings.json','{"mcpServers":null}')[0].code,'SERVERS');
 });
+test('multiple escaped credential lines in MCP JSON use correct zero-based editor locations',()=>{
+  const escaped=letter=>'\\u0067hp_'+letter.repeat(30);
+  const rawMarker='ghp_'+'R'.repeat(30);
+  const lines=['{','"mcpServers":{"demo":{"command":"demo","args":[',
+    '"'+rawMarker+'","'+escaped('A')+'",','"'+escaped('B')+'"',']}}','}'];
+  for(const newline of ['\n','\r\n','\r']){
+    const findings=scan('/repo/.mcp.json',lines.join(newline));
+    assert.deepEqual(findings.map(f=>[f.code,f.line]),[['SECRET',2],['SECRET',3]]);
+    assert(!JSON.stringify(findings).includes(rawMarker));
+    assert(!JSON.stringify(findings).includes('ghp_'+'B'.repeat(30)));
+  }
+});
+test('the editor finding cap still applies to many decoded credential lines',()=>{
+  const escaped='\\u0067hp_'+'X'.repeat(30);
+  const input='{"mcpServers":{"demo":{"command":"demo","args":[\n'+
+    Array(110).fill('"'+escaped+'"').join(',\n')+'\n]}}}';
+  const findings=scan('/repo/.mcp.json',input);
+  assert.equal(findings.length,101);
+  assert(findings.slice(0,100).every((f,i)=>f.code==='SECRET'&&f.line===i+1));
+  assert.equal(findings.at(-1).code,'FINDING_LIMIT');
+  assert(!JSON.stringify(findings).includes('ghp_'+'X'.repeat(30)));
+});
 test('secret diagnostics never include matched values',()=>{
   const fake='ghp_'+'Z'.repeat(30);
   for(const path of ['/repo/.mcp.json','/repo/AGENTS.md']){

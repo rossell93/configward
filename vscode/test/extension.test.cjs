@@ -58,6 +58,17 @@ test('the editor diagnostic spans the affected server key line',()=>{
     assert.deepEqual(entries[0].range.args,[3,0,3,doc.lineAt(3).text.length]);
   }finally{h.dispose();}
 });
+test('the editor presents separate diagnostic ranges for escaped credential lines',()=>{
+  const escaped=letter=>'\\u0067hp_'+letter.repeat(30);
+  const doc=document('/repo/.mcp.json',['{','"mcpServers":{"demo":{"command":"demo","args":[',
+    '"'+escaped('A')+'",','"'+escaped('B')+'"',']}}','}'].join('\r\n'));
+  const h=host([doc]);
+  try{
+    const entries=h.values.get(doc.uri.toString());
+    assert.deepEqual(entries.map(d=>[d.code,d.range.args[0]]),[['SECRET',2],['SECRET',3]]);
+    assert(!JSON.stringify(entries).includes('ghp_'+'B'.repeat(30)));
+  }finally{h.dispose();}
+});
 test('toggle setting and reject non-file documents',()=>{
   const doc=document('/repo/.mcp.json','{');
   const other=document('/repo/mcp.json','{','untitled');
