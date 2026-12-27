@@ -268,6 +268,49 @@ def _contains_decoded_secret(config):
     return False
 
 
+def _decoded_json_secret_lines(text, raw_lines):
+    """Locate escaped markers only in strings of already validated JSON.
+
+    Normalized JSONC masks comments without shifting offsets or physical
+    lines. Walk the valid token stream once; decode only escaped strings
+    (including keys), and never return their contents. Token spans are
+    disjoint and bounded by the inspected input.
+    """
+    if "\\" not in text:
+        return
+    seen = set(raw_lines)
+    line_starts = None
+    line_index = 0
+    i = 0
+    while i < len(text):
+        if text[i] != '"':
+            i += 1
+            continue
+        start = i
+        i += 1
+        escaped = False
+        while i < len(text):
+            char = text[i]
+            i += 1
+            if char == "\\":
+                escaped = True
+                i += 1  # Skip the escaped character; validity was checked.
+            elif char == '"':
+                break
+        if not escaped or not SECRET.search(json.loads(text[start:i])):
+            continue
+        if line_starts is None:
+            line_starts = _physical_line_starts(text)
+        # Token starts are ordered; advance the shared physical line index
+        # monotonically rather than rescanning or searching for each match.
+        while line_index + 1 < len(line_starts) and line_starts[line_index + 1] <= start:
+            line_index += 1
+        line = line_index + 1
+        if line not in seen:
+            seen.add(line)
+            yield line
+
+
 def _inspect_content(content, name, kind, rel):
     """Check a decoded, bounded file snapshot without accessing the filesystem."""
     findings = []
@@ -282,8 +325,10 @@ def _inspect_content(content, name, kind, rel):
         return findings
     # Use the same physical CRLF/CR/LF boundaries as JSON coordinates
     # and the browser checker. Unicode separators can be literal text.
+    raw_secret_lines = set()
     for i, line in enumerate(re.split(r"\r\n|\r|\n", content), 1):
         if SECRET.search(line):
+            raw_secret_lines.add(i)
             add("SECRET", "Possible embedded credential; review and rotate if real.", i)
     if kind == "markdown" and name == "SKILL.md":
         lines = content.splitlines()
@@ -314,8 +359,14 @@ def _inspect_content(content, name, kind, rel):
         except (ValueError, RecursionError):
             add("SYNTAX", "Invalid or excessively nested JSON or TOML configuration.")
             return findings
-        if not any(finding.code == "SECRET" for finding in findings) and _contains_decoded_secret(config):
-            add("SECRET", "Possible embedded credential in decoded configuration; review and rotate if real.")
+        if is_toml:
+            # TOML has different string forms; retain its existing aggregate
+            # decoded marker policy without inventing token locations.
+            if not raw_secret_lines and _contains_decoded_secret(config):
+                add("SECRET", "Possible embedded credential in decoded configuration; review and rotate if real.")
+        else:
+            for line in _decoded_json_secret_lines(parsed_text, raw_secret_lines):
+                add("SECRET", "Possible embedded credential in decoded configuration; review and rotate if real.", line)
         if not isinstance(config, dict):
             add("OBJECT", "Expected a configuration object.")
             return findings
