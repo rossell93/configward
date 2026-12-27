@@ -10,6 +10,37 @@ from unittest.mock import patch
 import configward_mcp as server
 
 
+class StartupDiagnosticTests(unittest.TestCase):
+    def test_missing_or_incompatible_sdk_reports_requirement_on_stderr(self):
+        for error in (ModuleNotFoundError("missing private module"),
+                      ImportError("private incompatible import")):
+            with self.subTest(error=type(error).__name__), \
+                    patch.object(server, "create_server", side_effect=error), \
+                    patch("sys.stdout") as stdout, patch("sys.stderr") as stderr:
+                self.assertEqual(server.main(["--project", "synthetic-project"]), 2)
+                stdout.write.assert_not_called()
+                message = "".join(str(call.args[0]) for call in stderr.write.call_args_list)
+                self.assertIn("mcp>=2.2,<3", message)
+                self.assertIn('python -m pip install ".[mcp]"', message)
+                self.assertIn("same", message)
+                self.assertNotIn("private", message)
+                self.assertNotIn("synthetic-project", message)
+
+    def test_scope_and_normal_startup_keep_existing_contract(self):
+        with patch.object(server, "create_server", side_effect=server.ScopeError("safe scope error")), \
+                patch("sys.stdout") as stdout, patch("sys.stderr") as stderr:
+            self.assertEqual(server.main(["--project", "synthetic-project"]), 2)
+            stdout.write.assert_not_called()
+            self.assertIn("safe scope error", str(stderr.write.call_args_list))
+        with patch.object(server, "create_server") as create, \
+                patch("sys.stdout") as stdout, patch("sys.stderr") as stderr:
+            self.assertEqual(server.main(["--project", "synthetic-project"]), 0)
+            create.assert_called_once_with("synthetic-project")
+            create.return_value.run.assert_called_once_with(transport="stdio")
+            stdout.write.assert_not_called()
+            stderr.write.assert_not_called()
+
+
 class ScopeTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
