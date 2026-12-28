@@ -106,7 +106,7 @@ See [full installation instructions](https://github.com/rossell93/configward/blo
 
 | Component | Source version | Intended use |
 | --- | --- | --- |
-| [Core CLI](docs/tools.md) | 0.5.1a6 **alpha source** ([GitHub release history](https://github.com/rossell93/configward/releases); check exact revision) | Local configuration diagnosis, comparison and reviewed migration |
+| [Core CLI](docs/tools.md) | 0.5.1a7 **alpha source** ([GitHub release history](https://github.com/rossell93/configward/releases); check exact revision) | Local configuration diagnosis, comparison and reviewed migration |
 | [Standalone Skill](docs/agent-integration.md) | 1.0.0 | A host-aware workflow for planning, tool selection and checking deliverables |
 | [Portable skill plugin](docs/plugin-distribution.md) | 0.2.0 | Distributable skill bundle, separate from the Python engine |
 | [Integrations](docs/README.md#integrations) | Independent | Optional VS Code, GitHub Actions and MCP routes |

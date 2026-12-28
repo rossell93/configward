@@ -2,29 +2,36 @@
 
 ## Unreleased
 
-- Locate selected JSON/JSONC server entry diagnostics on their direct root-map key's physical source line in Scanner, Doctor and SARIF, matching browser/extension entry locations without changing rule counts, order, severity, redaction or TOML/root-level locations.
+## 0.5.1a7 — alpha source candidate
 
-- Flag selected literal transport, command, argument and URL declaration changes between shared servers in the read-only editor-managed VS Code to native Copilot browser migration preflight. Mark unsupported or nonliteral pairs unassessed, keep existing policy flags and credential blocking, and never expose server names or values or claim runtime equivalence.
+Unpublished candidate. The verified 0.5.1a6 GitHub pre-release remains the published alpha; PyPI remains independently at 0.4.0. These changes are selected static checks and supervised local workflows, not proof of client runtime compatibility or model superiority.
 
-- Reject explicit Windows UNC and device namespace selections in standalone Compare and default-stdout Convert before selected path access. Check both Compare operands before either read, preserve existing exclusive-output behavior and local-file results, and do not claim a broader filesystem sandbox.
+### Safer local selection and review
 
-- Accept explicit VS Code editor JSONC as a source-only mode for conservative Claude/Codex review fragments, requiring a server-only root and explicit supported transports. Refuse editor settings and credential patterns instead of stripping them, preserve the original converter output and exclusive new-file contract, and do not claim native Copilot migration.
+- Exclude discovered Windows reparse-point directories in legacy and coverage-aware Scanner/Doctor/Risk discovery, and reject explicitly selected linked or reparse-point roots before resolution. Preserve report schemas and the trusted-directory boundary (#210).
+- Let Scanner, Doctor and Risk explicitly select an existing parser for one custom-named review fragment via `--input-kind`, without broadening directory discovery, read limits, report schemas, or separate Heal/Migrate write scope (#214).
+- Accept an explicit `input_kind` for Assist's read-only review goal, selecting one custom-named configuration fragment with the same guarded parser selection as Scanner, Doctor and Risk. Preserve the existing request/report defaults and separate repair/migration copy scope (#218).
+- Reject explicit Windows UNC and device namespace selections in standalone Compare and default-stdout Convert before selected path access. Check both Compare operands before either read, preserve existing exclusive-output behavior and local-file results, and do not claim a broader filesystem sandbox (#221).
 
-- Accept an explicit `input_kind` for Assist's read-only review goal, selecting one custom-named configuration fragment with the same guarded parser selection as Scanner, Doctor and Risk. Preserve the existing request/report defaults and separate repair/migration copy scope.
+### Diagnostic precision
 
-- Locate recognized decoded credential markers in valid JSON and JSONC string values and keys on their physical source lines, including when other lines already have raw findings. Deduplicate raw and decoded findings per line, retain raw ordering and redaction, and preserve the existing TOML aggregate and conversion/comparison screening policies.
+- Use physical LF, CRLF and CR line boundaries for JSON/JSONC syntax diagnostics and Doctor/Heal comma repair coordinates, including mixed newlines and Unicode code-point columns. Candidate bytes and LF/CRLF approvals remain unchanged; changed coordinates require a fresh approval (#211).
+- Flag wildcard-like environment inheritance names in supported Codex TOML `env_vars` tables in Risk, Assist and local MCP review. Preserve literal-string checks and report only redacted review indicators, not inferred expansion or environment values (#212).
+- Locate raw credential findings on physical LF, CRLF and CR source lines, including Unicode separators inside text, with one finding per physical line and consistent Doctor, Risk and SARIF coordinates. Preserve the existing credential heuristic and decoded-marker policy (#215).
+- Locate recognized decoded credential markers in valid JSON and JSONC string values and keys on their physical source lines, including when other lines already have raw findings. Deduplicate raw and decoded findings per line, retain raw ordering and redaction, and preserve the existing TOML aggregate and conversion/comparison screening policies (#216).
+- Locate selected JSON/JSONC server entry diagnostics on their direct root-map key's physical source line in Scanner, Doctor and SARIF, sharing the existing physical-line index and escaped-token decoding. Match browser/extension entry locations without changing rule counts, order, severity, redaction or TOML/root-level locations (#223).
 
-- Locate raw credential findings on physical LF, CRLF and CR source lines, including Unicode separators inside text, with one finding per physical line and consistent Doctor, Risk and SARIF coordinates. Preserve the existing credential heuristic and decoded-marker policy.
+### Portable conversion and migration review
 
-- Let Scanner, Doctor and Risk explicitly select an existing parser for one custom-named review fragment via `--input-kind`, without broadening directory discovery, read limits, report schemas, or separate Heal/Migrate write scope.
+- Add opt-in `convert --output NEW_FILE` for exclusive, bounded UTF-8 review fragments, avoiding shell-redirection truncation. Preserve default stdout, existing originals and destination names, and the separate Heal/Migrate approval contracts (#213).
+- Accept explicit VS Code editor JSONC as a source-only mode for conservative Claude/Codex review fragments, requiring a server-only root and explicit supported transports. Refuse editor settings and credential patterns instead of stripping them, preserve the original converter output and exclusive new-file contract, and do not claim native Copilot migration (#219).
+- Document and test a synthetic editor-fragment review pipeline from a source checkout, and include its fixture in the verified source distribution without modifying the existing portable pair (#220).
+- Flag selected literal transport, command, argument and URL declaration changes between shared servers in the read-only editor-managed VS Code to native Copilot browser migration preflight. Mark unsupported or nonliteral pairs unassessed, keep existing policy flags and credential blocking, and never expose server names or values or claim runtime equivalence (#222).
 
-- Add opt-in `convert --output NEW_FILE` for exclusive, bounded UTF-8 review fragments, avoiding shell-redirection truncation. Preserve default stdout, existing originals and destination names, and the separate Heal/Migrate approval contracts.
+### Regression evidence
 
-- Flag wildcard-like environment inheritance names in supported Codex TOML `env_vars` tables in Risk, Assist and local MCP review. Preserve literal-string checks and report only redacted review indicators, not inferred expansion or environment values.
-
-- Use physical LF, CRLF and CR line boundaries for JSON/JSONC syntax diagnostics and Doctor/Heal comma repair coordinates, including mixed newlines and Unicode code-point columns. Candidate bytes and LF/CRLF approvals remain unchanged; changed coordinates require a fresh approval.
-
-- Exclude discovered Windows reparse-point directories in legacy and coverage-aware Scanner/Doctor/Risk discovery, and reject explicitly selected linked or reparse-point roots before resolution. Preserve report schemas and the trusted-directory boundary.
+- Add a test-only contract for malformed TOML: Scanner/Doctor preserve complete read coverage while Risk requires assessed mapping coverage. No runtime policy change (#217).
+- Keep the original 15 scanner fixtures and the 52-case benchmark corpus intact; add a separate shared JSON/JSONC coordinate fixture and require its inclusion in the source distribution (#223).
 
 ## 0.5.1a6 — alpha (GitHub only)
 
