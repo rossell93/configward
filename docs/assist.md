@@ -6,7 +6,7 @@ model, general command runner, automatic intent detection or autonomous
 development. It does not retrieve memory, invoke agents, seal evidence,
 write configuration copies, execute tests or advance workflows.
 
-Install the verified [0.5.1a6 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a6)
+Install the verified [0.5.1a7 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a7)
 wheel or use a reviewed development checkout. The command is absent from
 the already published 0.4.0 PyPI package.
 
@@ -115,7 +115,8 @@ before and after trusted-parent resolution. Linked, reparse-point,
 nonregular, unreadable and oversized selected files are rejected.
 This does not broaden discovery, add new parsers, or extend the separate
 repair/migration copy scope. Other goals still reject the field. The
-published 0.5.1a6 wheel predates this optional field; omit it there.
+published 0.5.1a7 GitHub wheel includes this optional field; the earlier
+0.5.1a6 wheel predates it, so omit it there.
 
 Both checks use one bounded file snapshot and one initial configuration
 inspection. Doctor can inspect a proposed repaired candidate; Risk
@@ -175,7 +176,7 @@ their origin.
 The report lists the selected tool(s), reason for selection, status
 and the native result(s). The wrapper does not approve any operation.
 
-The published 0.5.1a6 alpha adds `next_step`
+The published 0.5.1a6 alpha introduced `next_step`, retained in 0.5.1a7,
 for completed supervised migration or repair previews. It distinguishes
 `review-candidate`, `choose-new-path-or-verify-approved-copy`,
 `check-destination-access`, `no-copy-needed` and `manual-review`.

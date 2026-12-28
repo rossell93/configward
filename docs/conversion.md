@@ -13,7 +13,7 @@ Try the [interactive converter](https://rossell93.github.io/configward/#converte
 
 ## Quick start
 
-Install the published version with `python -m pip install rossellforge-configward==0.3.0`, or install a reviewed source checkout with `python -m pip install .`. Version 0.2.0 does not include this command. See the [synthetic examples](../examples/README.md) for a safe first conversion.
+Install the verified [0.5.1a7 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a7) wheel using the [installation guide](installation.md#install-the-051a7-github-pre-release), or install a reviewed source checkout with `python -m pip install .`. The separately recorded PyPI 0.4.0 release supports the original stdout-only conversion; conversion was introduced in 0.3.0 and is absent from 0.2.0. See the [synthetic examples](../examples/README.md) for a safe first conversion.
 
 ~~~sh
 configward-convert --from claude --to codex .mcp.json > codex-mcp-preview.toml
@@ -27,9 +27,11 @@ the stdout-only interface.
 
 ### Create an exclusive new fragment (development checkout)
 
-In this reviewed development checkout, opt into writing a **new** UTF-8
-review fragment directly, without terminal redirection. This is not
-available in the previously published distributions.
+The published 0.5.1a7 GitHub alpha and this reviewed development checkout
+can write a **new** UTF-8 review fragment directly, without terminal
+redirection. This option is absent from the earlier 0.5.1a6 wheel and recorded
+PyPI 0.4.0 release. To use the commands below with an installed a7 wheel,
+replace `python configward_convert.py` with `configward-convert`.
 
 ~~~sh
 python configward_convert.py --from claude --to codex .mcp.json --output codex-mcp-preview.toml
@@ -57,8 +59,8 @@ approval-bound export procedures.
 The CLI reads only an explicitly selected regular, unlinked local file using
 the same bounded snapshot reader as the Compare command. Symbolic links,
 hard-linked inputs, nonregular files, oversized files and changed-file races
-are refused. In the reviewed development checkout, explicit Windows UNC
-and device namespace input spellings are refused before selected file
+are refused. In the published 0.5.1a7 GitHub alpha and reviewed development
+checkout, explicit Windows UNC and device namespace input spellings are refused before selected file
 metadata access in both stdout and new-file modes. This lexical check does
 not identify mapped drives, mounted network shares or linked parent
 directories; choose trusted local paths. The original Claude/Codex
@@ -70,9 +72,11 @@ converted output, and does not print the source configuration.
 ## Explicit VS Code editor source (development checkout)
 
 Convert one explicitly selected, server-only editor JSONC review fragment to
-the existing Claude JSON or Codex TOML output. This mode is not included in
-the published GitHub 0.5.1a6 or PyPI 0.4.0 packages, and the browser converter
-continues to support only the original two formats.
+the existing Claude JSON or Codex TOML output. The published GitHub 0.5.1a7
+pre-release includes this mode; the earlier GitHub 0.5.1a6 and recorded PyPI
+0.4.0 packages do not. The browser converter continues to support only the
+original two formats. With an installed a7 wheel, use `configward-convert`
+instead of `python configward_convert.py`.
 
 For a **synthetic** input named `editor-review-fragment.jsonc`:
 

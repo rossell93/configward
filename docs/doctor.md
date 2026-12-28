@@ -6,7 +6,8 @@ commands, contacting servers, calling an AI model, or modifying files.
 
 ## Diagnose a configuration
 
-From a reviewed development checkout, install with `python -m pip install .`.
+Use the verified [0.5.1a7 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a7)
+wheel or install a reviewed development checkout with `python -m pip install .`.
 
 ~~~sh
 configward-doctor .
@@ -19,7 +20,8 @@ configward-doctor --list-rules
 
 Doctor was not included in Python v0.3.0. Published v0.4.0 and the
 GitHub v0.5.1a3 pre-release include Doctor. The opt-in Doctor coverage
-flag described here is included in the published GitHub v0.5.1a4, v0.5.1a5 and v0.5.1a6 pre-releases;
+flag described here is included in the published GitHub v0.5.1a4, v0.5.1a5,
+v0.5.1a6 and v0.5.1a7 pre-releases;
 older releases require a separate Scanner coverage check.
 
 Every diagnostic includes a static rule explanation, likely cause, and review
@@ -37,17 +39,19 @@ finding and `--strict` exit codes apply. The report adds `coverage_complete`,
 reasons, without rereading files or writing repairs. It is not a security
 verdict. The flag cannot be combined with rule lookup.
 
-The current development source can explicitly review one regular file whose
-name is a custom exported fragment, for example:
+The published GitHub v0.5.1a7 pre-release and current development source
+can explicitly review one regular file whose name is a custom exported
+fragment, for example:
 
 ~~~sh
 configward-doctor review-fragment.json --input-kind mcp-json --require-coverage --json
 ~~~
 
 See [the explicit input kind options](tools.md#review-a-new-configuration-fragment-by-explicit-input-kind).
-This read-only option does not change recognized filename discovery or the
-published a6/PyPI CLI. Manual comma coordinates may be reported for a strict
-JSON fragment, but a custom filename does not expand the supported names
+This read-only option does not change recognized filename discovery. It is
+absent from the earlier 0.5.1a6 wheel and recorded PyPI 0.4.0 CLI. Manual comma
+coordinates may be reported for a strict JSON fragment, but a custom filename
+does not expand the supported names
 or approval requirements of the separate Heal export. The text report does
 not suggest Heal when the same inspected file's resolved filename is
 unsupported. Explicit input kind cannot be
@@ -71,9 +75,10 @@ permissions, credentials, or command arguments. If the candidate still has
 structural findings, their rule codes appear in `remaining_codes`.
 
 Coordinates use 1-based physical lines and Unicode code-point columns,
-excluding a UTF-8 BOM. The published 0.5.1a6 alpha uses LF/CRLF line breaks;
-current source also counts lone CR in CR-only and mixed-newline text. JSON
-and JSONC syntax findings use the same physical line boundaries. They
+excluding a UTF-8 BOM. The earlier published 0.5.1a6 alpha uses LF/CRLF line
+breaks; the published 0.5.1a7 GitHub alpha and current source also count
+lone CR in CR-only and mixed-newline text. JSON and JSONC syntax findings
+use the same physical line boundaries. They
 refer to the inspected snapshot, not a live editor.
 Review the original text before making a change; rerun Doctor if the file
 has changed. Plans contain only comma deletion coordinates, not source values

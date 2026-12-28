@@ -30,7 +30,8 @@ configward-compare --from claude --to codex --allow-target-extra .mcp.json .code
 configward-compare --from claude --to vscode .mcp.json .vscode/mcp.json
 ~~~
 
-Install from a reviewed development checkout; the already published 0.4.0
+Use the verified [0.5.1a7 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a7)
+wheel or install from a reviewed development checkout; the recorded PyPI 0.4.0
 distribution does not include this command. Both entry points return the
 same JSON report. Either side can use Claude strict JSON, Codex TOML or
 VS Code JSONC; same-client comparison is also supported. The first input
@@ -99,8 +100,8 @@ comparison or proof that either client accepts the file.
 
 The command does not write or execute files, launch a server, expand
 variables, resolve authentication, inspect network endpoints or migrate
-client permissions. In the reviewed development checkout, both raw input
-paths are checked for explicit Windows UNC and device namespace spellings
+client permissions. In the published 0.5.1a7 GitHub alpha and reviewed
+development checkout, both raw input paths are checked for explicit Windows UNC and device namespace spellings
 before either file is accessed. This lexical check does not identify mapped
 drives, mounted network shares or linked parent directories. Use separately
 selected trusted local files and directories; bounded reads reject

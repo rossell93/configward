@@ -1,6 +1,6 @@
 # ConfigWard tool reference
 
-This checkout uses the experimental **0.5.1a7 alpha source** Python version. This source candidate is not a published package. The [published 0.5.1a6 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a6) and earlier 0.5.x pre-releases include the unified tool set. This checkout may differ from the frozen package.
+This checkout uses the experimental **0.5.1a7 alpha source** Python version. The [verified GitHub 0.5.1a7 pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a7) and earlier 0.5.x pre-releases include the unified tool set. This checkout may differ from the frozen package.
 The [installation guide](installation.md#versions-and-recorded-release-status)
 distinguishes it from the documented 0.4.0 PyPI release. The published 0.3.0
 package predates the unified launcher. Check the installed version and tool
@@ -17,7 +17,7 @@ guides grouped by task.
 | --- | --- | --- |
 | [scan](#scanner-quick-start) | configward | Supported file syntax and shape checks |
 | [doctor](doctor.md) | configward-doctor | Guidance and review-only repair coordinates |
-| [convert](conversion.md) | configward-convert | Conservative MCP review fragments for Claude/Codex; explicit VS Code editor source in development |
+| [convert](conversion.md) | configward-convert | Conservative MCP review fragments for Claude/Codex; explicit VS Code editor source in the a7 alpha |
 | [compare (0.5.0)](compare.md) | configward-compare | Read-only literal MCP comparison for Claude, Codex and VS Code |
 | [migrate (0.5.0)](migration.md) | configward-migrate | Approved verified portable Claude-to-Codex copy |
 | [risk](risk.md) | configward-risk | Heuristic static risk review |
@@ -158,8 +158,8 @@ read limits remain. Use trusted local parent directories. The existing
 TOML and Gemini checks allow valid files without an MCP mapping; no findings
 do not establish that servers exist or work. Report schemas, exit codes,
 normal filename-based discovery, and the separate Heal/Migrate write scope
-are unchanged. This option is not in the published 0.5.1a6 pre-release or
-recorded PyPI 0.4.0 package.
+are unchanged. The published GitHub 0.5.1a7 pre-release includes this option;
+the earlier 0.5.1a6 pre-release and recorded PyPI 0.4.0 package do not.
 
 Findings include relative paths, rule IDs and severity. Human-readable paths
 with nonprinting characters or characters the output encoding cannot represent
