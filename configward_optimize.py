@@ -36,20 +36,40 @@ def _token_proxy(byte_count):
     return (byte_count + 3) // 4
 
 
-def _discover(root, errors):
+def _discover(root, errors, omissions):
     def onerror(_exc):
         errors.append("directory_access_error")
+
+    def omit(child, reason):
+        # Bound the number of new directory paths in the report independently
+        # of the file review budget. Count additional encountered omissions
+        # without retaining their names or descending into linked directories.
+        if len(omissions) < MAX_FILES:
+            omissions.append({"path": child.relative_to(root).as_posix(), "reason": reason})
+        elif len(omissions) == MAX_FILES:
+            omissions.append({"reason": "directory_omission_limit", "count": 1})
+        else:
+            omissions[-1]["count"] += 1
 
     for folder, dirs, names in os.walk(root, followlinks=False, onerror=onerror):
         retained = []
         for name in sorted(dirs):
             if name in SKIP:
                 continue
+            child = Path(folder) / name
             try:
-                if not _linklike((Path(folder) / name).lstat()):
-                    retained.append(name)
+                info = child.lstat()
             except OSError:
                 errors.append("directory_access_error")
+                continue
+            if _linklike(info):
+                omit(child, "linked_directory")
+            elif not stat.S_ISDIR(info.st_mode):
+                errors.append("directory_access_error")
+            else:
+                if name in MARKDOWN:
+                    omit(child, "link_or_nonregular_file")
+                retained.append(name)
         dirs[:] = retained
         for name in sorted(names):
             if name in MARKDOWN:
@@ -139,13 +159,13 @@ def review(path, *, file_budget=DEFAULT_FILE_BUDGET, corpus_budget=DEFAULT_CORPU
     info = root.lstat()
     if _linklike(info):
         raise ValueError("Expected a non-symlink instruction file or directory")
-    discovery_errors = []
+    discovery_errors, directory_omissions = [], []
     if stat.S_ISREG(info.st_mode):
         if root.name not in MARKDOWN:
             raise ValueError("Unsupported instruction filename")
         base, candidates = root.parent, (root,)
     elif stat.S_ISDIR(info.st_mode):
-        base, candidates = root, _discover(root, discovery_errors)
+        base, candidates = root, _discover(root, discovery_errors, directory_omissions)
     else:
         raise ValueError("Expected an instruction file or directory")
 
@@ -235,6 +255,11 @@ def review(path, *, file_budget=DEFAULT_FILE_BUDGET, corpus_budget=DEFAULT_CORPU
         warn("CONTEXT_DUPLICATE_PARAGRAPHS")
     if total_bytes > corpus_budget:
         warn("CONTEXT_CORPUS_BUDGET")
+    if directory_omissions and directory_omissions[-1]["reason"] == "directory_omission_limit":
+        # Show the count before retained directory details, including in
+        # consumers with a bounded row display.
+        incomplete.append(directory_omissions.pop())
+    incomplete.extend(directory_omissions)
     if discovery_errors:
         incomplete.append({"reason": "directory_access_error", "count": len(discovery_errors)})
     if not files:
@@ -301,7 +326,10 @@ def main(argv=None, *, prog=None):
                 print("  " + json.dumps(item["path"]) + ":" + str(item["line_start"]) +
                       "-" + str(item["line_end"]))
         for item in report["incomplete"]:
-            print("UNASSESSED " + item["reason"] + (" " + json.dumps(item["path"]) if "path" in item else ""))
+            detail = " " + json.dumps(item["path"]) if "path" in item else ""
+            if item["reason"] == "directory_omission_limit":
+                detail = " (" + str(item["count"]) + " additional directory omissions not listed)"
+            print("UNASSESSED " + item["reason"] + detail)
         print(report["token_proxy_method"])
         print(report["notice"])
     if not report["coverage_complete"]:

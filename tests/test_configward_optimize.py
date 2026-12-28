@@ -2,11 +2,14 @@ import contextlib
 import io
 import json
 import os
+import stat
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
+import configward_optimize as optimize
 from configward_optimize import main, review
 
 
@@ -30,6 +33,24 @@ class OptimizeTests(unittest.TestCase):
         with contextlib.redirect_stdout(output):
             code = main(args)
         return code, output.getvalue()
+
+    @contextlib.contextmanager
+    def reparse_directories(self, names):
+        # Local fixture directories only: simulate Windows reparse metadata
+        # without creating a real junction or accessing a network location.
+        paths = {self.root.absolute() / name for name in names}
+        real_lstat = Path.lstat
+        reparse = 0x400
+
+        def lstat(path, *args, **kwargs):
+            info = real_lstat(path, *args, **kwargs)
+            if path in paths:
+                return SimpleNamespace(st_mode=info.st_mode, st_file_attributes=reparse)
+            return info
+
+        with patch.object(stat, "FILE_ATTRIBUTE_REPARSE_POINT", reparse, create=True), \
+                patch.object(Path, "lstat", new=lstat):
+            yield
 
     def test_inventory_uses_exact_bytes_and_explicit_proxy(self):
         path = self.write("AGENTS.md", "\ufeffInformación.\r\n第二行\r\n")
@@ -149,8 +170,13 @@ class OptimizeTests(unittest.TestCase):
         self.write("README.md", PARAGRAPH)
         self.write("node_modules/AGENTS.md", PARAGRAPH)
         self.write(".mcp.json", "{}")
-        self.assertEqual(review(selected)["summary"]["files_reviewed"], 1)
-        self.assertEqual(review(self.root)["summary"]["files_reviewed"], 2)
+        one = review(selected)
+        all_files = review(self.root)
+        self.assertEqual(one["summary"]["files_reviewed"], 1)
+        self.assertEqual(all_files["summary"]["files_reviewed"], 2)
+        for report in (one, all_files):
+            self.assertTrue(report["coverage_complete"])
+            self.assertEqual(report["incomplete"], [])
 
     def test_budget_thresholds_and_exit_codes(self):
         path = self.write("AGENTS.md", "abcde")
@@ -197,6 +223,191 @@ class OptimizeTests(unittest.TestCase):
         self.assertEqual(report["summary"]["files_reviewed"], 0)
         with self.assertRaises(ValueError):
             review(link)
+
+    def test_linked_directory_is_unassessed_without_reading_target(self):
+        valid = self.write("AGENTS.md", "Keep review local.\n")
+        original = valid.read_bytes()
+        with tempfile.TemporaryDirectory() as external:
+            target = Path(external) / "CLAUDE.md"
+            private = "Synthetic private outside instruction."
+            target.write_bytes(private.encode())
+            original_target = target.read_bytes()
+            link = self.root / "linked"
+            try:
+                link.symlink_to(target.parent, target_is_directory=True)
+                (self.root / "node_modules").symlink_to(target.parent, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("directory symlinks unavailable")
+            with patch.object(optimize.gate, "_read", wraps=optimize.gate._read) as reads:
+                report = review(self.root)
+            self.assertFalse(report["coverage_complete"])
+            reads.assert_called_once_with(valid, optimize.LIMIT)
+            self.assertEqual(report["incomplete"], [
+                {"path": "linked", "reason": "linked_directory"},
+            ])
+            self.assertEqual([row["path"] for row in report["files"]], ["AGENTS.md"])
+            self.assertEqual(report["summary"]["files_reviewed"], 1)
+            self.assertEqual(report["findings"], [])
+            code, raw = self.cli([str(self.root), "--json"])
+            self.assertEqual(code, 2)
+            self.assertEqual(json.loads(raw), report)
+            code, raw = self.cli([str(self.root), "--strict"])
+            self.assertEqual(code, 2)
+            self.assertIn('UNASSESSED linked_directory "linked"', raw)
+            for output in (json.dumps(report), raw):
+                self.assertNotIn(private, output)
+                self.assertNotIn(str(target.parent), output)
+            self.assertEqual(valid.read_bytes(), original)
+            self.assertEqual(target.read_bytes(), original_target)
+
+    def test_reparse_directory_is_unassessed_without_descending(self):
+        valid = self.write("AGENTS.md", "Keep review local.\n")
+        hidden = self.write("junction/CLAUDE.md", "Synthetic hidden instruction.\n")
+        original = hidden.read_bytes()
+        with self.reparse_directories(["junction"]), \
+                patch.object(optimize.gate, "_read", wraps=optimize.gate._read) as reads:
+            report = review(self.root)
+        self.assertFalse(report["coverage_complete"])
+        reads.assert_called_once_with(valid, optimize.LIMIT)
+        self.assertEqual(report["incomplete"], [
+            {"path": "junction", "reason": "linked_directory"},
+        ])
+        self.assertEqual(report["summary"]["files_reviewed"], 1)
+        self.assertEqual(report["findings"], [])
+        self.assertNotIn("Synthetic hidden instruction", json.dumps(report))
+        self.assertEqual(hidden.read_bytes(), original)
+
+    def test_instruction_named_directory_unassessed_but_nested_instruction_reviewed(self):
+        selected = self.write("AGENTS.md", "Local instruction.\n")
+        nested = self.write("CLAUDE.md/GEMINI.md", "Nested instruction.\n")
+        other = self.write("mcp.json/AGENTS.md", "Ordinary directory instruction.\n")
+        self.write("node_modules/SKILL.md", "Excluded dependency instruction.\n")
+        originals = {path: path.read_bytes() for path in (selected, nested, other)}
+        report = review(self.root)
+        self.assertFalse(report["coverage_complete"])
+        self.assertEqual(report["incomplete"], [
+            {"path": "CLAUDE.md", "reason": "link_or_nonregular_file"},
+        ])
+        self.assertEqual({row["path"] for row in report["files"]},
+                         {"AGENTS.md", "CLAUDE.md/GEMINI.md", "mcp.json/AGENTS.md"})
+        self.assertEqual(report["summary"]["files_reviewed"], 3)
+        self.assertEqual(report["summary"]["bytes"], sum(map(len, originals.values())))
+        self.assertEqual(report["findings"], [])
+        code, raw = self.cli([str(self.root), "--json", "--strict"])
+        self.assertEqual(code, 2)
+        self.assertEqual(json.loads(raw), report)
+        self.assertTrue(review(selected)["coverage_complete"])
+        for path, data in originals.items():
+            self.assertEqual(path.read_bytes(), data)
+
+    def test_directory_errors_keep_existing_aggregate_without_private_paths(self):
+        valid = self.write("AGENTS.md", "Keep review local.\n")
+        blocked = self.root.absolute() / "blocked"
+        blocked.mkdir()
+        private = "Synthetic private discovery exception"
+        original_lstat = Path.lstat
+
+        def lstat(path, *args, **kwargs):
+            if path == blocked:
+                raise PermissionError(13, private, str(blocked))
+            return original_lstat(path, *args, **kwargs)
+
+        def walk(root, *, followlinks, onerror):
+            self.assertFalse(followlinks)
+            onerror(PermissionError(13, private, str(self.root / "another")))
+            dirs = ["blocked"]
+            yield str(root), dirs, ["AGENTS.md"]
+            self.assertEqual(dirs, [])
+
+        with patch.object(Path, "lstat", new=lstat), \
+                patch.object(optimize.os, "walk", side_effect=walk), \
+                patch.object(optimize.gate, "_read", wraps=optimize.gate._read) as reads:
+            report = review(self.root)
+        self.assertFalse(report["coverage_complete"])
+        reads.assert_called_once_with(valid, optimize.LIMIT)
+        self.assertEqual(report["summary"]["files_reviewed"], 1)
+        self.assertEqual(report["incomplete"], [
+            {"reason": "directory_access_error", "count": 2},
+        ])
+        self.assertNotIn(private, json.dumps(report))
+        self.assertNotIn(str(self.root), json.dumps(report))
+
+    def test_directory_omission_overflow_is_bounded_and_counted(self):
+        self.write("AGENTS.md", "Keep review local.\n")
+        names = [f"omitted-{i:02d}" for i in range(5)]
+        for name in names:
+            (self.root / name).mkdir()
+        with self.reparse_directories(names), patch.object(optimize, "MAX_FILES", 2):
+            report = review(self.root)
+            code, raw = self.cli([str(self.root), "--json"])
+            text_code, detail = self.cli([str(self.root), "--strict"])
+        self.assertFalse(report["coverage_complete"])
+        self.assertEqual(report["incomplete"], [
+            {"reason": "directory_omission_limit", "count": 3},
+            {"path": names[0], "reason": "linked_directory"},
+            {"path": names[1], "reason": "linked_directory"},
+        ])
+        self.assertEqual(report["summary"]["files_reviewed"], 1)
+        self.assertEqual(report["findings"], [])
+        self.assertEqual((code, text_code), (2, 2))
+        self.assertEqual(json.loads(raw), report)
+        self.assertIn("UNASSESSED directory_omission_limit (3 additional directory omissions not listed)", detail)
+        for name in names[2:]:
+            self.assertNotIn(name, raw)
+            self.assertNotIn(name, detail)
+
+    def test_dashboard_context_reports_omissions_and_overflow_without_findings(self):
+        import configward_dashboard as dashboard
+        valid = self.write("AGENTS.md", "Keep review local.\n")
+        self.write(".mcp.json", '{"mcpServers":{"demo":{"command":"demo"}}}')
+        original = valid.read_bytes()
+        names = [f"omitted-{i:02d}" for i in range(5)]
+        for name in names:
+            (self.root / name).mkdir()
+        with self.reparse_directories(names), patch.object(optimize, "MAX_FILES", 2):
+            report = dashboard.build_report(self.root)
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                code = dashboard.main([str(self.root), "--strict", "--json"])
+        context = next(s for s in report["sections"] if s["title"] == "Context inventory")
+        self.assertEqual(context["state"], "incomplete")
+        self.assertEqual(context["finding_count"], 0)
+        self.assertEqual(context["metrics"]["Instruction files"], 1)
+        self.assertEqual(context["rows"][:3], [
+            dashboard._row("unassessed", "directory_omission_limit", "",
+                           "3 additional directory omissions not listed."),
+            dashboard._row("unassessed", "linked_directory", names[0]),
+            dashboard._row("unassessed", "linked_directory", names[1]),
+        ])
+        self.assertEqual(context["omitted_rows"], 0)
+        self.assertEqual(code, 2)
+        self.assertEqual(json.loads(output.getvalue()), report)
+        self.assertTrue(report["review_incomplete"])
+        self.assertFalse(report["has_findings"])
+        html = dashboard.render_html(report)
+        self.assertIn("3 additional directory omissions not listed.", html)
+        self.assertIn("linked_directory", html)
+        self.assertNotIn(str(self.root), json.dumps(context))
+        self.assertEqual(valid.read_bytes(), original)
+
+    def test_dashboard_context_row_cap_keeps_aggregate_count(self):
+        import configward_dashboard as dashboard
+        self.write("AGENTS.md", "Keep review local.\n")
+        names = [f"omitted-{i:03d}" for i in range(108)]
+        for name in names:
+            (self.root / name).mkdir()
+        with self.reparse_directories(names), patch.object(optimize, "MAX_FILES", 105):
+            context = dashboard._optimize(self.root)
+        self.assertEqual(context["state"], "incomplete")
+        self.assertEqual(context["finding_count"], 0)
+        self.assertEqual(context["rows"][0], dashboard._row(
+            "unassessed", "directory_omission_limit", "",
+            "3 additional directory omissions not listed."))
+        self.assertEqual(len(context["rows"]), dashboard.MAX_ROWS)
+        # One aggregate, 105 retained details, one file inventory = 107 rows.
+        self.assertEqual(context["omitted_rows"], 7)
+        self.assertEqual(context["rows"][-1]["location"], names[98])
+        self.assertNotIn(names[105], json.dumps(context))
 
     def test_replaced_instruction_is_not_counted_as_reviewed(self):
         selected = self.write("AGENTS.md", PARAGRAPH)
