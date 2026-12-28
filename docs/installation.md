@@ -8,7 +8,7 @@ not install the Python package.
 
 ## Versions and recorded release status
 
-This checkout uses **0.5.1a6 (alpha source)**. The verified [0.5.1a6 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a6) was published on 2026-12-27 from exact revision `5b297890ec72dff94d5faebfdee30486d942da4c`. Its three release assets match the successful [main CI artifact](https://github.com/rossell93/configward/actions/runs/52129276661/artifacts/17984300413); the [Secure auth preview](https://github.com/rossell93/configward/actions/runs/52129276658) and [tag Tests run](https://github.com/rossell93/configward/actions/runs/52132698367) passed. This is GitHub-only, separately from PyPI. A source version alone does not identify a frozen artifact; verify the exact tag and digest before installing.
+This checkout uses **0.5.1a7 (alpha source)**. This source candidate is not a published package. The verified [0.5.1a6 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a6) was published on 2026-12-27 from exact revision `5b297890ec72dff94d5faebfdee30486d942da4c`. Its three release assets match the successful [main CI artifact](https://github.com/rossell93/configward/actions/runs/52129276661/artifacts/17984300413); the [Secure auth preview](https://github.com/rossell93/configward/actions/runs/52129276658) and [tag Tests run](https://github.com/rossell93/configward/actions/runs/52132698367) passed. This is GitHub-only, separately from PyPI. A source version alone does not identify a frozen artifact; verify the exact tag and digest before installing.
 
 **Recommended GitHub pre-release: 0.5.1a6.** [Install and verify the exact wheel](#install-the-051a6-github-pre-release).
 

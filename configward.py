@@ -11,7 +11,7 @@ from bisect import bisect_right
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-__version__ = "0.5.1a6"
+__version__ = "0.5.1a7"
 MARKDOWN = {"AGENTS.md", "CLAUDE.md", "GEMINI.md", "SKILL.md"}
 JSON_CONFIG = {".mcp.json", "mcp.json", "mcp_config.json", "mcp-config.json", "claude_desktop_config.json"}
 SKIP = {".git", "node_modules", ".venv", "venv", "__pycache__", "build", "dist"}

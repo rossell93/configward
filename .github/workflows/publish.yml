@@ -9,6 +9,7 @@ on:
         default: v0.5.1a6
         options:
           - v0.5.1a6
+          - v0.5.1a7
       publish:
         description: Upload to PyPI (unchecked builds and validates only)
         type: boolean
