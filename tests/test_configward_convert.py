@@ -275,6 +275,56 @@ class ConverterTests(unittest.TestCase):
             with self.assertRaises(ConversionError):
                 convert_config(raw, "claude", "codex")
 
+    def test_cli_stdout_rejects_windows_namespaces_before_path_or_read(self):
+        check = core._explicit_windows_namespace
+        namespaces = (
+            r"\\example.invalid\share\review.json",
+            "//example.invalid/share/review.json",
+            r"\/example.invalid\share\review.json",
+            r"\\?\UNC\example.invalid\share\review.json",
+            r"\\?\C:\review.json",
+            r"\\.\C:\review.json",
+            r"\??\C:\review.json",
+        )
+        for namespace in namespaces:
+            args = ["--from", "claude", "--to", "codex", namespace]
+            for dispatch in (False, True):
+                with self.subTest(namespace=namespace, dispatch=dispatch), \
+                     patch.object(converter, "_explicit_windows_namespace",
+                                  side_effect=lambda value: check(value, windows=True)), \
+                     patch.object(converter, "Path", side_effect=AssertionError("Selected Path constructed")), \
+                     patch.object(gate, "_read", side_effect=AssertionError("Selected file read")), \
+                     patch.object(Path, "lstat", side_effect=AssertionError("Selected metadata read")), \
+                     patch.object(Path, "is_file", side_effect=AssertionError("Selected metadata read")), \
+                     contextlib.redirect_stdout(io.StringIO()) as out, \
+                     contextlib.redirect_stderr(io.StringIO()) as err:
+                    code = core.main(["--tool", "convert", *args]) if dispatch else converter.main(args)
+                    self.assertEqual((code, out.getvalue(), err.getvalue()),
+                                     (2, "", "ConfigWard: Choose a local input file for conversion.\n"))
+
+    def test_cli_stdout_local_path_and_non_windows_lexical_behavior_unchanged(self):
+        check = core._explicit_windows_namespace
+        raw = claude({"command": "demo-server", "args": ["--example"]})
+        expected = convert_config(raw, "claude", "codex")
+        for windows, selected in (
+            (True, "review.json"),
+            (True, r"C:\review\source.json"),
+            (False, "//example.invalid/share/review.json"),
+        ):
+            with self.subTest(windows=windows, selected=selected), \
+                 patch.object(converter, "_explicit_windows_namespace",
+                              side_effect=lambda value: check(value, windows=windows)), \
+                 patch.object(Path, "is_file", return_value=True) as metadata, \
+                 patch.object(gate, "_read", return_value=raw.encode()) as reader, \
+                 contextlib.redirect_stdout(io.StringIO()) as out, \
+                 contextlib.redirect_stderr(io.StringIO()) as err:
+                code = converter.main(["--from", "claude", "--to", "codex", selected])
+            self.assertEqual((code, out.getvalue(), err.getvalue()),
+                             (0, expected, "ConfigWard: review commands, credentials and client "
+                                           "permissions before using this fragment.\n"))
+            metadata.assert_called_once_with()
+            reader.assert_called_once_with(Path(selected), LIMIT)
+
     def test_cli_writes_output_without_modifying_input(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / ".mcp.json"

@@ -304,6 +304,56 @@ class ComparisonTests(unittest.TestCase):
                 self.assertEqual(comparison.main(args), 2)
             self.assertEqual(out.getvalue(), "")
 
+    def test_cli_rejects_both_windows_namespaces_before_path_or_read(self):
+        check = core._explicit_windows_namespace
+        namespaces = (
+            r"\\example.invalid\share\review.json",
+            "//example.invalid/share/review.json",
+            r"\/example.invalid\share\review.json",
+            r"\\?\UNC\example.invalid\share\review.json",
+            r"\\?\C:\review.json",
+            r"\\.\C:\review.json",
+            r"\??\C:\review.json",
+        )
+        for namespace in namespaces:
+            for reference, target in ((namespace, "target.toml"), ("reference.json", namespace)):
+                args = ["--from", "claude", "--to", "codex", reference, target]
+                for dispatch in (False, True):
+                    with self.subTest(reference=reference, target=target, dispatch=dispatch), \
+                         patch.object(core, "_explicit_windows_namespace",
+                                      side_effect=lambda value: check(value, windows=True)), \
+                         patch.object(comparison, "Path", side_effect=AssertionError("Selected Path constructed")), \
+                         patch.object(comparison.gate, "_read", side_effect=AssertionError("Selected file read")), \
+                         patch.object(Path, "lstat", side_effect=AssertionError("Selected metadata read")), \
+                         patch.object(Path, "is_file", side_effect=AssertionError("Selected metadata read")), \
+                         contextlib.redirect_stdout(io.StringIO()) as out, \
+                         contextlib.redirect_stderr(io.StringIO()) as err:
+                        code = core.main(["--tool", "compare", *args]) if dispatch else comparison.main(args)
+                        self.assertEqual((code, out.getvalue(), err.getvalue()),
+                                         (2, "", "ConfigWard compare: Choose local input files for comparison.\n"))
+
+    def test_cli_local_path_and_non_windows_lexical_behavior_unchanged(self):
+        check = core._explicit_windows_namespace
+        reference_text = claude({"demo": remote()})
+        target_text = '[mcp_servers.demo]\nurl="https://example.invalid/mcp"\n'
+        expected = json.dumps(self.compare(reference_text, target_text), ensure_ascii=True, indent=2) + "\n"
+        for windows, reference, target in (
+            (True, "reference.json", r"C:\review\target.toml"),
+            (True, r"D:\review\reference.json", "target.toml"),
+            (False, "//example.invalid/share/reference.json", "target.toml"),
+        ):
+            with self.subTest(windows=windows, reference=reference, target=target), \
+                 patch.object(core, "_explicit_windows_namespace",
+                              side_effect=lambda value: check(value, windows=windows)), \
+                 patch.object(comparison.gate, "_read",
+                              side_effect=[reference_text.encode(), target_text.encode()]) as reader, \
+                 contextlib.redirect_stdout(io.StringIO()) as out, \
+                 contextlib.redirect_stderr(io.StringIO()) as err:
+                code = comparison.main(["--from", "claude", "--to", "codex", reference, target])
+            self.assertEqual((code, out.getvalue(), err.getvalue()), (0, expected, ""))
+            self.assertEqual([call.args for call in reader.call_args_list],
+                             [(Path(reference), core.LIMIT), (Path(target), core.LIMIT)])
+
     def test_cli_rejects_nonregular_or_hardlinked_leaf(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

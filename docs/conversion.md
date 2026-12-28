@@ -57,8 +57,13 @@ approval-bound export procedures.
 The CLI reads only an explicitly selected regular, unlinked local file using
 the same bounded snapshot reader as the Compare command. Symbolic links,
 hard-linked inputs, nonregular files, oversized files and changed-file races
-are refused. This tightens earlier converter CLI behavior; the original
-Claude/Codex portable subset and output are unchanged. Review output manually before copying the MCP fragment into either
+are refused. In the reviewed development checkout, explicit Windows UNC
+and device namespace input spellings are refused before selected file
+metadata access in both stdout and new-file modes. This lexical check does
+not identify mapped drives, mounted network shares or linked parent
+directories; choose trusted local paths. The original Claude/Codex
+portable subset and stdout bytes for supported local files are unchanged.
+Review output manually before copying the MCP fragment into either
 client's configuration. A conversion error exits with code 2, emits no
 converted output, and does not print the source configuration.
 
