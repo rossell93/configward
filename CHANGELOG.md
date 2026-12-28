@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Locate selected JSON/JSONC server entry diagnostics on their direct root-map key's physical source line in Scanner, Doctor and SARIF, matching browser/extension entry locations without changing rule counts, order, severity, redaction or TOML/root-level locations.
+
 - Flag selected literal transport, command, argument and URL declaration changes between shared servers in the read-only editor-managed VS Code to native Copilot browser migration preflight. Mark unsupported or nonliteral pairs unassessed, keep existing policy flags and credential blocking, and never expose server names or values or claim runtime equivalence.
 
 - Reject explicit Windows UNC and device namespace selections in standalone Compare and default-stdout Convert before selected path access. Check both Compare operands before either read, preserve existing exclusive-output behavior and local-file results, and do not claim a broader filesystem sandbox.

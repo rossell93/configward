@@ -268,22 +268,42 @@ def _contains_decoded_secret(config):
     return False
 
 
-def _decoded_json_secret_lines(text, raw_lines):
-    """Locate escaped markers only in strings of already validated JSON.
+def _decoded_json_secret_lines(text, raw_lines, *, mapping=None, entry_lines=None):
+    """Locate escaped markers and optionally index direct server entry keys.
 
     Normalized JSONC masks comments without shifting offsets or physical
     lines. Walk the valid token stream once; decode only escaped strings
-    (including keys), and never return their contents. Token spans are
-    disjoint and bounded by the inspected input.
+    (including keys), and reuse that decoded key for entry locations.
+    Ordinary keys are already literal Unicode text. Names stay in the
+    optional local index, never in findings. Both lookups share one lazy
+    physical line index and ordered cursor; token spans are disjoint.
     """
-    if "\\" not in text:
+    if mapping is None and "\\" not in text:
         return
     seen = set(raw_lines)
     line_starts = None
     line_index = 0
+
+    def locate(offset):
+        nonlocal line_starts, line_index
+        if line_starts is None:
+            line_starts = _physical_line_starts(text)
+        while line_index + 1 < len(line_starts) and line_starts[line_index + 1] <= offset:
+            line_index += 1
+        return line_index + 1
+
+    depth = 0
+    in_mapping = False
     i = 0
     while i < len(text):
-        if text[i] != '"':
+        char = text[i]
+        if char in "{[":
+            depth += 1
+        elif char in "}]":
+            if in_mapping and depth == 2:
+                in_mapping = False
+            depth -= 1
+        if char != '"':
             i += 1
             continue
         start = i
@@ -297,18 +317,27 @@ def _decoded_json_secret_lines(text, raw_lines):
                 i += 1  # Skip the escaped character; validity was checked.
             elif char == '"':
                 break
-        if not escaped or not SECRET.search(json.loads(text[start:i])):
+        decoded = json.loads(text[start:i]) if escaped else None
+        if escaped and SECRET.search(decoded):
+            line = locate(start)
+            if line not in seen:
+                seen.add(line)
+                yield line
+        if mapping is None or not (depth == 1 or (in_mapping and depth == 2)):
             continue
-        if line_starts is None:
-            line_starts = _physical_line_starts(text)
-        # Token starts are ordered; advance the shared physical line index
-        # monotonically rather than rescanning or searching for each match.
-        while line_index + 1 < len(line_starts) and line_starts[line_index + 1] <= start:
-            line_index += 1
-        line = line_index + 1
-        if line not in seen:
-            seen.add(line)
-            yield line
+        colon = i
+        while colon < len(text) and text[colon] in " \t\r\n":
+            colon += 1
+        if text[colon:colon + 1] != ":":
+            continue
+        key = decoded if escaped else text[start + 1:i - 1]
+        if depth == 1 and key == mapping:
+            value = colon + 1
+            while value < len(text) and text[value] in " \t\r\n":
+                value += 1
+            in_mapping = text[value:value + 1] == "{"
+        elif in_mapping and depth == 2:
+            entry_lines[key] = locate(start)
 
 
 def _inspect_content(content, name, kind, rel):
@@ -359,25 +388,35 @@ def _inspect_content(content, name, kind, rel):
         except (ValueError, RecursionError):
             add("SYNTAX", "Invalid or excessively nested JSON or TOML configuration.")
             return findings
+        # Select the same root mapping before walking valid JSON tokens;
+        # ambiguous or invalid mappings still get the existing credential
+        # screen, but never receive guessed entry locations.
+        is_object = isinstance(config, dict)
+        conflicting_maps = (is_object and not is_toml
+                            and "mcpServers" in config and "servers" in config)
+        keys = ("mcp_servers",) if is_toml else ("mcpServers", "servers")
+        present = (next((key for key in keys if key in config), None)
+                   if is_object and not conflicting_maps else None)
+        servers = config.get(present) if is_object else None
+        server_lines = {}
         if is_toml:
             # TOML has different string forms; retain its existing aggregate
             # decoded marker policy without inventing token locations.
             if not raw_secret_lines and _contains_decoded_secret(config):
                 add("SECRET", "Possible embedded credential in decoded configuration; review and rotate if real.")
         else:
-            for line in _decoded_json_secret_lines(parsed_text, raw_secret_lines):
+            mapping = present if isinstance(servers, dict) and servers else None
+            for line in _decoded_json_secret_lines(parsed_text, raw_secret_lines,
+                                                   mapping=mapping, entry_lines=server_lines):
                 add("SECRET", "Possible embedded credential in decoded configuration; review and rotate if real.", line)
-        if not isinstance(config, dict):
+        if not is_object:
             add("OBJECT", "Expected a configuration object.")
             return findings
-        if not is_toml and "mcpServers" in config and "servers" in config:
+        if conflicting_maps:
             add("SERVER_MAP_CONFLICT", "Multiple MCP server mappings; choose the intended client format.")
             return findings
-        keys = ("mcp_servers",) if is_toml else ("mcpServers", "servers")
-        present = next((key for key in keys if key in config), None)
         if present is None and (is_toml or is_gemini):
             return findings
-        servers = config.get(present)
         if not isinstance(servers, dict):
             add("SERVERS", "No supported MCP server mapping found.", severity="warning")
             return findings
@@ -385,13 +424,17 @@ def _inspect_content(content, name, kind, rel):
         # these editor-managed sandbox fields. Check shapes, never resolve
         # paths, infer enforcement, or apply this schema to portable clients.
         is_vscode = kind == "jsonc" and present == "servers"
+        # If the lexical index ever disagrees with the validated mapping,
+        # retain unknown locations rather than guess or use partial results.
+        if not is_toml and server_lines.keys() != servers.keys():
+            server_lines = {}
 
-        def check_vscode_sandbox(entry):
+        def check_vscode_sandbox(entry, line=0):
             if "sandbox" not in entry:
                 return
             sandbox = entry["sandbox"]
             if not isinstance(sandbox, dict):
-                add("VSCODE_SANDBOX_TYPE", "VS Code MCP sandbox must be an object.")
+                add("VSCODE_SANDBOX_TYPE", "VS Code MCP sandbox must be an object.", line)
                 return
             fields = {
                 "filesystem": ("allowWrite", "denyRead", "denyWrite"),
@@ -402,40 +445,41 @@ def _inspect_content(content, name, kind, rel):
                     continue
                 group = sandbox[section]
                 if not isinstance(group, dict):
-                    add("VSCODE_SANDBOX_TYPE", "VS Code MCP sandbox." + section + " must be an object.")
+                    add("VSCODE_SANDBOX_TYPE", "VS Code MCP sandbox." + section + " must be an object.", line)
                     continue
                 for field in names:
                     if field in group and (not isinstance(group[field], list)
                             or not all(isinstance(item, str) for item in group[field])):
                         add("VSCODE_SANDBOX_TYPE", "VS Code MCP sandbox." + section + "." + field
-                            + " must be an array of strings.")
+                            + " must be an array of strings.", line)
 
         if is_vscode:
             check_vscode_sandbox(config)
-        for server in servers.values():
+        for server_name, server in servers.items():
+            line = server_lines.get(server_name, 0)
             if not isinstance(server, dict):
-                add("ENTRY", "MCP server entry must be an object.")
+                add("ENTRY", "MCP server entry must be an object.", line)
                 continue
             if is_vscode:
                 if "sandboxEnabled" in server and type(server["sandboxEnabled"]) is not bool:
-                    add("VSCODE_SANDBOX_TYPE", "VS Code MCP sandboxEnabled must be a boolean.")
-                check_vscode_sandbox(server)
+                    add("VSCODE_SANDBOX_TYPE", "VS Code MCP sandboxEnabled must be a boolean.", line)
+                check_vscode_sandbox(server, line)
             transport_keys = ("command", "url", "httpUrl")
             invalid = [key for key in transport_keys if key in server and (
                 not isinstance(server[key], str) or not server[key].strip()
             )]
             for key in invalid:
-                add("TRANSPORT_VALUE", "MCP " + key + " must be a nonempty string.")
+                add("TRANSPORT_VALUE", "MCP " + key + " must be a nonempty string.", line)
             if not invalid and not any(
                 isinstance(server.get(key), str) and server[key].strip()
                 for key in transport_keys
             ):
-                add("TRANSPORT", "No recognized command or URL; check client format.", severity="warning")
+                add("TRANSPORT", "No recognized command or URL; check client format.", line, severity="warning")
             if "args" in server and (not isinstance(server["args"], list) or not all(isinstance(arg, str) for arg in server["args"])):
-                add("ARGS", "MCP args must be an array of strings.")
+                add("ARGS", "MCP args must be an array of strings.", line)
             for field in ("env", "headers", "http_headers"):
                 if field in server and not isinstance(server[field], dict):
-                    add("MAPPING", "MCP " + field + " must be an object.")
+                    add("MAPPING", "MCP " + field + " must be an object.", line)
             if is_toml:
                 # These documented Codex MCP policy fields have strict types.
                 # Do not echo values or apply one client's schema to other clients.
@@ -471,7 +515,7 @@ def _inspect_content(content, name, kind, rel):
                     if field in server and not isinstance(server[field], str):
                         add("CODEX_CONNECTION_TYPE", "Codex MCP " + field + " must be a string.")
             if sum(isinstance(server.get(key), str) and bool(server[key].strip()) for key in ("command", "url", "httpUrl")) > 1:
-                add("MULTI_TRANSPORT", "Multiple transports defined; check client precedence.", severity="warning")
+                add("MULTI_TRANSPORT", "Multiple transports defined; check client precedence.", line, severity="warning")
     return findings
 
 

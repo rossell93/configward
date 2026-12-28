@@ -117,6 +117,16 @@ for (const fixture of cases) {
     assert.deepEqual(inspect(fixture.raw,{jsonc:fixture.jsonc}).map(f=>f.code),fixture.codes);
   });
 }
+for (const fixture of require('./json-entry-lines-cases.json')) {
+  test('shared entry lines: '+fixture.name,()=>{
+    const result=inspect(fixture.raw,{jsonc:fixture.jsonc});
+    assert.deepEqual(result.map(f=>f.code),fixture.codes);
+    assert.deepEqual(result.map(f=>f.line),fixture.lines);
+    assert.deepEqual(result.map(f=>f.level),fixture.levels);
+    assert(!JSON.stringify(result).includes('PRIVATE_'));
+    assert(!JSON.stringify(result).includes('__proto__'));
+  });
+}
 for (const fixture of require('./vscode-sandbox-cases.json')) {
   test('editor sandbox parity: '+fixture.name,()=>{
     const result=inspect(fixture.raw,{jsonc:fixture.jsonc});

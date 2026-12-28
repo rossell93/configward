@@ -1,0 +1,57 @@
+[
+  {
+    "name": "entry locations use physical lines and the selected decoded root key",
+    "raw": "﻿{\n  \"other\":{\"mcpServers\":{\"PRIVATE_ARGS\":false},\"text\":\"🚀  [{\\\\\\\" \\\"mcpServers\\\":{}\"},\r\n  \"\\u006dcpServers\": {\r    \"PRIVATE_ARGS\":{\"command\":\"demo\",\"args\":[42]},\n    \"PRIVATE_ENTRY\":false,\r\n    \"PRIVATE_MISSING\":{\"env\":[]},\r    \"PRIVATE_INVALID\":{\"command\":false},\n    \"PRIVATE_BOTH\":{\"command\":\"demo\",\"url\":\"https://example.invalid\"}\r\n  }\r}",
+    "jsonc": false,
+    "codes": [
+      "ARGS",
+      "ENTRY",
+      "TRANSPORT",
+      "MAPPING",
+      "TRANSPORT_VALUE",
+      "MULTI_TRANSPORT"
+    ],
+    "lines": [
+      4,
+      5,
+      6,
+      6,
+      7,
+      8
+    ],
+    "levels": [
+      "error",
+      "error",
+      "warning",
+      "error",
+      "error",
+      "warning"
+    ]
+  },
+  {
+    "name": "editor entry locations ignore comments nested maps and decoded keys",
+    "raw": "{\r\n  // misleading \"servers\":{\"PRIVATE_ARGS\":{}}\r\n  \"s\\u0065rvers\": {\r\n    \"PRIVATE_ARGS\":{\"command\":\"demo\",\"args\":[42],},\r\n    \"__proto__\":{\"command\":\"demo\",\"sandbox\":{\"network\":{\"allowedDomains\":false}}},\r\n    /* nested keys must not replace the entry location */\r\n    \"esc\\u0061ped\":{\"command\":false,\"env\":{\"PRIVATE_ARGS\":\"PRIVATE_NESTED\"}},\r\n    \"PRIVATE_SANDBOX\":{\"command\":\"demo\",\"sandboxEnabled\":\"bad\"},\r\n  },\r\n  \"sandbox\":false,\r\n  \"other\":{\"servers\":{\"PRIVATE_ARGS\":{\"command\":false}}},\r\n}",
+    "jsonc": true,
+    "codes": [
+      "VSCODE_SANDBOX_TYPE",
+      "ARGS",
+      "VSCODE_SANDBOX_TYPE",
+      "TRANSPORT_VALUE",
+      "VSCODE_SANDBOX_TYPE"
+    ],
+    "lines": [
+      0,
+      4,
+      5,
+      7,
+      8
+    ],
+    "levels": [
+      "error",
+      "error",
+      "error",
+      "error",
+      "error"
+    ]
+  }
+]

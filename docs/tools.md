@@ -90,6 +90,16 @@ zero-file or incomplete assessment must fail. JSON/SARIF schemas are unchanged.
 | .codex/config.toml | TOML syntax and selected MCP settings, including policy field types |
 | .gemini/settings.json | Optional MCP server mapping |
 
+In the reviewed development checkout, Scanner and Doctor locate selected
+entry-specific diagnostics in valid, unambiguous JSON and editor-managed
+JSONC at the physical line of the direct server key in the selected root
+mapping. This matches the browser checker's 1-based entry convention (the
+VS Code extension uses equivalent zero-based editor positions) and supplies
+SARIF start lines. Comments, escaped keys and nested unrelated objects do
+not displace the location. No server name or value is added to the report;
+unlocated root-level or TOML findings retain line 0. Existing rules,
+severity, findings order, count and coverage semantics are unchanged.
+
 For Codex MCP server entries, Scanner checks that `enabled`, `required`, and
 `supports_parallel_tool_calls` are booleans and that `enabled_tools` and
 `disabled_tools` are arrays of strings. See the [Codex configuration reference](https://developers.openai.com/codex/config-reference).
