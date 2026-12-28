@@ -177,8 +177,131 @@ test('Copilot preflight UI clears raw input after analysis or refusal and invali
  assert.doesNotThrow(()=>mountCopilotMigration({getElementById:()=>null}));
 });
 
+const literalPair=(editorEntry,nativeEntry)=>inspectCopilotMigration(
+ JSON.stringify({servers:{demo:editorEntry}}), JSON.stringify({mcpServers:{demo:nativeEntry}}));
+test('Copilot preflight flags four literal declaration drift categories without values',()=>{
+ const stdio={type:'stdio',command:'PRIVATE_LEFT_COMMAND',args:['PRIVATE_ARG_A','PRIVATE_ARG_B']};
+ const http={type:'http',url:'https://private-left.invalid/mcp'};
+ const cases=[
+  [stdio,{...stdio,command:'PRIVATE_RIGHT_COMMAND'},'LITERAL_COMMAND_CHANGED'],
+  [stdio,{...stdio,args:['PRIVATE_ARG_B','PRIVATE_ARG_A']},'LITERAL_ARGUMENTS_CHANGED'],
+  [http,{...http,url:'https://private-right.invalid/mcp'},'LITERAL_URL_CHANGED'],
+  [http,{...http,url:'https://PRIVATE-LEFT.invalid/mcp'},'LITERAL_URL_CHANGED'],
+  [{...stdio,args:['🚀']},{...stdio,args:['🚁']},'LITERAL_ARGUMENTS_CHANGED'],
+  [stdio,http,'LITERAL_TRANSPORT_CHANGED']
+ ];
+ for(const [a,b,code] of cases){
+  const r=literalPair(a,b);
+  assert.equal(r.status,'manual-review-required');
+  assert.deepEqual(codes(r),[code]);
+  assert.equal(r.flags[0].side,'pair');
+  assert.equal(r.runtime_assessed,false);assert.equal(r.migration_approved,false);
+  assert.doesNotMatch(JSON.stringify(r),/private[-_]/i);
+  assert.doesNotMatch(JSON.stringify(r),/🚀|🚁/u);
+ }
+});
+test('Copilot preflight distinguishes omitted and explicit empty argument declarations',()=>{
+ const stdio={type:'stdio',command:'example-placeholder'};
+ const empty={...stdio,args:[]};
+ for(const [a,b] of [[stdio,empty],[empty,stdio],[stdio,{...stdio,args:['']}]]){
+  const r=literalPair(a,b);
+  assert.equal(r.status,'manual-review-required');
+  assert.deepEqual(codes(r),['LITERAL_ARGUMENTS_CHANGED']);
+  assert.equal(r.migration_approved,false);
+ }
+ for(const entry of [stdio,empty]){
+  const r=literalPair(entry,entry);
+  assert.equal(r.status,'no-known-boundary-flag');
+  assert.deepEqual(codes(r),[]);
+  assert.equal(r.runtime_assessed,false);assert.equal(r.migration_approved,false);
+ }
+});
+test('Copilot preflight marks dynamic and unsupported literal pairs unassessed',()=>{
+ const stdio={type:'stdio',command:'example-placeholder',args:[]};
+ const http={type:'http',url:'https://example.invalid/mcp'};
+ const cases=[
+  [{...stdio,args:['${input:PRIVATE_INPUT}']},stdio,'EDITOR_INPUT_OR_COMMAND_REFERENCE'],
+  [stdio,{...stdio,command:'${NATIVE_COMMAND}'},'HOST_ENVIRONMENT_REFERENCE'],
+  [{...stdio,args:[1]},stdio,'STRUCTURE_REVIEW'],
+  [{...stdio,args:null},stdio,'STRUCTURE_REVIEW'],
+  [{...stdio,args:[null]},stdio,'STRUCTURE_REVIEW'],
+  [{...stdio,url:'https://example.invalid/mcp'},stdio,'STRUCTURE_REVIEW'],
+  [{command:'example-placeholder'},stdio,null],
+  [stdio,{...stdio,type:'local'},null],
+  [http,{...http,type:'sse'},'LEGACY_SSE_REVIEW'],
+  [http,{...http,url:'https://example.invalid/mcp?synthetic=1'},null],
+  [http,{...http,url:'https://example.invalid/mcp#fragment'},null],
+  [http,{...http,url:'https://user@example.invalid/mcp'},null],
+  [http,{...http,args:[]},null],
+  [{...stdio,command:'placeholder\u0000'},stdio,null]
+ ];
+ for(const [a,b,extra] of cases){
+  const r=literalPair(a,b);
+  assert.equal(r.status,'manual-review-required');
+  assert(codes(r).includes('LITERAL_PAIR_UNASSESSED'));
+  if(extra)assert(codes(r).includes(extra));
+  assert(!codes(r).some(code=>code.endsWith('_CHANGED')));
+  assert.equal(r.runtime_assessed,false);assert.equal(r.migration_approved,false);
+  assert(!JSON.stringify(r).includes('PRIVATE_INPUT'));assert(!JSON.stringify(r).includes('NATIVE_COMMAND'));
+ }
+ const controls=literalPair({...stdio,env:{KEY:'${env:PRIVATE_ENV}'},cwd:'${workspaceFolder}'},
+                            {...stdio,env:{KEY:'${PRIVATE_NATIVE}'},tools:['PRIVATE_TOOL']});
+ assert.equal(controls.status,'manual-review-required');
+ assert(codes(controls).includes('HOST_ENVIRONMENT_REFERENCE'));
+ assert(codes(controls).includes('EDITOR_CONTEXT_REFERENCE'));
+ assert(codes(controls).includes('NATIVE_TOOL_SCOPE_REVIEW'));
+ assert(codes(controls).includes('ENV_OR_HEADER_REVIEW'));
+ assert(!codes(controls).some(code=>code.endsWith('_CHANGED')));
+ assert.equal(controls.runtime_assessed,false);assert.equal(controls.migration_approved,false);
+ assert(!JSON.stringify(controls).includes('PRIVATE_'));
+});
+test('Copilot preflight deduplicates own-prototype-name drift and preserves tool-scope review',()=>{
+ const a='{"servers":{"__proto__":{"type":"stdio","command":"PRIVATE_LEFT"},"constructor":{"type":"stdio","command":"PRIVATE_LEFT"}}}';
+ const b='{"mcpServers":{"__proto__":{"type":"stdio","command":"PRIVATE_RIGHT","tools":["PRIVATE_TOOL"]},"constructor":{"type":"stdio","command":"PRIVATE_RIGHT"}}}';
+ const r=inspectCopilotMigration(a,b);
+ assert.equal(r.status,'manual-review-required');
+ assert.deepEqual(codes(r),['NATIVE_TOOL_SCOPE_REVIEW','LITERAL_COMMAND_CHANGED']);
+ assert.equal(r.runtime_assessed,false);assert.equal(r.migration_approved,false);
+ assert(!JSON.stringify(r).includes('PRIVATE_'));assert(!JSON.stringify(r).includes('__proto__'));
+ assert(!JSON.stringify(r).includes('constructor'));assert.equal({}.command,undefined);
+});
+test('Copilot preflight blocks synthetic raw or decoded credentials before drift',()=>{
+ const marker='ghp_'+'Z'.repeat(30);
+ const escaped='{"servers":{"demo":{"type":"stdio","command":"PRIVATE_LEFT","env":{"KEY":"\\u0067hp_'+ 'Z'.repeat(30)+'"}}}}';
+ for(const a of [editor({command:'PRIVATE_LEFT',env:{KEY:marker}}),escaped]){
+  const r=inspectCopilotMigration(a,native({command:'PRIVATE_RIGHT'}));
+  assert.equal(r.status,'blocked');
+  assert.deepEqual(codes(r),['UNREADABLE_OR_AMBIGUOUS_INPUT']);
+  assert.equal(r.runtime_assessed,false);assert.equal(r.migration_approved,false);
+  assert(!JSON.stringify(r).includes(marker));assert(!JSON.stringify(r).includes('PRIVATE_'));
+ }
+});
+test('Copilot preflight UI displays fixed drift flags and clears or invalidates raw input',()=>{
+ const {mountCopilotMigration}=require('../docs/checker.js');
+ const elements=Object.create(null);
+ for(const id of ['copilot-editor','copilot-native','copilot-run','copilot-sample','copilot-clear','copilot-output']) elements[id]={value:'',textContent:'',events:{},addEventListener(name,fn){this.events[name]=fn;}};
+ const el=id=>elements['copilot-'+id];
+ mountCopilotMigration({getElementById:id=>elements[id]});
+ el('editor').value=editor({command:'PRIVATE_LEFT'});
+ el('native').value=native({command:'PRIVATE_RIGHT'});
+ el('run').events.click();
+ assert.match(el('output').textContent,/manual-review-required/);
+ assert.match(el('output').textContent,/LITERAL_COMMAND_CHANGED/);
+ assert.doesNotMatch(el('output').textContent,/PRIVATE_/);
+ assert.equal(el('editor').value,'');assert.equal(el('native').value,'');
+ el('editor').value='changed';el('editor').events.input();
+ assert.doesNotMatch(el('output').textContent,/LITERAL_COMMAND_CHANGED/);
+ el('clear').events.click();
+ assert.equal(el('editor').value,'');assert.equal(el('native').value,'');
+});
+
 test('Copilot preflight handles a large bounded array without exposing or throwing',()=>{
- const raw=editor({args:Array(180000).fill('a')});assert(new TextEncoder().encode(raw).length<1000000);assert.doesNotThrow(()=>inspectCopilotMigration(raw,native()));
+ const args=Array(180000).fill('a');
+ const raw=editor({args});assert(new TextEncoder().encode(raw).length<1000000);assert.doesNotThrow(()=>inspectCopilotMigration(raw,native()));
+ args[args.length-1]='b';
+ const dest=native({args});assert(new TextEncoder().encode(dest).length<1000000);
+ const report=inspectCopilotMigration(raw,dest);
+ assert.equal(report.status,'manual-review-required');assert.deepEqual(codes(report),['LITERAL_ARGUMENTS_CHANGED']);
 });
 
 test('Copilot preflight blocks recognisable credentials even if the JSON escapes the prefix',()=>{

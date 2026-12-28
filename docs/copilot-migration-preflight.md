@@ -24,8 +24,17 @@ accepts one editor JSONC and one native Copilot JSON input. Use synthetic or
 redacted copies only. It displays fixed review categories without server
 names, field names from your configuration, or values. The pane clears both
 raw input fields after analysis. It performs no network request or migration.
+For shared server names, the review also detects changes in explicitly
+declared, unambiguous stdio or HTTP(S) literal transports, commands, ordered
+arguments and URLs. Omitted arguments and an explicit empty array are a
+declaration difference, not evidence of different effective arguments.
+URLs are compared literally, not normalized. Dynamic, ambiguous or
+unsupported selected fields (including native aliases or legacy SSE,
+and URLs with user information, queries or fragments) are marked
+unassessed for this comparison. Additional policy settings remain separate
+review flags; it does not infer default or effective tool selection.
 A report with no known flags still does not establish client compatibility,
-permission equivalence or approval to run a server.
+literal or permission equivalence or approval to run a server.
 
 ## Manual boundary checks
 
