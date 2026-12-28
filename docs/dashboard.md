@@ -38,7 +38,11 @@ configward-dashboard . --skills --workflow workflow.json > configward-report-ful
   the separate risk panel evaluates whether its configuration was assessable.
 - MCP risk: severity, analyzed server counts and unassessed inputs.
 - Context inventory: file size, approximate token proxy and duplicate
-  paragraph locations. It does not claim measured token savings.
+  paragraph locations. Optimize's unassessed directory omissions mark this
+  panel incomplete without adding findings. Retained relative locations and
+  the count of additional encountered directory omissions are shown within
+  the existing row cap; use the full Optimize JSON for the complete bounded
+  inventory. It does not claim measured token savings.
 - Agent Skills: optional metadata and simple-link validation.
 - Workflow and Agents: optional recorded phase progress and proposed role
   assignments from an explicitly chosen plan.

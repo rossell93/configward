@@ -58,8 +58,19 @@ to distinct scopes, and consolidating files can change precedence or loading.
 The tool scans AGENTS.md, CLAUDE.md, GEMINI.md and SKILL.md, with the
 core dependency/build directory exclusions. Direct file mode does not scan
 siblings. It refuses discovered symbolic links, Windows reparse points and
-hardlinked file leaves. The shared bounded snapshot reader checks file identity
-at opening and before returning the bytes; detected changes mark the review
+hardlinked file leaves. Linked or reparse-point directories outside intentional
+exclusions are not followed: the local relative location and a
+`linked_directory` reason mark the inventory incomplete, even if other files
+are readable. A directory with a supported instruction filename is reported
+as `link_or_nonregular_file`; an ordinary directory may still contain nested
+instructions eligible for review. MCP-specific filenames do not create this
+instruction omission. At most 512 encountered directory omission paths are
+retained independently of the file candidate budget. Additional encountered
+omissions are summarized by a `directory_omission_limit` entry with a `count`
+and no path; this is not a total for undiscovered parts of the project. Existing
+directory access errors retain their separate aggregate count. The shared
+bounded snapshot reader checks file identity at opening and before returning
+the bytes; detected changes mark the review
 incomplete. Run in trusted, stable directories: these checks are not a
 filesystem sandbox and do not guarantee detection of all concurrent changes
 or ancestor-link substitutions.

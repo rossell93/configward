@@ -119,7 +119,9 @@ def _optimize(root):
     rows = [_row(d["severity"], d["code"], _location(d), CONTEXT_MESSAGES.get(d["code"], "Review context."))
             for d in result["findings"]]
     for item in result["incomplete"]:
-        rows.append(_row("unassessed", item["reason"], _location(item)))
+        message = (str(item["count"]) + " additional directory omissions not listed."
+                   if item["reason"] == "directory_omission_limit" else "")
+        rows.append(_row("unassessed", item["reason"], _location(item), message))
     for item in result["files"]:
         rows.append(_row("inventory", "INSTRUCTION_FILE", item["path"],
                          str(item["bytes"]) + " bytes; rough token proxy " + str(item["token_proxy"])))

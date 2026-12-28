@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Report Optimize's omitted linked/reparse directories and supported instruction-named directories as incomplete context coverage, with bounded relative details and a count for additional encountered omissions in CLI and Dashboard.
+
 - Make Dashboard Diagnostics use Doctor's one-pass read coverage, reporting attempted/read counts and relative unassessed inputs without counting omissions as diagnostic findings or changing strict exit semantics.
 
 ## 0.5.1a7 — alpha (GitHub only)
