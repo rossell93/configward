@@ -2,9 +2,11 @@
 
 ## Unreleased
 
-## 0.5.1a7 — alpha source candidate
+## 0.5.1a7 — alpha (GitHub only)
 
-Unpublished candidate. The verified 0.5.1a6 GitHub pre-release remains the published alpha; PyPI remains independently at 0.4.0. These changes are selected static checks and supervised local workflows, not proof of client runtime compatibility or model superiority.
+Published and verified on 2026-12-28 from exact revision
+`80f2ce0ff6470f3af678dc8a7fb07d2791126858`. See the [GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a7)
+and its exact [main CI artifact](https://github.com/rossell93/configward/actions/runs/52225960399/artifacts/18021294721). All 15 Tests jobs and the separate security contract passed before and after the preparation PR; the [tag Tests run](https://github.com/rossell93/configward/actions/runs/52238819702) also passed. PyPI 0.4.0 remains independently available. These changes are selected static checks and supervised local workflows, not proof of client runtime compatibility or model superiority.
 
 ### Safer local selection and review
 

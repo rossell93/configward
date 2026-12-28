@@ -4,8 +4,7 @@
 
 Choose the component and task you need. The standalone skill is **1.0.0**,
 the development CLI uses **0.5.1a7 alpha source**, and the skills-only plugin is **0.2.0**.
-The source candidate is not a published package.
-The [published GitHub 0.5.1a6 pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a6) is a frozen revision; this checkout may include later changes.
+The [verified GitHub 0.5.1a7 pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a7) is a frozen alpha revision; this checkout may include later changes. The recorded PyPI 0.4.0 release is separate.
 They have separate versions and installation paths. See the
 [recorded CLI release status](installation.md#versions-and-recorded-release-status)
 before applying development examples to an installed package.

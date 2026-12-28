@@ -68,10 +68,13 @@ The same portable subset can be tried in the [browser converter](https://rossell
 
 ## Review a synthetic VS Code editor fragment from a checkout
 
-This development-source example exercises the explicit VS Code JSONC converter
+This source-checkout example exercises the explicit VS Code JSONC converter
 source, custom-filename review and Assist request in one local workflow. It
-requires a reviewed source checkout and Python 3.11 or later; the published
-GitHub 0.5.1a6 and PyPI 0.4.0 packages do not provide this complete workflow.
+requires a reviewed source checkout and Python 3.11 or later. The complete
+feature set is in the published GitHub 0.5.1a7 pre-release; the recipe below
+calls source files, so use the matching `v0.5.1a7` checkout or a reviewed
+source revision. The earlier GitHub 0.5.1a6 and recorded PyPI 0.4.0 packages
+do not provide this complete workflow.
 
 The bundled [editor fragment](vscode-review/editor-review-fragment.jsonc)
 contains only the same two inert definitions as the portable examples, written

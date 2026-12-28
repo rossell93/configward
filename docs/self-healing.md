@@ -41,8 +41,9 @@ candidate diagnostics, risk coverage and codes, byte lengths and
 SHA-256 digests. It never includes configuration values or a full-file
 diff. Coordinates are one-based physical lines and Unicode code-point
 columns in the decoded original, excluding an optional UTF-8 BOM. The
-published 0.5.1a6 alpha uses LF/CRLF line breaks; current source also counts
-lone CR in CR-only and mixed-newline text.
+earlier published 0.5.1a6 alpha uses LF/CRLF line breaks; the published
+0.5.1a7 GitHub alpha and current source also count lone CR in CR-only and
+mixed-newline text.
 
 The possible preview statuses are:
 
@@ -52,8 +53,8 @@ The possible preview statuses are:
   repair is proposed.
 - blocked: a safe candidate cannot be proposed under these rules.
 
-The published 0.5.1a6 alpha also reports
-`destination_check`: `not-present`, `occupied` (including a directory or
+The `destination_check` field, introduced in the published 0.5.1a6 alpha
+and retained in 0.5.1a7, reports `not-present`, `occupied` (including a directory or
 dangling symlink), or `unknown` when metadata cannot be checked.
 This point-in-time observation is read-only and outside the approval
 digest. If occupied, use a fresh review path and preview again, or use

@@ -6,7 +6,7 @@ command now detects this drift. The migration command additionally
 prepares a separate, verified Codex TOML candidate from an explicit
 Claude JSON reference.
 
-Use the verified [0.5.1a6 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a6)
+Use the verified [0.5.1a7 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a7)
 wheel or a reviewed checkout matching the documented features. The original
 0.5.0 pre-release supports reviewed migration, but not fresh targets without an
 MCP mapping. This command is not in the PyPI 0.4.0 package. Select existing
@@ -63,8 +63,8 @@ recomputes those values, stages the exact bytes, verifies them and
 publishes only a new file without overwriting an existing destination.
 Verify recomputes the original approval and checks the published bytes.
 
-The published 0.5.1a6 alpha preview also reports
-`destination_check`: `not-present`, `occupied` (including a directory or
+The `destination_check` field, introduced in the published 0.5.1a6 alpha
+and retained in 0.5.1a7, reports `not-present`, `occupied` (including a directory or
 dangling symlink), or `unknown` when metadata cannot be checked.
 This read-only observation is not part of the approval digest and is
 not a guarantee that export will succeed. If occupied, choose a new

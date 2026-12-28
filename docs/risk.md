@@ -12,7 +12,8 @@ configward-risk . --fail-on medium
 configward-risk --list-rules
 ~~~
 
-Install from a reviewed development checkout with `python -m pip install .`.
+Use the verified [0.5.1a7 GitHub pre-release](https://github.com/rossell93/configward/releases/tag/v0.5.1a7)
+wheel or install a reviewed development checkout with `python -m pip install .`.
 The published PyPI v0.3.0 distribution does not yet include this command.
 
 ## Coverage and rule scope
@@ -23,8 +24,8 @@ TOML MCP mappings, and reports existing credential-pattern findings in
 supported instruction files. It also examines configured but disabled
 servers: a finding is not evidence that a command has run.
 
-For a custom review fragment in the current development source only, choose
-one [explicit input kind](tools.md#review-a-new-configuration-fragment-by-explicit-input-kind):
+For a custom review fragment in the published 0.5.1a7 GitHub alpha or
+reviewed development source, choose one [explicit input kind](tools.md#review-a-new-configuration-fragment-by-explicit-input-kind):
 
 ~~~sh
 configward-risk codex-mcp-preview.toml --input-kind codex-toml --json
@@ -35,8 +36,8 @@ discovery, network access or write occurs. Valid Codex TOML and Gemini JSON
 may have no MCP mapping and report zero analyzed servers; strict MCP JSON
 and VS Code JSONC without a recognized mapping remain incomplete. This is
 not an assertion that the client configuration is complete or safe. The
-option is not included in the published a6/recorded PyPI 0.4.0 versions and
-cannot be combined with rule listing.
+option is not included in the earlier published 0.5.1a6 or recorded PyPI
+0.4.0 versions and cannot be combined with rule listing.
 
 | Severity | Review indicators |
 | --- | --- |
