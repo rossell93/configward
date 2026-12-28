@@ -6,10 +6,13 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+import stat
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
+import configward as core
 import configward_dashboard as dashboard
 import configward_workflow as workflow
 
@@ -43,6 +46,7 @@ class DashboardTests(unittest.TestCase):
         self.assertFalse(report["review_incomplete"])
         self.assertFalse(report["has_findings"])
         self.assertEqual(items["Diagnostics"]["metrics"]["Files checked"], 2)
+        self.assertEqual(items["Diagnostics"]["metrics"].get("Files read"), 2)
         self.assertEqual(items["MCP risk review"]["metrics"]["Servers analyzed"], 1)
         self.assertEqual(items["Agent Skills"]["state"], "not-requested")
         self.assertEqual(items["Workflow and Agents"]["state"], "not-requested")
@@ -70,6 +74,130 @@ class DashboardTests(unittest.TestCase):
         code, raw, _ = self.cli("--json")
         self.assertEqual(code, 2)
         self.assertTrue(json.loads(raw)["review_incomplete"])
+
+    def test_diagnostics_reports_supported_nonregular_input_in_one_coverage_pass(self):
+        valid = self.write(".mcp.json", '{"mcpServers":{"demo":{"command":"demo"}}}')
+        original = valid.read_bytes()
+        (self.root / "mcp.json").mkdir()
+        with patch.object(dashboard.doctor, "diagnose", wraps=dashboard.doctor.diagnose) as diagnosed, \
+                patch.object(core, "_read_snapshot", wraps=core._read_snapshot) as reads:
+            panel = dashboard._doctor(self.root)
+        self.assertEqual(panel["state"], "incomplete")
+        diagnosed.assert_called_once_with(self.root, require_coverage=True)
+        self.assertEqual(reads.call_count, 1)
+        self.assertEqual(panel["metrics"]["Files checked"], 1)
+        self.assertEqual(panel["metrics"].get("Files read"), 1)
+        self.assertEqual(panel["finding_count"], 0)
+        self.assertEqual(panel["rows"], [dashboard._row(
+            "unassessed", "linked_or_nonregular_file", "mcp.json",
+            "Input could not be fully inspected.")])
+        code, raw, errors = self.cli("--strict", "--json")
+        self.assertEqual((code, errors), (2, ""))
+        report = json.loads(raw)
+        self.assertEqual(self.sections(report)["Diagnostics"], panel)
+        self.assertTrue(report["review_incomplete"])
+        self.assertFalse(report["has_findings"])
+        self.assertNotIn(str(self.root), json.dumps(panel))
+        code, html, errors = self.cli("--strict")
+        self.assertEqual((code, errors), (2, ""))
+        self.assertIn("linked_or_nonregular_file", html)
+        self.assertIn("Files read", html)
+        self.assertEqual(valid.read_bytes(), original)
+
+    def test_diagnostics_reports_reparse_directory_without_descending(self):
+        self.write(".mcp.json", '{"mcpServers":{"demo":{"command":"demo"}}}')
+        self.write("junction/mcp.json", "synthetic invalid JSON")
+        junction = self.root.resolve() / "junction"
+        real_lstat = Path.lstat
+        reparse = 0x400
+
+        def lstat(path, *args, **kwargs):
+            info = real_lstat(path, *args, **kwargs)
+            if path == junction:
+                # A local fixture represents Windows junction metadata.
+                # No real network location or junction is accessed.
+                return SimpleNamespace(st_mode=info.st_mode,
+                                       st_file_attributes=reparse)
+            return info
+
+        with patch.object(stat, "FILE_ATTRIBUTE_REPARSE_POINT", reparse, create=True), \
+                patch.object(Path, "lstat", new=lstat), \
+                patch.object(core, "_read_snapshot", wraps=core._read_snapshot) as reads:
+            panel = dashboard._doctor(self.root)
+        self.assertEqual(panel["state"], "incomplete")
+        self.assertEqual(reads.call_count, 1)
+        self.assertEqual(panel["metrics"].get("Files read"), 1)
+        self.assertEqual(panel["finding_count"], 0)
+        self.assertEqual(panel["rows"], [dashboard._row(
+            "unassessed", "linked_directory", "junction",
+            "Input could not be fully inspected.")])
+        self.assertNotIn("synthetic invalid JSON", json.dumps(panel))
+
+    def test_diagnostics_reports_discovery_error_without_raw_exception(self):
+        self.write(".mcp.json", '{"mcpServers":{"demo":{"command":"demo"}}}')
+        blocked = self.root.resolve() / "blocked"
+        private = "synthetic private discovery exception"
+
+        def walk(root, *, followlinks, onerror):
+            self.assertFalse(followlinks)
+            if onerror is not None:
+                onerror(PermissionError(13, private, str(blocked)))
+            yield str(root), [], [".mcp.json"]
+
+        with patch.object(core.os, "walk", side_effect=walk):
+            panel = dashboard._doctor(self.root)
+        self.assertEqual(panel["state"], "incomplete")
+        self.assertEqual(panel["metrics"].get("Files read"), 1)
+        self.assertEqual(panel["finding_count"], 0)
+        self.assertEqual(panel["rows"], [dashboard._row(
+            "unassessed", "directory_read_error", "blocked",
+            "Input could not be fully inspected.")])
+        self.assertNotIn(private, json.dumps(panel))
+        self.assertNotIn(str(self.root), json.dumps(panel))
+
+    def test_diagnostics_distinguishes_read_coverage_from_findings(self):
+        config = self.write(".mcp.json", "{")
+        for raw, state, read, code, reason in (
+                (b"{", "reviewed", 1, "SYNTAX", None),
+                (b"\xff", "incomplete", 0, "READ", "unreadable_file"),
+                (b"x" * (core.LIMIT + 1), "incomplete", 0, "SIZE", "size_limit")):
+            with self.subTest(code=code):
+                config.write_bytes(raw)
+                panel = dashboard._doctor(self.root)
+                self.assertEqual(panel["state"], state)
+                self.assertEqual(panel["metrics"]["Files checked"], 1)
+                self.assertEqual(panel["metrics"].get("Files read"), read)
+                self.assertEqual(panel["finding_count"], 1)
+                self.assertEqual(panel["rows"][0]["code"], code)
+                self.assertEqual([r["code"] for r in panel["rows"]
+                                  if r["level"] == "unassessed"], [reason] if reason else [])
+                self.assertEqual(config.read_bytes(), raw)
+
+    def test_diagnostics_omission_rows_are_bounded_without_inventing_findings(self):
+        # The actual diagnostic remains first, independently of coverage rows.
+        result = {
+            "files_checked": 1,
+            "summary": {"errors": 0, "warnings": 1, "repair_plans": 0},
+            "diagnostics": [{
+                "severity": "warning", "code": "SIZE", "path": "AGENTS.md",
+                "message": "File exceeds inspection limit.",
+                "guidance": {"action": "Review the file size."},
+            }],
+            "repair_plans": [],
+            "coverage_complete": False,
+            "coverage": {"files_checked": 1, "files_read": 0},
+            "incomplete": [{"path": "AGENTS.md", "reason": "size_limit"}]
+                          + [{"path": f"omitted-{i:03d}", "reason": "linked_directory"}
+                             for i in range(124)],
+        }
+        with patch.object(dashboard.doctor, "diagnose", return_value=result):
+            panel = dashboard._doctor(self.root)
+        self.assertEqual(panel["state"], "incomplete")
+        self.assertEqual(panel["finding_count"], 1)
+        self.assertEqual(panel["rows"][0]["code"], "SIZE")
+        self.assertEqual(len(panel["rows"]), dashboard.MAX_ROWS)
+        self.assertEqual(panel["omitted_rows"], 26)
+        self.assertEqual(panel["metrics"].get("Files read"), 0)
 
     def test_optional_skills_unavailable_explicitly(self):
         self.write("AGENTS.md", "Review changes.")

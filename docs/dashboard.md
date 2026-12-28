@@ -30,7 +30,12 @@ configward-dashboard . --skills --workflow workflow.json > configward-report-ful
 
 ## Panels
 
-- Diagnostics: errors, warnings, repair preview coordinates and guidance.
+- Diagnostics: errors, warnings, repair preview coordinates and guidance. The
+  same Doctor inspection reports attempted files, successfully read files,
+  and unassessed relative locations with omission reasons. Incomplete read
+  coverage marks this panel incomplete without treating omissions as diagnostic
+  findings. A successfully read malformed file can still have a syntax finding;
+  the separate risk panel evaluates whether its configuration was assessable.
 - MCP risk: severity, analyzed server counts and unassessed inputs.
 - Context inventory: file size, approximate token proxy and duplicate
   paragraph locations. It does not claim measured token savings.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Make Dashboard Diagnostics use Doctor's one-pass read coverage, reporting attempted/read counts and relative unassessed inputs without counting omissions as diagnostic findings or changing strict exit semantics.
+
 ## 0.5.1a7 — alpha (GitHub only)
 
 Published and verified on 2026-12-28 from exact revision

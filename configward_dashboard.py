@@ -66,15 +66,12 @@ def _unavailable(title, note):
 
 def _doctor(root):
     try:
-        result = doctor.diagnose(root)
+        result = doctor.diagnose(root, require_coverage=True)
     except (OSError, ValueError):
         return _unavailable("Diagnostics", "Could not access a supported scan input.")
     summary = result["summary"]
     rows = [_row(d["severity"], d["code"], _location(d), d["message"],
                  d["guidance"]["action"]) for d in result["diagnostics"]]
-    incomplete = not result["files_checked"] or any(
-        d["code"] in {"READ", "SIZE"} for d in result["diagnostics"]
-    )
     for plan in result["repair_plans"]:
         # Report coordinates only, not a source diff or replacement content.
         coordinates = ", ".join("line " + str(e["line"]) + ", column " + str(e["column"])
@@ -83,10 +80,13 @@ def _doctor(root):
             coordinates += " (additional edits omitted)"
         rows.append(_row("preview", plan["operation"], plan["path"], coordinates,
                          "Use configward-doctor for the full review-only repair plan."))
-    return _section("Diagnostics", "incomplete" if incomplete else "reviewed",
-                    {"Files checked": result["files_checked"], "Errors": summary["errors"],
+    rows.extend(_row("unassessed", item["reason"], _location(item),
+                     "Input could not be fully inspected.") for item in result["incomplete"])
+    return _section("Diagnostics", "reviewed" if result["coverage_complete"] else "incomplete",
+                    {"Files checked": result["files_checked"],
+                     "Files read": result["coverage"]["files_read"], "Errors": summary["errors"],
                      "Warnings": summary["warnings"], "Repair previews": summary["repair_plans"]},
-                    rows, "Structural checks and conservative, non-destructive repair proposals.",
+                    rows, "Structural checks, read coverage and conservative, non-destructive repair proposals.",
                     findings=len(result["diagnostics"]))
 
 
