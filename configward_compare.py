@@ -175,12 +175,17 @@ def main(argv=None, *, prog=None):
                         help="Client format of the current target")
     parser.add_argument("--allow-target-extra", action="store_true",
                         help="Compare only reference server names; report target-only names as ignored")
-    parser.add_argument("reference", type=Path, help="Explicit desired UTF-8 configuration")
-    parser.add_argument("target", type=Path, help="Explicit current UTF-8 configuration")
+    parser.add_argument("reference", help="Explicit desired UTF-8 configuration")
+    parser.add_argument("target", help="Explicit current UTF-8 configuration")
     args = parser.parse_args(argv)
     try:
-        reference = gate._read(args.reference, core.LIMIT).decode("utf-8-sig")
-        target = gate._read(args.target, core.LIMIT).decode("utf-8-sig")
+        # Keep raw path spellings until both selections pass the lexical
+        # Windows boundary; even a target refusal must precede reference I/O.
+        if (core._explicit_windows_namespace(args.reference)
+                or core._explicit_windows_namespace(args.target)):
+            raise CompareError("Choose local input files for comparison.")
+        reference = gate._read(Path(args.reference), core.LIMIT).decode("utf-8-sig")
+        target = gate._read(Path(args.target), core.LIMIT).decode("utf-8-sig")
         result = compare(reference, target, args.source_kind, args.target_kind,
                          allow_target_extra=args.allow_target_extra)
     except (CompareError, gate.GateError) as exc:

@@ -99,8 +99,12 @@ comparison or proof that either client accepts the file.
 
 The command does not write or execute files, launch a server, expand
 variables, resolve authentication, inspect network endpoints or migrate
-client permissions. Use separately selected trusted files and directories;
-bounded reads reject linked/nonregular leaves but are not an OS sandbox.
+client permissions. In the reviewed development checkout, both raw input
+paths are checked for explicit Windows UNC and device namespace spellings
+before either file is accessed. This lexical check does not identify mapped
+drives, mounted network shares or linked parent directories. Use separately
+selected trusted local files and directories; bounded reads reject
+linked/nonregular leaves but are not an OS sandbox.
 Use Risk or Doctor separately when the user's task requires them. Use
 the converter only for its documented portable subset, then review and
 compare the proposed result before any manual installation.

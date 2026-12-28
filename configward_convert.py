@@ -249,19 +249,22 @@ def main(argv=None, *, prog=None):
                         help="Explicitly omit unrelated top-level settings (Claude/Codex sources only).")
     parser.add_argument("--output", metavar="NEW_FILE",
                         help="Create a new UTF-8 review fragment; never overwrite (default: stdout).")
-    parser.add_argument("input", type=Path, help="Local UTF-8 configuration file")
+    parser.add_argument("input", help="Local UTF-8 configuration file")
     args = parser.parse_args(argv)
     # Share Compare's bounded, link-refusing snapshot reader; do not
     # maintain a second ad-hoc file-reading security policy.
     import configward_quality_gate as gate
     try:
-        selected_input = args.input
+        # Check raw spellings before constructing selected Paths or accessing
+        # metadata, including in the default stdout-only conversion.
+        if args.output is None:
+            if _explicit_windows_namespace(args.input):
+                raise ConversionError("Choose a local input file for conversion.")
+        elif (_explicit_windows_namespace(args.input)
+              or _explicit_windows_namespace(args.output)):
+            raise ConversionError("Choose local input and output paths for new-file output.")
+        selected_input = Path(args.input)
         if args.output is not None:
-            # Reject explicit network/device namespaces before any input or
-            # output filesystem access in the opt-in new-file mode.
-            if (_explicit_windows_namespace(str(selected_input))
-                    or _explicit_windows_namespace(args.output)):
-                raise ConversionError("Choose local input and output paths for new-file output.")
             selected_input = selected_input.absolute()
             if _explicit_windows_namespace(str(selected_input)):
                 raise ConversionError("Choose a local input file for new-file output.")
