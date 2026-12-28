@@ -259,6 +259,11 @@ const migrationMessages = Object.freeze({
   UNKNOWN_EDITOR_ROOT: 'Other editor root settings need manual review.',
   UNKNOWN_NATIVE_ROOT: 'Other native root settings need manual review.',
   SERVER_SET_CHANGED: 'The exact server-name sets differ; inspect locally before replacing anything.',
+  LITERAL_PAIR_UNASSESSED: 'A shared server has unsupported, ambiguous or nonliteral selected fields; inspect it locally.',
+  LITERAL_TRANSPORT_CHANGED: 'A shared server declares a different supported transport; review it locally.',
+  LITERAL_COMMAND_CHANGED: 'A shared stdio server declares a different literal command; review it locally.',
+  LITERAL_ARGUMENTS_CHANGED: 'A shared stdio server declares different ordered arguments or argument-field presence; review it locally.',
+  LITERAL_URL_CHANGED: 'A shared HTTP server declares a different literal URL; review it locally.',
   UNKNOWN_EDITOR_SERVER_OPTION: 'An editor server option is outside this preflight subset.',
   UNKNOWN_NATIVE_SERVER_OPTION: 'A native server option is outside this preflight subset.',
   EDITOR_SERVER_SANDBOX: 'Per-server editor sandbox settings do not automatically carry over.',
@@ -276,6 +281,34 @@ const migrationMessages = Object.freeze({
   ENV_OR_HEADER_REVIEW: 'Check environment/header values locally; this report cannot determine credential or authorization equivalence.',
   STRUCTURE_REVIEW: 'A selected input has structural findings or an ambiguous transport; inspect it locally.'
 });
+// Compare only an explicitly declared, simple transport's literal fields.
+// This is not a provider schema validator or effective-setting comparison.
+const migrationLiteralString = value => typeof value === 'string' &&
+  !value.includes('${') && !/[\u0000-\u001f\u007f\uD800-\uDFFF]/u.test(value);
+function migrationLiteralHttp(value) {
+  if (!text(value) || !migrationLiteralString(value) ||
+      !/^https?:\/\//i.test(value) || /[\s\\?#]/u.test(value)) return false;
+  const authority = value.slice(value.indexOf('://')+3).split('/',1)[0];
+  if (!authority || authority.includes('@')) return false;
+  try {
+    const parsed = new URL(value); // Local syntax check; never compare normalized URLs.
+    return Boolean(parsed.hostname) && !parsed.username && !parsed.password &&
+      ['http:', 'https:'].includes(parsed.protocol);
+  } catch { return false; }
+}
+function migrationLiteralDefinition(entry) {
+  const has = key => Object.hasOwn(entry, key);
+  if (!has('type') || has('httpUrl') || has('command') === has('url')) return null;
+  if (entry.type === 'stdio' && has('command') && text(entry.command) &&
+      migrationLiteralString(entry.command)) {
+    if (has('args') && (!Array.isArray(entry.args) || !entry.args.every(migrationLiteralString))) return null;
+    // null means the argument field was omitted; do not infer a runtime default.
+    return {type:'stdio', command:entry.command, args:has('args') ? entry.args : null};
+  }
+  if (entry.type === 'http' && has('url') && !has('args') && migrationLiteralHttp(entry.url))
+    return {type:'http', url:entry.url};
+  return null;
+}
 function inspectCopilotMigration(editorRaw, nativeRaw) {
   const flags = [];
   const add = (code, side = 'pair') => {
@@ -346,6 +379,24 @@ function inspectCopilotMigration(editorRaw, nativeRaw) {
         else if (object(value)) { for (const item of Object.values(value)) stack.push(item); }
       }
     }
+  }
+  // Same-name own-property pairs only. Report fixed difference categories,
+  // never names, literal values, policy equivalence or a match verdict.
+  for (const name of left) {
+    if (!Object.hasOwn(native.mcpServers,name)) continue;
+    const a = migrationLiteralDefinition(editor.servers[name]);
+    const b = migrationLiteralDefinition(native.mcpServers[name]);
+    if (!a || !b) { add('LITERAL_PAIR_UNASSESSED'); continue; }
+    if (a.type !== b.type) { add('LITERAL_TRANSPORT_CHANGED'); continue; }
+    if (a.type === 'http') {
+      if (a.url !== b.url) add('LITERAL_URL_CHANGED');
+      continue;
+    }
+    if (a.command !== b.command) add('LITERAL_COMMAND_CHANGED');
+    if ((a.args === null) !== (b.args === null) ||
+        (a.args !== null && b.args !== null &&
+         (a.args.length !== b.args.length || a.args.some((arg,i) => arg !== b.args[i]))))
+      add('LITERAL_ARGUMENTS_CHANGED');
   }
   for (const [side, raw, jsonc] of [['editor',editorRaw,true],['native',nativeRaw,false]]) {
     if (inspect(raw,{jsonc}).length) add('STRUCTURE_REVIEW',side);

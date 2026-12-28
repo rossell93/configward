@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Flag selected literal transport, command, argument and URL declaration changes between shared servers in the read-only editor-managed VS Code to native Copilot browser migration preflight. Mark unsupported or nonliteral pairs unassessed, keep existing policy flags and credential blocking, and never expose server names or values or claim runtime equivalence.
+
 - Reject explicit Windows UNC and device namespace selections in standalone Compare and default-stdout Convert before selected path access. Check both Compare operands before either read, preserve existing exclusive-output behavior and local-file results, and do not claim a broader filesystem sandbox.
 
 - Accept explicit VS Code editor JSONC as a source-only mode for conservative Claude/Codex review fragments, requiring a server-only root and explicit supported transports. Refuse editor settings and credential patterns instead of stripping them, preserve the original converter output and exclusive new-file contract, and do not claim native Copilot migration.
